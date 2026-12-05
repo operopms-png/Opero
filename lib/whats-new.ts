@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-05', title: 'Group Performance, Group Finance and the Development Project Portal', text: 'Dashboard now has Group Performance and Group Finance tabs for admins, The Holy Trinity warns about expiring leases, late owner reports and slipping developments, and investors can sign in to see their project at /dev-investor-portal.' },
   { date: '2026-12-05', title: 'Trinity supervises itself and shows its scorecard', text: 'Command now shows how well The Holy Trinity is performing, it raises a notification if its own sweep stops or a skill keeps failing, and it only closes a case once the work is verified done.' },
   { date: '2026-12-05', title: 'Trinity learns and pauses everywhere', text: 'Pause All now stops every scheduled skill, what your team teaches The Holy Trinity shapes its drafts, and a weekly read of your counts appears in Command.' },
   { date: '2026-12-05', title: 'The Holy Trinity works around the clock', text: 'Staff Centre → The Holy Trinity → Command now has Pause All, daily limits, patterns it found in your records, cases and what it has learned from your approvals; money and contracts still always wait for you.' },

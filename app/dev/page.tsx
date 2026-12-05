@@ -1053,6 +1053,7 @@ export default function DevPage() {
                   <div style={{ fontWeight:600, fontSize:14, color:'#323338' }}>{d.name}</div>
                   <div style={{ fontSize:12, color:'#667085', marginTop:2, textTransform:'capitalize' }}>{d.type}{d.dev_projects?` · ${d.dev_projects.name}`:''}</div>
                 </div>
+                {d.project_id && <button onClick={async()=>{ await supabase.from('dev_documents').update({ shared_with_investors: !d.shared_with_investors }).eq('id', d.id); loadAll() }} title="Investors on this project can see shared documents in the Development Project Portal" style={{ padding:'7px 12px', borderRadius:8, border:'1px solid #D0D5DD', background: d.shared_with_investors?'#ECFDF3':'#fff', color: d.shared_with_investors?'#067647':'#344054', fontSize:13, cursor:'pointer', fontFamily:'inherit' }}>{d.shared_with_investors?'Shared with investors':'Share with investors'}</button>}
                 <a href={d.url} target="_blank" rel="noreferrer" style={{ padding:'7px 14px', borderRadius:8, border:'1px solid #D0D5DD', fontSize:13, fontWeight:500, textDecoration:'none', color:'#344054' }}>View</a>
                 <button onClick={()=>del('dev_documents',d.id)} style={{ padding:'7px 12px', borderRadius:8, border:'1px solid #FEE2E2', background:'#FFF5F5', color:'#EF4444', fontSize:13, cursor:'pointer', fontFamily:'inherit' }}>Delete</button>
               </div>

@@ -97,7 +97,57 @@ const draftSpike: Detector = async biz => {
     title: `${agent} drafted ${a.t} items today, far above its normal ${Math.round(a.prev / 14)} a day`, detail: 'An unusual surge can mean a loop or bad data. Review before approving in bulk.', evidence: { agent, today: a.t, daily_average: Math.round((a.prev / 14) * 10) / 10 }, agentKey: 'trinity' }))
 }
 
-export const DETECTORS: Record<string, Detector> = { failingActions, draftSpike, repeatRepairs, arrearsTrend, unpaidInvoices, slowEnquiries, cancellations, bookingGaps }
+// Leases: a head lease that is about to end or hit its break date, and tenant leases ending without a renewal under way.
+const leaseExpiry: Detector = async biz => {
+  const c = db(); const out: Signal[] = []
+  const left = (d: string) => Math.round((new Date(d).getTime() - Date.now()) / 86400000)
+  const { data: hl } = await c.from('pm_head_leases').select('id,landlord_name,expiry_date,break_date').eq('user_id', biz)
+  for (const l of hl ?? []) for (const [f, label] of [['expiry_date', 'Head lease ends'], ['break_date', 'Head lease break date']] as const) {
+    const d = (l as any)[f] as string | null; if (!d) continue; const n = left(d)
+    if (n > 90 || n < -30) continue
+    out.push({ kind: 'lease_expiry', subject_key: `${l.id}|${f}`, severity: n <= 30 ? 'act' : 'watch', title: n < 0 ? `${label}: passed ${-n} days ago (${l.landlord_name || 'landlord'})` : `${label} in ${n} days (${l.landlord_name || 'landlord'})`,
+      detail: 'Decide whether to renew, renegotiate or exit before the date. Renewal terms are a contract, so a person handles them.', evidence: { head_lease_id: l.id, date: d, days_left: n } })
+  }
+  const { data: tl } = await c.from('pm_leases').select('id,end_date,renewal_status,status').eq('user_id', biz).not('end_date', 'is', null).gte('end_date', day(0)).lte('end_date', day(60))
+  for (const l of tl ?? []) if (!l.renewal_status && !/ended|terminated|expired/i.test(String(l.status ?? ''))) out.push({ kind: 'lease_expiry', subject_key: `${l.id}|tenant`, severity: 'watch', title: `Tenant lease ends in ${left(l.end_date)} days with no renewal started`,
+    detail: 'Open the lease in Property Management and start the renewal conversation. Offers are contracts, so a person sends them.', evidence: { lease_id: l.id, end_date: l.end_date } })
+  return out
+}
+
+// Owner reporting: a property that had stays recently but no owner report for 45 days.
+const ownerReportsOverdue: Detector = async biz => {
+  const c = db(); const { data: props } = await c.from('properties').select('id,name').eq('user_id', biz)
+  if (!props?.length) return []
+  const ids = props.map(p => p.id as string)
+  const [bk, rep] = await Promise.all([
+    c.from('bookings').select('property_id').in('property_id', ids).eq('status', 'confirmed').gte('check_in', day(-60)).lt('check_in', day(0)),
+    c.from('owner_reports').select('property_id,period_end').in('property_id', ids),
+  ])
+  const active = new Set((bk.data ?? []).map(b => b.property_id))
+  const latest: Record<string, string> = {}
+  for (const r of rep.data ?? []) if (r.period_end && (!latest[r.property_id] || r.period_end > latest[r.property_id])) latest[r.property_id] = r.period_end
+  return props.filter(p => active.has(p.id) && (!latest[p.id] || latest[p.id] < day(-45))).map(p => ({ kind: 'owner_report_overdue', subject_key: p.id as string, severity: 'watch' as const,
+    title: `No owner report for ${p.name || 'a property'} in over 45 days`, detail: 'It had stays recently. Draft the monthly owner report (it waits in AI Approvals for a person).', evidence: { property_id: p.id, last_report_period_end: latest[p.id] ?? null } }))
+}
+
+// Developments: milestones more than 14 days late, projects past their end date, and spend over budget.
+const devDelays: Detector = async biz => {
+  const c = db(); const out: Signal[] = []
+  const { data: projs } = await c.from('dev_projects').select('id,name,status,end_date,total_budget,spent').eq('user_id', biz).not('status', 'in', '(completed,on_hold,cancelled)')
+  const names: Record<string, string> = Object.fromEntries((projs ?? []).map(p => [p.id, p.name]))
+  if (!projs?.length) return []
+  const { data: ms } = await c.from('dev_milestones').select('project_id,name,due_date,status').eq('user_id', biz).in('project_id', projs.map(p => p.id)).neq('status', 'completed').lt('due_date', day(-14))
+  const by: Record<string, any[]> = {}
+  for (const m of ms ?? []) (by[m.project_id] ??= []).push(m)
+  for (const [pid, rows] of Object.entries(by)) out.push({ kind: 'dev_delay', subject_key: pid, severity: 'act', title: `${names[pid]}: ${rows.length} milestone${rows.length === 1 ? '' : 's'} more than 14 days late`, detail: 'The project is slipping. Check the work packages and tell investors early.', evidence: { project_id: pid, milestones: rows.slice(0, 6).map(r => ({ name: r.name, due: r.due_date })) } })
+  for (const p of projs) {
+    if (p.end_date && p.end_date < day(0)) out.push({ kind: 'dev_delay', subject_key: `${p.id}|end`, severity: 'act', title: `${p.name} is past its end date`, detail: 'The planned end date has gone and the project is not complete.', evidence: { project_id: p.id, end_date: p.end_date } })
+    if (Number(p.total_budget) > 0 && Number(p.spent) > Number(p.total_budget)) out.push({ kind: 'dev_over_budget', subject_key: p.id, severity: 'act', title: `${p.name} has spent more than its budget`, detail: 'Spend is above the total budget. A person should review before more is committed.', evidence: { project_id: p.id, budget: p.total_budget, spent: p.spent } })
+  }
+  return out
+}
+
+export const DETECTORS: Record<string, Detector> = { leaseExpiry, ownerReportsOverdue, devDelays, failingActions, draftSpike, repeatRepairs, arrearsTrend, unpaidInvoices, slowEnquiries, cancellations, bookingGaps }
 
 // ── Cases ─────────────────────────────────────────────────────────────────────────────────────────
 async function openCase(biz: string, signalId: string, s: Signal) {

@@ -85,3 +85,6 @@ DROP POLICY IF EXISTS view_only_del ON trinity_lessons; CREATE POLICY view_only_
 -- Health heartbeat and closed-loop verification
 ALTER TABLE trinity_settings ADD COLUMN IF NOT EXISTS last_sweep_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS last_sweep_errors INT NOT NULL DEFAULT 0;
 ALTER TABLE trinity_cases ADD COLUMN IF NOT EXISTS escalated_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS task_title TEXT;
+
+-- Development Project Portal: documents investors may see
+ALTER TABLE dev_documents ADD COLUMN IF NOT EXISTS shared_with_investors BOOLEAN NOT NULL DEFAULT false;
