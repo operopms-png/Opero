@@ -10,6 +10,7 @@
 // sender:'ai' so the thread still shows which messages were AI-written.
 import { open as openSecret } from '@/lib/secret-store'
 import { createClient } from '@supabase/supabase-js'
+import { withLessons } from './trinity'
 import { callClaude } from './claude'
 import { queueAiAction } from './ai-approvals'
 import { sendEmail } from './send-email'
@@ -58,6 +59,7 @@ export async function sendGuestMessage(userId: string, bookingId: string, subjec
 }
 
 export async function maybeAutoReplyToGuest(userId: string, bookingId: string, guestMessage: string) {
+  import('./trinity').then(m => m.onEvent(userId, 'booking')).catch(() => {})
   const supabase = getServiceClient()
 
   const { data: agent } = await supabase.from('ai_agents').select('enabled').eq('user_id', userId).eq('agent_key', 'guest').maybeSingle()
@@ -85,7 +87,7 @@ House rules: ${property?.house_rules ?? 'Not provided'}
 
 ${knowledge}`
 
-  const { text: reply, error } = await callClaude(systemPrompt, `Guest name: ${booking.guest_name || 'Guest'}\nGuest message: ${guestMessage}`, 500)
+  const { text: reply, error } = await callClaude(await withLessons(systemPrompt, userId, 'guest'), `Guest name: ${booking.guest_name || 'Guest'}\nGuest message: ${guestMessage}`, 500)
   if (error || !reply) return { skipped: `AI generation failed: ${error}` }
 
   const queued = await queueAiAction({

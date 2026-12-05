@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { withLessons } from '@/lib/trinity'
 import { callClaude } from '@/lib/claude'
 import { requireStaffWithBusiness } from '@/lib/admin-auth'
 
@@ -32,7 +33,7 @@ Property: ${property?.name ?? 'Unknown'} (${property?.address ?? ''}, ${property
 Priority: ${priority ?? 'medium'}
 Available team: ${teamList}`
 
-  const { text: reply, error } = await callClaude(systemPrompt, `Issue title: ${title}\nDescription: ${description || 'No further details provided.'}`, 400)
+  const { text: reply, error } = await callClaude(await withLessons(systemPrompt, user_id, 'maintenance'), `Issue title: ${title}\nDescription: ${description || 'No further details provided.'}`, 400)
   if (error) return NextResponse.json({ error }, { status: 500 })
 
   await supabase.from('ai_activity_log').insert({

@@ -28,6 +28,8 @@ export async function addCrmLead(l: Lead): Promise<string | null> {
     contactId = data?.id ?? null
   }
   await serviceClient.from('crm_deals').insert({ user_id: l.businessId, name: l.dealName.slice(0, 200), contact_id: contactId, module: l.module, stage: 'Enquiry', value: null })
+  // Live event for The Holy Trinity: reads the new lead against the pipeline straight away.
+  import('./trinity').then(m => m.onEvent(l.businessId, 'lead')).catch(() => {})
   return contactId
 }
 

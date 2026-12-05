@@ -23,5 +23,6 @@ export async function POST(req: NextRequest) {
   })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  import('@/lib/trinity').then(m => m.onEvent(staff.businessId, 'booking')).catch(() => {})
   return NextResponse.json({ success: true })
 }

@@ -70,6 +70,8 @@ const TOOLS = [
   { name: 'property_intelligence', description: 'Say what is in Real Estate Intelligence, Property Intelligence (Jamaica developments, land, planning and government projects) and how many are verified.', input_schema: { type: 'object', properties: {} } },
   { name: 'add_intel_record', description: 'Add a development, land or planning record to Property Intelligence. It starts Unverified; a person verifies it against the source link.', input_schema: { type: 'object', properties: { title: { type: 'string' }, kind: { type: 'string' }, parish: { type: 'string' }, location: { type: 'string' }, developer: { type: 'string' }, units: { type: 'number' }, source_url: { type: 'string', description: 'Required: the page the record came from' } }, required: ['title', 'source_url'] } },
   { name: 'run_intel_agent', description: 'Run a Property Intelligence search agent: developments, planning, government or land. Finds are added as drafts to review, with their source link.', input_schema: { type: 'object', properties: { agent: { type: 'string', description: 'developments, planning, government or land' }, focus: { type: 'string' } }, required: ['agent'] } },
+  { name: 'trinity_status', description: 'Say what The Holy Trinity is doing: whether it is running or paused, the patterns it found in the records, open cases, what it learned and advice on autonomy.', input_schema: { type: 'object', properties: {} } },
+  { name: 'pause_trinity', description: 'Admins only. Pause All: stop The Holy Trinity doing anything on its own (paused true), or resume it (paused false).', input_schema: { type: 'object', properties: { paused: { type: 'boolean' } }, required: ['paused'] } },
   { name: 'lead_scores', description: 'Say which open CRM leads are hottest (score 0 to 100, 70 and above is hot) and why, so the team knows who to call first.', input_schema: { type: 'object', properties: {} } },
   { name: 'draft_social_post', description: 'Queue a Facebook, Instagram or LinkedIn post for approval in AI Approvals. It never publishes by itself; a person approves it first.', input_schema: { type: 'object', properties: { platform: { type: 'string', description: 'Facebook, Instagram or LinkedIn' }, text: { type: 'string', description: 'The caption' } }, required: ['text'] } },
   { name: 'vehicle_checks', description: 'Fleet and Rides, for people with Fleet access only. Say which cars are cleared or still need their five pre-purchase checks (Auto Data Jamaica E-History, police stolen vehicle check, Auto Terminal Japan, Security Interests Registry, mechanic inspection), and which failed.', input_schema: { type: 'object', properties: {} } },
@@ -250,6 +252,16 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       ctx.jobs++
       await log(c, `Property Intelligence ${i.agent}: ${r.added} added of ${r.found} found`, 'Asked for by staff by voice')
       return `Found ${r.found} and added ${r.added} as Unverified. They need checking in Property Intelligence, Verification.`
+    }
+    if (name === 'trinity_status') {
+      const { trinitySummary } = await import('@/lib/trinity')
+      return await trinitySummary(c.businessId)
+    }
+    if (name === 'pause_trinity') {
+      if (!c.isAdmin) return 'Only an admin can pause or resume The Holy Trinity.'
+      const { setPaused } = await import('@/lib/trinity')
+      const r = await setPaused(c.businessId, !!i.paused, `${c.name || 'Admin'} (${c.email}) by voice`)
+      return r.ok ? (i.paused ? 'Paused. Nothing runs on its own until you resume it.' : 'Resumed. The Holy Trinity is running again.') : r.error
     }
     if (name === 'lead_scores') {
       const { leadSummary } = await import('@/lib/lead-score')

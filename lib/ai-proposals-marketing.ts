@@ -1,6 +1,7 @@
 // AI marketing agent. Drafts a few social posts a day from real records (listings, short-stay properties, developments).
 // Like every agent it only drafts into AI Approvals. Approving saves the post to Marketing, Social posts, as Scheduled.
 // Posting straight to the platforms needs each account connected; until then the post is ready to copy from that board.
+import { withLessons } from './trinity'
 import { callClaude } from './claude'
 import { queueAiAction } from './ai-approvals'
 import { svc, freshCounts, enabledBusinesses, companyName, dayStr } from './ai-proposal-utils'
@@ -48,7 +49,7 @@ export async function proposeSocialPosts() {
     for (const [i, s] of picks.slice(0, MAX_PER_RUN).entries()) {
       const platform = PLATFORMS[(dayNo + i) % PLATFORMS.length]
       const system = `You write one short social media post for ${sign} on ${platform}. Use only the facts given. Do not invent features, prices, views, distances, availability, awards or guarantees, and do not promise returns. Plain, warm, professional tone, no childish emojis (none at all on LinkedIn). 40 to 80 words. End with a short call to action to enquire or message us. Then on a new line write 3 to 5 relevant hashtags. Return only the post.`
-      const { text, error } = await callClaude(system, `Write the post about: ${s.label}\n\nFacts:\n${s.facts}`, 400)
+      const { text, error } = await callClaude(await withLessons(system, businessId, 'marketing_posts'), `Write the post about: ${s.label}\n\nFacts:\n${s.facts}`, 400)
       if (error || !text) { result.errors.push(`${s.label}: ${error ?? 'no text'}`); continue }
       const q = await queueAiAction({
         userId: businessId, agentKey: 'marketing_posts', actionType: 'social_post',

@@ -79,7 +79,6 @@ export async function queueAiAction(input: {
 // listings, rent matching and imports. Two things always wait for a person for now: anything that sends money
 // and anything that is a legal contract (lease changes, renewal offers, signing). At most 40 a day per business;
 // past that, drafts wait in Approvals as before.
-const AUTO_DAILY_CAP = 40
 
 async function autoSendIfOn(userId: string, agentKey: string, actionType: string, id: string, text: string) {
   const gate = await authorityFor(userId, agentKey, actionType, text)
@@ -89,7 +88,8 @@ async function autoSendIfOn(userId: string, agentKey: string, actionType: string
   if (!ag?.enabled || !ag?.auto_send) return false
   const startOfDay = new Date(); startOfDay.setUTCHours(0, 0, 0, 0)
   const { count } = await db.from('ai_pending_actions').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('decision_note', 'Sent automatically').gte('decided_at', startOfDay.toISOString())
-  if ((count ?? 0) >= AUTO_DAILY_CAP) return false
+  const { trinitySettings } = await import('./ai-authority')
+  if ((count ?? 0) >= (await trinitySettings(userId)).autoDailyCap) return false
   const { data: claimed } = await db.from('ai_pending_actions')
     .update({ status: 'approved', decided_by_name: 'The Holy Trinity', decision_note: 'Sent automatically', decided_at: new Date().toISOString(), authority: 'auto', authorised_by: ag.changed_by ? `${ag.changed_by} (switched on automatic sending)` : 'Account admin (automatic sending is on by default)' })
     .eq('id', id).eq('status', 'pending').select('*')

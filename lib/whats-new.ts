@@ -4,6 +4,8 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-05', title: 'Trinity learns and pauses everywhere', text: 'Pause All now stops every scheduled skill, what your team teaches The Holy Trinity shapes its drafts, and a weekly read of your counts appears in Command.' },
+  { date: '2026-12-05', title: 'The Holy Trinity works around the clock', text: 'Staff Centre → The Holy Trinity → Command now has Pause All, daily limits, patterns it found in your records, cases and what it has learned from your approvals; money and contracts still always wait for you.' },
   { date: '2026-12-05', title: 'Holy Trinity symbol', text: 'The Holy Trinity tab now has the Shield of the Trinity as its icon, and the full diagram sits on Staff Centre → The Holy Trinity → Command.' },
   { date: '2026-12-05', title: 'The Holy Trinity', text: 'Novourq Cloud AI is now called The Holy Trinity everywhere in the portal. Staff Centre → The Holy Trinity → Command is one front door to the AI: Father (strategy), Son (operations) and Holy Ghost (autonomy), with the approvals waiting and what happened lately.' },
   { date: '2026-12-05', title: 'Map layers, boundaries and the carousel', text: 'Real Estate Intelligence → Map has area layers (nights booked, hurricane damage, households, recovery), Property Intelligence → Property Map can trace a parcel outline and work out net lettable area, and Areas can make a 3-slide Instagram carousel.' },

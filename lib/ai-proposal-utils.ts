@@ -20,13 +20,20 @@ const scope = new AsyncLocalStorage<{ businessId: string }>()
 export const runScoped = <T,>(businessId: string | undefined, fn: () => Promise<T>) => (businessId ? scope.run({ businessId }, fn) : fn())
 export const scopedBusiness = () => scope.getStore()?.businessId
 
+const q_paused = (ids: string[]) => svc().from('trinity_settings').select('business_id').eq('paused', true).in('business_id', ids)
+
 // Only businesses that switched this agent on in AI Manager.
 export async function enabledBusinesses(agentKey: string) {
   let q = svc().from('ai_agents').select('user_id').eq('agent_key', agentKey).eq('enabled', true)
   const only = scopedBusiness()
   if (only) q = q.eq('user_id', only)
   const { data } = await q
-  return (data ?? []).map((a: any) => a.user_id as string)
+  const ids = [...new Set((data ?? []).map((a: any) => a.user_id as string))]
+  // Pause All (Staff Centre, The Holy Trinity, Command): a paused company is skipped by every scheduled skill.
+  if (!ids.length) return ids
+  const { data: paused } = await q_paused(ids)
+  const stop = new Set((paused ?? []).map((r: any) => r.business_id as string))
+  return ids.filter(id => !stop.has(id))
 }
 
 // Name used to sign drafts: the business's own company name, never a fixed one.

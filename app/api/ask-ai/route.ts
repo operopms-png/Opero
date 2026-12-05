@@ -85,6 +85,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await roadFromReply(c, r.text)
     r.text = await creatorDealFromReply(c, r.text)
     r.text = await socialPostFromReply(c, r.text)
+    r.text = await trinityPauseFromReply(c, r.text)
     messages.push({ role: 'assistant', content: r.text, at: new Date().toISOString(), web })
     const title = chat?.title && chat.title !== 'New chat' ? chat.title : message.replace(/\s+/g, ' ').slice(0, 70)
     if (chat) {
@@ -195,6 +196,18 @@ async function queueNoticeFromReply(c: NonNullable<Awaited<ReturnType<typeof get
     if (!r.ok) return clean + `\n\n(I could not queue the notice: ${r.error})`
     return clean + `\n\nQueued: ${r.summary}. It is waiting in Staff Centre → AI Approvals and goes out when you approve it.`
   } catch (e: any) { return clean + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added the [[TRINITY_PAUSE on|off]] line, switch Pause All (admins only).
+async function trinityPauseFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  const m = text.match(/\[\[TRINITY_PAUSE\s+(on|off)\s*\]\]/i)
+  if (!m) return text
+  const out = text.replace(/\s*\[\[TRINITY_PAUSE[^\]]*\]\]\s*/g, '\n').trim()
+  if (!c.isAdmin) return out + '\n\n(Only an account admin can pause or resume The Holy Trinity.)'
+  const { setPaused } = await import('@/lib/trinity')
+  const on = m[1].toLowerCase() === 'on'
+  const r = await setPaused(c.businessId, on, `${c.name || 'Admin'} (${c.email}) via Ask AI`)
+  return out + (r.ok ? (on ? '\n\nPaused. Nothing runs on its own until you resume it.' : '\n\nResumed. The Holy Trinity is running again.') : `\n\n(${r.error})`)
 }
 
 // If the AI added the [[SOCIAL_POST …]] line, queue the post in AI Approvals. Nothing is published until a person approves it.

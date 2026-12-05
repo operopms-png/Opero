@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { withLessons } from '@/lib/trinity'
 import { callClaude } from '@/lib/claude'
 import { requireStaffWithBusiness } from '@/lib/admin-auth'
 import { companySymbol } from '@/lib/company-currency-server'
@@ -50,7 +51,7 @@ Total bookings revenue: ${sym}${revenue.toLocaleString()}
 Owner's share (${owner.split_percentage ?? 60}%): ${sym}${ownerShare.toLocaleString(undefined, { maximumFractionDigits: 0 })}
 Nights booked: ${nights}`
 
-  const { text: reply, error } = await callClaude(systemPrompt, 'Draft the monthly owner report.', 500)
+  const { text: reply, error } = await callClaude(await withLessons(systemPrompt, who.businessId, 'owner_reports'), 'Draft the monthly owner report.', 500)
   if (error) return NextResponse.json({ error }, { status: 500 })
 
   await supabase.from('ai_activity_log').insert({

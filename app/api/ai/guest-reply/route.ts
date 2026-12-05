@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { withLessons } from '@/lib/trinity'
 import { callClaude } from '@/lib/claude'
 import { requireStaffWithBusiness } from '@/lib/admin-auth'
 import { companyName } from '@/lib/ai-proposal-utils'
@@ -42,7 +43,7 @@ House rules: ${property.house_rules ?? 'Not provided'}
 
 ${knowledge}`
 
-  const { text: reply, error } = await callClaude(systemPrompt, `Guest name: ${guest_name || 'Guest'}\nGuest message: ${message}`, 500)
+  const { text: reply, error } = await callClaude(await withLessons(systemPrompt, user_id, 'guest'), `Guest name: ${guest_name || 'Guest'}\nGuest message: ${message}`, 500)
   if (error) return NextResponse.json({ error }, { status: 500 })
 
   // Log both the inbound guest message and the AI's drafted reply

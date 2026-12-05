@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { withLessons } from '@/lib/trinity'
 import { callClaude } from '@/lib/claude'
 import { requireStaffWithBusiness } from '@/lib/admin-auth'
 
@@ -33,7 +34,7 @@ Max guests: ${property?.max_guests ?? 'Unknown'}
 House rules: ${property?.house_rules ?? 'None on file'}
 Available cleaners: ${cleanerList}`
 
-  const { text: reply, error } = await callClaude(systemPrompt, `Turnover date: ${scheduled_date}. Draft the cleaner instruction message.`, 450)
+  const { text: reply, error } = await callClaude(await withLessons(systemPrompt, user_id, 'cleaning'), `Turnover date: ${scheduled_date}. Draft the cleaner instruction message.`, 450)
   if (error) return NextResponse.json({ error }, { status: 500 })
 
   await supabase.from('ai_activity_log').insert({

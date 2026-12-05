@@ -1,5 +1,6 @@
 // AI sales agent. Follows up every open enquiry and deal in the CRM until it is won or lost, and checks in with
 // customers some weeks after a win. Like every agent it only drafts into AI Approvals; nothing is sent until a person approves.
+import { withLessons } from './trinity'
 import { callClaude } from './claude'
 import { queueAiAction } from './ai-approvals'
 import { svc, freshCounts, enabledBusinesses, companyName, firstName } from './ai-proposal-utils'
@@ -45,7 +46,7 @@ export async function proposeSalesFollowups() {
       if (!step) continue
       const facts = [`Enquiry: ${d.name}`, d.module && `Area: ${d.module}`, d.stage && `Stage: ${d.stage}`, d.value && `Value: ${d.value}`, d.notes && `Notes: ${String(d.notes).slice(0, 500)}`, `Contact first name: ${firstName(c.name) || 'there'}`, `Days since the enquiry: ${age}`].filter(Boolean).join('\n')
       const system = `You write short emails from ${sign} to a person who enquired. ${brief} Use only the facts below. Do not invent prices, availability, offers, deadlines or promises. Warm, plain and professional, 60 to 110 words, no emojis. Start with "Hi ${firstName(c.name) || 'there'}," and end with "Kind regards,\n${sign}". Return only the email body.`
-      const { text, error } = await callClaude(system, 'Write the email body.', 350)
+      const { text, error } = await callClaude(await withLessons(system, businessId, 'sales_followup'), 'Write the email body.', 350)
       if (error || !text) { result.errors.push(`${d.name}: ${error ?? 'no text'}`); continue }
       const q = await queueAiAction({
         userId: businessId, agentKey: 'sales_followup', actionType: 'email_out',
