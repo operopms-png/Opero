@@ -1,4 +1,4 @@
-// Lets Novourq Cloud AI (Ask AI and Novourq Voice) propose a change to how much a funding partner has put in.
+// Lets The Holy Trinity (Ask AI and Novourq Voice) propose a change to how much a funding partner has put in.
 // An admin asking directly saves at once: it only updates the amount invested and currency on the partner's card,
 // and the old amount is written to the AI activity log (Staff Centre → AI Command Centre → AI Activity) so it can be put back.
 // It does not move money and does not rebuild the repayment schedule.

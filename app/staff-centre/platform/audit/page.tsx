@@ -37,7 +37,7 @@ export default function PlatformAuditPage() {
                 <tr key={r.id} style={{ borderTop: '1px solid ' + C.row, verticalAlign: 'top' }}>
                   <td style={{ padding: '10px 14px', whiteSpace: 'nowrap', color: C.muted }}>{when(r.created_at)}</td>
                   <td style={{ padding: '10px 14px', fontWeight: 600 }}>{r.client}</td>
-                  <td style={{ padding: '10px 14px' }}>{r.changed_by_email || 'Novourq Cloud AI or system'}</td>
+                  <td style={{ padding: '10px 14px' }}>{r.changed_by_email || 'The Holy Trinity or system'}</td>
                   <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}><span style={{ background: ACTION[String(r.action).toUpperCase()] || '#9699A6', color: '#fff', borderRadius: 4, padding: '2px 8px', fontSize: 11.5, fontWeight: 600 }}>{String(r.action).toLowerCase()}</span> <span style={{ textTransform: 'capitalize' }}>{nice(r.table_name)}</span></td>
                   <td style={{ padding: '10px 14px', color: C.muted }}>{r.record_label || '—'}</td>
                 </tr>))}</tbody>

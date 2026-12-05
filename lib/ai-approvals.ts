@@ -75,7 +75,7 @@ export async function queueAiAction(input: {
   return { queued: true, id: data.id as string, autoSent }
 }
 
-// Novourq Cloud AI carries out its own work without waiting: messages, replies, instructions, price changes,
+// The Holy Trinity carries out its own work without waiting: messages, replies, instructions, price changes,
 // listings, rent matching and imports. Two things always wait for a person for now: anything that sends money
 // and anything that is a legal contract (lease changes, renewal offers, signing). At most 40 a day per business;
 // past that, drafts wait in Approvals as before.
@@ -91,7 +91,7 @@ async function autoSendIfOn(userId: string, agentKey: string, actionType: string
   const { count } = await db.from('ai_pending_actions').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('decision_note', 'Sent automatically').gte('decided_at', startOfDay.toISOString())
   if ((count ?? 0) >= AUTO_DAILY_CAP) return false
   const { data: claimed } = await db.from('ai_pending_actions')
-    .update({ status: 'approved', decided_by_name: 'Novourq Cloud AI', decision_note: 'Sent automatically', decided_at: new Date().toISOString(), authority: 'auto', authorised_by: ag.changed_by ? `${ag.changed_by} (switched on automatic sending)` : 'Account admin (automatic sending is on by default)' })
+    .update({ status: 'approved', decided_by_name: 'The Holy Trinity', decision_note: 'Sent automatically', decided_at: new Date().toISOString(), authority: 'auto', authorised_by: ag.changed_by ? `${ag.changed_by} (switched on automatic sending)` : 'Account admin (automatic sending is on by default)' })
     .eq('id', id).eq('status', 'pending').select('*')
   const row = claimed?.[0]
   if (!row) return false
@@ -164,7 +164,7 @@ export async function executeAiAction(action: { user_id: string; action_type: st
       const r = await publishPost(action.user_id, key, String(body).slice(0, 2000), p.image_url || null)
       if ('error' in r) note = ` [Not posted: ${r.error}]`; else status = 'Posted'
     }
-    const { error } = await getServiceClient().from('marketing_socials').insert({ user_id: action.user_id, module: mod, caption: (String(body).slice(0, 1950) + note), platform, status, scheduled_at: p.scheduled_at || null, owner: 'Novourq Cloud AI' })
+    const { error } = await getServiceClient().from('marketing_socials').insert({ user_id: action.user_id, module: mod, caption: (String(body).slice(0, 1950) + note), platform, status, scheduled_at: p.scheduled_at || null, owner: 'The Holy Trinity' })
     return error ? { error: error.message } : { success: true }
   }
   if (action.action_type === 'social_reply') {
@@ -248,7 +248,7 @@ export async function executeAiAction(action: { user_id: string; action_type: st
     const to = String(p.jid || p.phone || '')
     if (!to) return { error: 'The recipient is missing.' }
     const { sendWhatsApp } = await import('./whatsapp')
-    const r = await sendWhatsApp(action.user_id, { to, text: body, by: 'Novourq Cloud AI (approved)' })
+    const r = await sendWhatsApp(action.user_id, { to, text: body, by: 'The Holy Trinity (approved)' })
     return r.ok ? { success: true } : { error: r.error }
   }
 
@@ -269,7 +269,7 @@ export async function executeAiAction(action: { user_id: string; action_type: st
     const { cleanPack, DEFAULT_PACK, DEFAULT_PROPERTY_PACK } = await import('./pack-calc')
     const prop = p.kind === 'property'
     const data = cleanPack({ ...(prop ? DEFAULT_PROPERTY_PACK : DEFAULT_PACK), prepared_for: investor, investors: Number(p.investors) || 2 })
-    const { error } = await db.from('invest_packs').insert({ business_id: action.user_id, name: `${prop ? 'Property pack' : 'Investment pack'}: ${investor}`.slice(0, 150), prepared_for: investor, stage: 'sent', sent_at: now, data, created_by: 'Novourq Cloud AI' })
+    const { error } = await db.from('invest_packs').insert({ business_id: action.user_id, name: `${prop ? 'Property pack' : 'Investment pack'}: ${investor}`.slice(0, 150), prepared_for: investor, stage: 'sent', sent_at: now, data, created_by: 'The Holy Trinity' })
     if (error) return { error: error.message }
     return { success: true }
   }
@@ -282,7 +282,7 @@ export async function executeAiAction(action: { user_id: string; action_type: st
     if (!valid.length || !p.title || !p.body) return { error: 'The homes or the notice text are missing.' }
     const { data: n, error } = await getServiceClient().from('building_notices').insert({
       business_id: action.user_id, title: String(p.title).slice(0, 140), body: String(p.body).slice(0, 4000), building_name: p.building_name ?? null, property_ids: valid,
-      for_tenants: p.for_tenants !== false, for_landlords: p.for_landlords !== false, for_partners: p.for_partners !== false, created_by_name: p.created_by_name ?? 'Novourq Cloud AI',
+      for_tenants: p.for_tenants !== false, for_landlords: p.for_landlords !== false, for_partners: p.for_partners !== false, created_by_name: p.created_by_name ?? 'The Holy Trinity',
     }).select('*').single()
     if (error) return { error: error.message }
     if (p.send_email !== false) { const { emailNotice } = await import('./building-notices'); await emailNotice(n).catch(() => 0) }

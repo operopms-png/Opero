@@ -124,14 +124,14 @@ export async function deliverReminder(row: any, by: string) {
 export async function sendPendingReminders(businessId: string) {
   const out = { sent: 0, skipped: 0, errors: [] as string[] }
   const start = new Date(); start.setUTCHours(0, 0, 0, 0)
-  const { count } = await db.from('rent_reminders').select('id', { count: 'exact', head: true }).eq('business_id', businessId).eq('status', 'sent').eq('decided_by', 'Novourq Cloud AI').gte('decided_at', start.toISOString())
+  const { count } = await db.from('rent_reminders').select('id', { count: 'exact', head: true }).eq('business_id', businessId).eq('status', 'sent').eq('decided_by', 'The Holy Trinity').gte('decided_at', start.toISOString())
   let room = 40 - (count ?? 0)
   const { data: rows } = await db.from('rent_reminders').select('*').eq('business_id', businessId).eq('status', 'pending').like('drafted_by', 'AI%')
   for (const row of rows ?? []) {
     if (room <= 0) break
-    const decided = { decided_by: 'Novourq Cloud AI', decided_at: new Date().toISOString() }
+    const decided = { decided_by: 'The Holy Trinity', decided_at: new Date().toISOString() }
     if (!(await stillOwed(row))) { await db.from('rent_reminders').update({ status: 'skipped', error: 'Rent already paid, so nothing was sent.', ...decided }).eq('id', row.id); out.skipped++; continue }
-    const r = await deliverReminder(row, 'Novourq Cloud AI')
+    const r = await deliverReminder(row, 'The Holy Trinity')
     if (!r.sent.length) { if (r.errors.length) { await db.from('rent_reminders').update({ error: r.errors.join('; ').slice(0, 400) }).eq('id', row.id); out.errors.push(`${row.tenant}: ${r.errors[0]}`) } else out.skipped++; continue }
     await db.from('rent_reminders').update({ status: 'sent', channels: r.sent.join(', '), error: r.errors.length ? r.errors.join('; ').slice(0, 400) : null, ...decided }).eq('id', row.id)
     out.sent++; room--

@@ -1,5 +1,5 @@
 'use client'
-// Settings -> Phone Assistant: link your own mobile, then message or voice-note Novourq Cloud AI on WhatsApp.
+// Settings -> Phone Assistant: link your own mobile, then message or voice-note The Holy Trinity on WhatsApp.
 import { useEffect, useState } from 'react'
 import { staffApi } from '@/lib/staff-api'
 
@@ -27,7 +27,7 @@ export default function PhoneAssistantPanel() {
   return (
     <div style={{ maxWidth: 700 }}>
       <h2 style={{ fontSize: 20, fontWeight: 700, color: '#323338', margin: '0 0 4px' }}>Phone Assistant</h2>
-      <div style={{ fontSize: 13, color: '#667085', marginBottom: 20 }}>Message Novourq Cloud AI on WhatsApp from your own phone. Ask about your portfolio, or tell it what needs doing and it adds the job to your Task board.</div>
+      <div style={{ fontSize: 13, color: '#667085', marginBottom: 20 }}>Message The Holy Trinity on WhatsApp from your own phone. Ask about your portfolio, or tell it what needs doing and it adds the job to your Task board.</div>
       {!number && <div style={{ ...card, color: '#9A6700', fontSize: 14 }}>WhatsApp is not switched on for the platform yet, so linking will not work until it is.</div>}
       {!isAdmin && <div style={{ ...card, color: '#667085', fontSize: 14 }}>Only an account admin can link a phone.</div>}
       {isAdmin && (

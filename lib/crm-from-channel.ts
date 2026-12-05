@@ -11,7 +11,7 @@ export async function ensureCrmContact(businessId: string, phone: string, name: 
     const hit = (all ?? []).find(x => String(x.phone).replace(/\D/g, '').endsWith(tail))
     if (hit) return hit.id as string
     const { data: ins } = await db.from('crm_contacts').insert({ user_id: businessId, name: name || `${source.split(' ')[0]} ${phone}`, phone, type: 'contact', source, status: 'prospect', notes: note.slice(0, 500) }).select('id').single()
-    if (ins?.id) await db.from('crm_activities').insert({ user_id: businessId, contact_id: ins.id, type: 'message', subject: `First message (${source})`, body: note.slice(0, 1000), content: note.slice(0, 1000), logged_by: 'Novourq Cloud AI' })
+    if (ins?.id) await db.from('crm_activities').insert({ user_id: businessId, contact_id: ins.id, type: 'message', subject: `First message (${source})`, body: note.slice(0, 1000), content: note.slice(0, 1000), logged_by: 'The Holy Trinity' })
     return (ins?.id as string) ?? null
   } catch { return null }
 }

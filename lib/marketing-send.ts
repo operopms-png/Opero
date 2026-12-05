@@ -1,5 +1,5 @@
 // Sends a marketing message to a company's opted-in contacts, each with an unsubscribe link, and records it in
-// Marketing → Emails as Sent. Used by Marketing → Emails → Mailing list and by an approved Novourq Cloud AI request.
+// Marketing → Emails as Sent. Used by Marketing → Emails → Mailing list and by an approved The Holy Trinity request.
 import { serviceClient } from '@/lib/admin-auth'
 import { sendEmail } from '@/lib/send-email'
 import { EMAIL_DOMAIN, MARKETING_FROM } from '@/lib/brand'

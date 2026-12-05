@@ -3,7 +3,7 @@ import { serviceClient as db } from '@/lib/admin-auth'
 import { getCaller } from '@/lib/mailbox'
 import { normalizePhone } from '@/lib/sms'
 
-// Settings -> Phone Assistant. Admin links their own mobile to message Novourq Cloud AI on WhatsApp.
+// Settings -> Phone Assistant. Admin links their own mobile to message The Holy Trinity on WhatsApp.
 //   GET                    -> linked/pending phones + the WhatsApp number to message + whether voice notes are on
 //   POST { phone }         -> starts linking; returns a 6-digit code to send as "LINK <code>"
 //   POST { remove: id }    -> removes a phone

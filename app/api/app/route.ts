@@ -174,7 +174,7 @@ async function cohostHome(w: Who) {
   }
 }
 
-// Business (Novourq Cloud AI): what the AI did for this company, and what is waiting for a person.
+// Business (The Holy Trinity): what the AI did for this company, and what is waiting for a person.
 async function businessHome(w: Who) {
   const biz = w.businessId
   const since = new Date(Date.now() - 7 * 864e5).toISOString()

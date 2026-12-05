@@ -7,7 +7,7 @@ import { WHATS_NEW } from '../../lib/whats-new'
 import { HELP_VIDEOS } from '../../lib/help-videos'
 import { C, btn } from '../crm/Page'
 
-const AREA_VIDEO: Record<string, string> = { 'Real Estate Intelligence': 'real-estate-intelligence', 'Human Intelligence Hub': 'human-intelligence-hub', 'Novourq Cloud AI': 'novourq-cloud-ai', Dashboard: 'getting-started', Settings: 'settings' }
+const AREA_VIDEO: Record<string, string> = { 'Real Estate Intelligence': 'real-estate-intelligence', 'Human Intelligence Hub': 'human-intelligence-hub', 'The Holy Trinity': 'novourq-cloud-ai', Dashboard: 'getting-started', Settings: 'settings' }
 const SEEN = 'novourq_whatsnew_seen'
 
 function embedUrl(url: string): string | null {

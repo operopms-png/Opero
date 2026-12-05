@@ -1,4 +1,4 @@
-// Lets Novourq Cloud AI (Ask AI and Novourq Voice) draft a Building notice for tenants, landlords and partners.
+// Lets The Holy Trinity (Ask AI and Novourq Voice) draft a Building notice for tenants, landlords and partners.
 // Notices go out to residents and owners (and are emailed), so this never posts by itself: it waits in Staff Centre → AI Approvals
 // and is posted, and emailed if asked, only when a person approves it. Same result as Staff Centre → Maintenance Board → Building notices.
 import { serviceClient as db } from '@/lib/admin-auth'

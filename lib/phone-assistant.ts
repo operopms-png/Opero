@@ -1,4 +1,4 @@
-// Novourq Cloud AI over WhatsApp: a client's admin links their own mobile, then messages or voice-notes the AI.
+// The Holy Trinity over WhatsApp: a client's admin links their own mobile, then messages or voice-notes the AI.
 // Server-only. Uses the same portal snapshot and system prompt as the in-portal Ask AI.
 import { serviceClient as db } from '@/lib/admin-auth'
 import type { Caller } from '@/lib/mailbox'

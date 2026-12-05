@@ -24,9 +24,9 @@ export async function POST(req: NextRequest) {
   const { count } = await db.from('crm_contacts').select('id', { count: 'exact', head: true }).eq('user_id', LISTINGS_BUSINESS_ID).ilike('email', email).gte('created_at', since)
   if ((count ?? 0) >= 5) return err('We already have your request and will be in touch soon.', 429)
 
-  const notes = [`Asked for a demo of Novourq Cloud AI`, company && `Company: ${company}`, manages && `Manages: ${manages}`, message && `Needs: ${message}`].filter(Boolean).join('\n')
+  const notes = [`Asked for a demo of The Holy Trinity`, company && `Company: ${company}`, manages && `Manages: ${manages}`, message && `Needs: ${message}`].filter(Boolean).join('\n')
   await addCrmLead({ businessId: LISTINGS_BUSINESS_ID, name, email, phone, source: 'Request a demo', module: 'pm', type: 'website_lead', notes, dealName: `${company || name} — Demo request` })
   alertTeam(LISTINGS_BUSINESS_ID, `New demo request: ${name}${company ? ` (${company})` : ''}`, notes, '/staff-centre/crm', email).catch(() => {})
-  sendEmail(email, 'We have your demo request', `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#0B1B45"><p>Dear ${esc(first)},</p><p>Thank you for asking about <b>Novourq Cloud AI</b>. We have your details and a member of our team will contact you shortly to arrange your demo.</p></div>`).catch(() => {})
+  sendEmail(email, 'We have your demo request', `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#0B1B45"><p>Dear ${esc(first)},</p><p>Thank you for asking about <b>The Holy Trinity</b>. We have your details and a member of our team will contact you shortly to arrange your demo.</p></div>`).catch(() => {})
   return NextResponse.json({ ok: true })
 }

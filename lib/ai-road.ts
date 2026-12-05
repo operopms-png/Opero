@@ -1,4 +1,4 @@
-// Lets Novourq Cloud AI (Ask AI) see the Road to 100 numbers, change the goal and mark a Client Properties row Signed.
+// Lets The Holy Trinity (Ask AI) see the Road to 100 numbers, change the goal and mark a Client Properties row Signed.
 // Same result as Staff Centre → Dashboard → Road to 100 → Edit goal, and Staff Centre → Client Properties → open the property → Signed.
 import { serviceClient as db } from '@/lib/admin-auth'
 import { buildRoad, DEFAULT_DEADLINE } from '@/lib/road-to-100'

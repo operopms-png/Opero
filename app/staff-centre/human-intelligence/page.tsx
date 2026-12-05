@@ -81,7 +81,7 @@ export default function HumanIntelligenceHub() {
   return (
     <div style={{ padding: '28px 30px 40px', fontFamily: 'inherit', maxWidth: 1100 }}>
       <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: C.ink, letterSpacing: '-0.01em' }}>Human Intelligence Hub</h1>
-      <p style={{ margin: '6px 0 18px', fontSize: 14, color: C.muted, maxWidth: 560, lineHeight: 1.5 }}>Everything your people run. Novourq Cloud AI drafts the work and you decide.</p>
+      <p style={{ margin: '6px 0 18px', fontSize: 14, color: C.muted, maxWidth: 560, lineHeight: 1.5 }}>Everything your people run. The Holy Trinity drafts the work and you decide.</p>
 
       {tasks.length > 0 && (
         <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14, padding: '16px 20px', marginBottom: 16, boxShadow: shadow }}>

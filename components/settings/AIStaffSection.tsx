@@ -1,6 +1,6 @@
 'use client'
 
-// Team Management: the AI that works for every Novourq account. One AI, Novourq Cloud AI,
+// Team Management: the AI that works for every Novourq account. One AI, The Holy Trinity,
 // with the same skills for everyone. Nothing here is edited per account.
 
 const SKILLS: { skill: string; does: string }[] = [
@@ -20,7 +20,7 @@ export default function AIStaffSection() {
   return (
     <div style={{ marginTop: 28 }}>
       <div style={{ marginBottom: 10 }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: '#1D4E89' }}>Novourq Cloud AI</div>
+        <div style={{ fontSize: 15, fontWeight: 700, color: '#1D4E89' }}>The Holy Trinity</div>
         <div style={{ fontSize: 12, color: '#667085', marginTop: 2 }}>One AI works for your whole business. It is the same for every account, and these are its skills.</div>
       </div>
 
@@ -48,7 +48,7 @@ export default function AIStaffSection() {
           <strong style={{ color: '#1D4E89' }}>Hands over to a person: </strong>{HANDS_OVER}
         </div>
       </div>
-      <div style={{ fontSize: 12, color: '#667085', marginTop: 8 }}>Switch skills on or off, and choose what sends automatically, in Settings under AI Authority and in Novourq Cloud AI under Workflows.</div>
+      <div style={{ fontSize: 12, color: '#667085', marginTop: 8 }}>Switch skills on or off, and choose what sends automatically, in Settings under AI Authority and in The Holy Trinity under Workflows.</div>
     </div>
   )
 }

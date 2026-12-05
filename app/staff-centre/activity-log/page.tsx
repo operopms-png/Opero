@@ -2,7 +2,7 @@
 // Human Intelligence Hub → Team → Activity Log: who changed what, and when.
 // Admins and co-founders see every change in their company; everyone else sees only their own
 // (enforced in the database by the pm_audit_log read policy). Changes made by the AI or by an
-// automatic job show as "Novourq Cloud AI or system".
+// automatic job show as "The Holy Trinity or system".
 import React, { useEffect, useMemo, useState } from 'react'
 import { C, CrmPage, CrmHeader, Body, Loading, Empty } from '../../../components/crm/Page'
 import { supabase } from '../../../lib/supabase'
@@ -74,7 +74,7 @@ export default function ActivityLog() {
               <select value={who} onChange={e => setWho(e.target.value)} style={field}>
                 <option value="all">Everyone</option>
                 {people.map(p => <option key={p} value={p}>{p}</option>)}
-                <option value="system">Novourq Cloud AI or system</option>
+                <option value="system">The Holy Trinity or system</option>
               </select>
             </div>
             {shown.length === 0 ? <Empty>No changes recorded yet. New changes appear here as your team works.</Empty> : (
@@ -86,7 +86,7 @@ export default function ActivityLog() {
                   {shown.map(r => (
                     <div key={r.id} style={{ display: 'grid', gridTemplateColumns: '150px 1.1fr 90px 1.3fr 1.6fr', padding: '11px 18px', borderBottom: '1px solid #F2F4F7', fontSize: 13, color: '#344054', alignItems: 'center', gap: 6 }}>
                       <span style={{ fontSize: 12 }}>{when(r.created_at)}</span>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.changed_by_email || 'Novourq Cloud AI or system'}</span>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.changed_by_email || 'The Holy Trinity or system'}</span>
                       <span style={{ textTransform: 'capitalize' }}>{r.action === 'insert' ? 'Added' : r.action === 'delete' ? 'Removed' : 'Edited'}</span>
                       <span><b style={{ fontWeight: 600, color: '#10234d' }}>{NAMES[r.table_name] ?? nice(r.table_name.replace(/^pm_/, ''))}</b>{r.record_label ? ` · ${r.record_label}` : ''}</span>
                       <span style={{ color: '#667085', fontSize: 12.5 }}>{summary(r)}</span>

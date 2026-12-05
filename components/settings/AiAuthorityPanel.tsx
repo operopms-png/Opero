@@ -1,5 +1,5 @@
 'use client'
-// Settings -> AI Authority: choose what Novourq Cloud AI may do on its own, what waits for a person, and what is off.
+// Settings -> AI Authority: choose what The Holy Trinity may do on its own, what waits for a person, and what is off.
 import { useEffect, useState } from 'react'
 import { staffApi } from '@/lib/staff-api'
 
@@ -21,7 +21,7 @@ export default function AiAuthorityPanel() {
   return (
     <div style={{ maxWidth: 760 }}>
       <h2 style={{ fontSize: 20, fontWeight: 700, color: '#323338', margin: '0 0 4px' }}>AI Authority</h2>
-      <div style={{ fontSize: 13, color: '#667085', marginBottom: 20 }}>Choose what Novourq Cloud AI may do on its own. Everything it does is recorded in the AI Activity log, with why it acted and who authorised it.</div>
+      <div style={{ fontSize: 13, color: '#667085', marginBottom: 20 }}>Choose what The Holy Trinity may do on its own. Everything it does is recorded in the AI Activity log, with why it acted and who authorised it.</div>
       {!isAdmin && <div style={{ ...card, color: '#667085', fontSize: 14 }}>Only an account admin can change these.</div>}
       {err && <div role="alert" style={{ color: '#B42318', fontSize: 13, marginBottom: 12 }}>{err}</div>}
       <div style={card}>

@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
     sources: [
       ...Object.entries(sources).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => ({ label: `Contacts: ${k}`, value: `${v} records` })),
       { label: 'Spreadsheet imports approved', value: String(imports.count ?? 0) },
-      { label: 'Recent actions by Novourq Cloud AI', value: String(aiCount) },
+      { label: 'Recent actions by The Holy Trinity', value: String(aiCount) },
     ],
     changes: (log.data ?? []).map(r => ({ action: r.action, who: r.authorised_by, when: r.created_at, property: r.property_name })),
     requests: (reqs.data ?? []).map(r => ({ id: r.id, kind: r.kind, status: r.status, subject: r.subject, who: r.subject_email || r.requester_email, note: r.note, created_at: r.created_at })),

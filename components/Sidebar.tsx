@@ -22,7 +22,7 @@ const NAV_GROUPS = [
       // Grouped into hubs — see lib/staffHubs.ts (tabs show along the top of each page)
       ...STAFF_HUBS.filter(h => NON_HUMAN_HUBS.includes(h.label)).flatMap(h => {
         const hub = { href: h.tabs[0].href, label: h.label, key: 'staffcentre', icon: h.icon, hubTabs: h.tabs }
-        // Real Estate Intelligence (estate agency, developments, short stays, property management) sits between Dashboard and Novourq Cloud AI
+        // Real Estate Intelligence (estate agency, developments, short stays, property management) sits between Dashboard and The Holy Trinity
         return h.label === 'Dashboard'
           ? [hub, { href: '/property', label: 'Real Estate Intelligence', key: 'pm', icon: 'building', badge: 'pm', requiresModule: 'pm' }]
           : [hub]

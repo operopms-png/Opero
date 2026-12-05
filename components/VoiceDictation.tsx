@@ -297,7 +297,7 @@ export default function VoiceDictation({ portal = false }: { portal?: boolean })
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path className="nvq-bar" d="M4 10v4" /><path className="nvq-bar" d="M8 6v12" /><path className="nvq-bar" d="M12 3v18" /><path className="nvq-bar" d="M16 7v10" /><path className="nvq-bar" d="M20 10v4" /></svg>
           </span>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 14, fontWeight: 700 }}>Novourq Cloud AI</div>
+            <div style={{ fontSize: 14, fontWeight: 700 }}>The Holy Trinity</div>
             <div style={{ fontSize: 12, color: '#9FC4F5', fontVariantNumeric: 'tabular-nums' }}>On call {mm} · {status}</div>
           </div>
           <button type="button" onClick={hangUp} aria-label="Hang up" title="Hang up" style={{ width: 44, height: 44, borderRadius: '50%', border: 0, background: '#E5484D', color: '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center', flex: 'none' }}>

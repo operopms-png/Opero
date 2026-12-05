@@ -32,7 +32,7 @@ export default function RequestDemoPage() {
       <div style={{ maxWidth: 1040, margin: '0 auto', padding: '40px 16px 56px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 32, alignItems: 'start' }}>
         <div>
           <div style={{ letterSpacing: 5, fontWeight: 700, fontSize: 15, marginBottom: 28 }}>NOVOURQ</div>
-          <h1 style={{ fontSize: 'clamp(34px,5vw,54px)', lineHeight: 1.05, fontWeight: 300, letterSpacing: '-.03em', margin: '0 0 18px' }}>See <b style={{ fontWeight: 800 }}>Novourq Cloud AI</b> in action</h1>
+          <h1 style={{ fontSize: 'clamp(34px,5vw,54px)', lineHeight: 1.05, fontWeight: 300, letterSpacing: '-.03em', margin: '0 0 18px' }}>See <b style={{ fontWeight: 800 }}>The Holy Trinity</b> in action</h1>
           <p style={{ fontSize: 17, lineHeight: 1.55, maxWidth: 460, margin: 0 }}>Tell us a little about you and we will arrange a demo of one dashboard for your properties, bookings, rent and team, with an AI that answers from your own data.</p>
         </div>
         <div style={{ background: NAVY, color: '#fff', borderRadius: 18, padding: '28px 24px', boxShadow: '0 18px 40px rgba(11,27,69,.25)' }}>

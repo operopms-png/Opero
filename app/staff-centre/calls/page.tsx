@@ -214,7 +214,7 @@ export default function Page() {
                 <div key={f.id} style={{ fontSize: 13, border: '1px solid ' + C.row, borderRadius: 6, padding: '8px 10px', marginBottom: 6 }}>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 3 }}>
                     <Pill color={f.kind === 'message' ? C.blue : f.kind === 'task' ? C.purple : C.grey} width={80}>{f.kind}</Pill>
-                    <span style={{ color: C.faint, fontSize: 12 }}>{f.status} · {f.created_by || 'Novourq Cloud AI'} · {when(f.created_at)}</span>
+                    <span style={{ color: C.faint, fontSize: 12 }}>{f.status} · {f.created_by || 'The Holy Trinity'} · {when(f.created_at)}</span>
                   </div>
                   <div>{f.body}</div>
                 </div>

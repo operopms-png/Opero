@@ -18,13 +18,13 @@ export const STAFF_HUBS: Hub[] = [
   { label: 'Data Hub', icon: 'folder', tabs: [{ href: '/staff-centre/data-hub', label: 'Data Hub', scTab: 'datahub' }] },
   { label: 'Company Documents', icon: 'file', tabs: [{ href: '/staff-centre/company-documents', label: 'Company Documents', scTab: 'companydocs' }] },
   { label: 'Company Setup', icon: 'file', tabs: [{ href: '/staff-centre/company-setup', label: 'Company Setup', scTab: 'companysetup' }] },
-  { label: 'Novourq Cloud AI', icon: 'sparkles', tabs: [
-    { href: '/staff-centre/ai-command-centre', label: 'Novourq Cloud AI', scTab: 'ai', hidden: true },
+  { label: 'The Holy Trinity', icon: 'sparkles', tabs: [
+    { href: '/staff-centre/ai-command-centre', label: 'The Holy Trinity', scTab: 'ai', hidden: true },
     { href: '/staff-centre/ai-command-centre/office', label: 'AI Office', scTab: 'ai', hidden: true },
     { href: '/staff-centre/ai-command-centre/agent-pool', label: 'Agent Pool', scTab: 'ai', hidden: true },
     { href: '/staff-centre/ai-approvals', label: 'AI Approvals', scTab: 'ai', hidden: true },
     { href: '/staff-centre/ai-command-centre/results', label: 'AI Results', scTab: 'ai', hidden: true },
-    { href: '/staff-centre/ai-command-centre/ask-grok', label: 'Novourq Cloud AI', scTab: 'ai', hidden: true },
+    { href: '/staff-centre/ai-command-centre/ask-grok', label: 'The Holy Trinity', scTab: 'ai', hidden: true },
     { href: '/staff-centre/ai-command-centre/deal-analyser', label: 'Deal Analyser', requiresModule: 'invest', hidden: true },
   ] },
   { label: 'Inbox', icon: 'message', tabs: [
@@ -112,7 +112,7 @@ export const STAFF_HUBS: Hub[] = [
 ]
 
 // Hubs that stay on their own in the menu; every other hub sits inside the Human Intelligence Hub.
-export const NON_HUMAN_HUBS = ['Dashboard', 'Scale', 'Novourq Cloud AI']
+export const NON_HUMAN_HUBS = ['Dashboard', 'Scale', 'The Holy Trinity']
 
 export const HUMAN_HUB_HREF = '/staff-centre/human-intelligence'
 // Every tab of every people-run hub, with the hub's own page first, so one sidebar link covers them all.

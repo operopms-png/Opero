@@ -1,6 +1,6 @@
 'use client'
 // Settings -> WhatsApp: connect your company's WhatsApp Business number (Meta Cloud API) so the team can use it
-// from Inbox, and choose whether Novourq Cloud AI answers on it.
+// from Inbox, and choose whether The Holy Trinity answers on it.
 import { useEffect, useState } from 'react'
 import { staffApi } from '@/lib/staff-api'
 
@@ -57,7 +57,7 @@ export default function WhatsAppPanel() {
   return (
     <div style={{ maxWidth: 700 }}>
       <h2 style={{ fontSize: 20, fontWeight: 700, color: '#323338', margin: '0 0 4px' }}>WhatsApp</h2>
-      <div style={{ fontSize: 13, color: '#667085', marginBottom: 20 }}>Connect your company’s WhatsApp Business number. Staff then read and reply from Inbox → Conversations → WhatsApp, and Novourq Cloud AI can answer for you and hand over to a person.</div>
+      <div style={{ fontSize: 13, color: '#667085', marginBottom: 20 }}>Connect your company’s WhatsApp Business number. Staff then read and reply from Inbox → Conversations → WhatsApp, and The Holy Trinity can answer for you and hand over to a person.</div>
       {!d.configured && <div style={{ ...card, color: '#9A6700', fontSize: 14 }}>WhatsApp is not switched on for the platform yet. The platform owner needs to add the Meta app details in Netlify first.</div>}
       {!d.isAdmin && <div style={{ ...card, color: '#667085', fontSize: 14 }}>Only an account admin can connect or change WhatsApp.</div>}
 
@@ -72,7 +72,7 @@ export default function WhatsAppPanel() {
           <div style={{ fontSize: 12.5, color: '#667085', margin: '6px 0 0' }}>Connected by {c.connected_by_name || 'an admin'}. Free-text replies work for 24 hours after the customer last wrote; after that WhatsApp only allows an approved template.</div>
           <label style={{ ...label, display: 'flex', gap: 8, alignItems: 'center', marginTop: 16 }}>
             <input type="checkbox" disabled={!d.isAdmin} checked={c.ai_receptionist_enabled} onChange={e => update(c, { ai_receptionist_enabled: e.target.checked })} />
-            Let Novourq Cloud AI answer on this number
+            Let The Holy Trinity answer on this number
           </label>
           {c.ai_receptionist_enabled && (<>
             <label style={label}>When should it answer?</label>

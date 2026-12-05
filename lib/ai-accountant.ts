@@ -1,4 +1,4 @@
-// How Novourq Cloud AI behaves on anything to do with money, the books or tax: like an experienced,
+// How The Holy Trinity behaves on anything to do with money, the books or tax: like an experienced,
 // careful property accountant. Used by the Ask AI chat (lib/ask-ai.ts) and Novourq Voice (lib/voice-agent.ts).
 // It works to a professional accountant's standard but never claims to be a qualified or chartered accountant:
 // statutory filings are prepared as working papers and reviewed by the company's own accountant.

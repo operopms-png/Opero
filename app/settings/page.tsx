@@ -540,7 +540,7 @@ function SettingsInner() {
               return (
                 <div style={{background:'#fff',borderRadius:12,border:'1px solid #E4E7EC',padding:24,marginBottom:16}}>
                   <h3 style={{fontSize:15,fontWeight:600,color:'#323338',margin:'0 0 4px'}}>Your NOVOURQ plan</h3>
-                  <div style={{fontSize:13,color:'#667085',marginBottom:14}}>All modules included: Real Estate Intelligence, Novourq Cloud AI and the Human Intelligence Hub.</div>
+                  <div style={{fontSize:13,color:'#667085',marginBottom:14}}>All modules included: Real Estate Intelligence, The Holy Trinity and the Human Intelligence Hub.</div>
                   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',padding:'12px 14px',borderRadius:8,background:'#F4F8FD',border:'1px solid #C9DEF3'}}>
                     <div>
                       <div style={{fontSize:15,fontWeight:700,color:'#1D4E89'}}>{planName}</div>

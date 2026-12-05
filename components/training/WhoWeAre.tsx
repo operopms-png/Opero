@@ -7,9 +7,9 @@ export const WHO_WE_ARE = [
   'Novourq provides ready-to-live-in homes with flexible terms, from a few weeks to a year or more, backed by advanced AI technology.',
   'We secure homes from owners, fit them out, run them day to day, and rent them to professionals, relocating families and companies that need somewhere to stay.',
   'We earn from the margin between what we pay owners and what residents pay, along with corporate housing agreements and extra services.',
-  'Our AI platform, Novourq Cloud, handles the day-to-day work, and our team signs off on key decisions.',
+  'Our AI platform, The Holy Trinity, handles the day-to-day work, and our team signs off on key decisions.',
 ]
-const USE = ['Ready-to-live-in homes', 'Furnished apartments', 'Flexible terms, from a few weeks to a year or more', 'Novourq Cloud']
+const USE = ['Ready-to-live-in homes', 'Furnished apartments', 'Flexible terms, from a few weeks to a year or more', 'The Holy Trinity']
 const AVOID = ['Short-term rentals', '6 to 12 month stays', 'AI-run property business']
 
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #D0D5DD', borderRadius: 10, padding: '14px 18px' }
@@ -29,7 +29,7 @@ export default function WhoWeAre() {
       </div>
       <div style={{ ...card, fontSize: 14, lineHeight: 1.55 }}>
         <div style={h}>Not sure what to say?</div>
-        Ask Novourq Cloud AI, it uses this same wording. A one-page PDF copy is in Human Intelligence Hub → Company → Company Documents → About NOVOURQ folder (press Add NOVOURQ documents if it is not there yet).
+        Ask The Holy Trinity, it uses this same wording. A one-page PDF copy is in Human Intelligence Hub → Company → Company Documents → About NOVOURQ folder (press Add NOVOURQ documents if it is not there yet).
       </div>
     </div>
   )

@@ -8,7 +8,7 @@ import { PORTAL_URL } from '@/lib/config'
 const when = (d: string) => day(d, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 // NOVOURQ Cloud AI for a company: what the AI did, what is waiting for a person. Approving
-// happens in the portal (Novourq Cloud AI, Approvals) so nothing is sent from a phone by accident.
+// happens in the portal (The Holy Trinity, Approvals) so nothing is sent from a phone by accident.
 export function BusinessHome({ data, name, go }: ScreenProps) {
   const c = data?.counts ?? { actions7: 0, chats7: 0, waiting: 0, followUp: 0 }
   return (
@@ -22,7 +22,7 @@ export function BusinessHome({ data, name, go }: ScreenProps) {
       <Card pad={false}>{data?.pending?.length ? data.pending.slice(0, 4).map((p: any, i: number) => <Row key={p.id} first={i === 0} icon="check" title={p.title || p.action_type} sub={[p.property_name, when(p.created_at)].filter(Boolean).join(' · ')} right={p.status === 'failed' ? <Pill tone="red">Failed</Pill> : undefined} onPress={() => go('approvals')} />) : <Empty title="Nothing waiting" sub="Anything that needs a person to approve appears here." />}</Card>
       <Section>Latest AI activity</Section>
       <Card pad={false}>{data?.activity?.length ? data.activity.slice(0, 5).map((a: any, i: number) => <Row key={a.id} first={i === 0} icon="msg" title={a.title} sub={[a.sub, when(a.at)].filter(Boolean).join(' · ')} right={a.flag ? <Pill tone="red">Follow up</Pill> : undefined} onPress={() => go('activity')} />) : <Empty title="No AI activity yet" />}</Card>
-      <Button title="Open Novourq Cloud AI" kind="outline" icon={<Icon name="portal" size={18} />} style={{ marginTop: 16 }} onPress={() => WebBrowser.openBrowserAsync(`${PORTAL_URL}/staff-centre/ai-approvals`)} />
+      <Button title="Open The Holy Trinity" kind="outline" icon={<Icon name="portal" size={18} />} style={{ marginTop: 16 }} onPress={() => WebBrowser.openBrowserAsync(`${PORTAL_URL}/staff-centre/ai-approvals`)} />
     </View>
   )
 }

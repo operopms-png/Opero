@@ -1,4 +1,4 @@
-// Lets Novourq Cloud AI (Ask AI) prepare a WhatsApp message through the company's linked number. It never sends by itself:
+// Lets The Holy Trinity (Ask AI) prepare a WhatsApp message through the company's linked number. It never sends by itself:
 // the draft waits in Staff Centre → AI Approvals, where a person can edit the wording and press Approve & send.
 // Admins and co-founders only. A recipient is a phone number with country code, or the name of someone who has already been in a chat.
 // Writing {pack_link} in the message is replaced with that investor's live pack link (their pack must already be Sent).

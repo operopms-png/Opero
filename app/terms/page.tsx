@@ -9,7 +9,7 @@ export default function TermsPage() {
       <p>These terms are the agreement between {operatorLine()} (&ldquo;Novourq&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) and the business that subscribes (&ldquo;you&rdquo;). By creating an account or using Novourq you agree to them.</p>
 
       <H>1. The service</H>
-      <p>Novourq provides a cloud platform for property businesses, including property, tenant, lease, finance and CRM tools and an AI assistant (&ldquo;Novourq Cloud AI&rdquo;) that works on your records and on your behalf.</p>
+      <p>Novourq provides a cloud platform for property businesses, including property, tenant, lease, finance and CRM tools and an AI assistant (&ldquo;The Holy Trinity&rdquo;) that works on your records and on your behalf.</p>
 
       <H>2. Your account</H>
       <p>You must give accurate details and keep logins secure. You are responsible for everything done under your account, including by people you invite. The account admin controls who has access.</p>
@@ -21,7 +21,7 @@ export default function TermsPage() {
       <p>You own the data you put into Novourq. You give us permission to process it only to provide the service. Where we handle personal data of your landlords, tenants, guests or leads, you are the controller and we are the processor, and we handle it under a data processing agreement that forms part of these terms. Account admins can download all company data and request deletion under Settings, Privacy &amp; Data. See our <a href="/privacy" style={link}>Privacy Policy</a>.</p>
 
       <H>5. The AI assistant</H>
-      <p>Novourq Cloud AI prepares and sends emails, tasks and messages using your records and your branding. It sends automatically unless you switch a skill to wait for approval. It never moves money or signs legal contracts without a person&rsquo;s approval. You are responsible for reviewing what it does. AI output can be wrong, so you must check anything that matters, in particular legal notices, rent demands, and deposit and tenancy documents.</p>
+      <p>The Holy Trinity prepares and sends emails, tasks and messages using your records and your branding. It sends automatically unless you switch a skill to wait for approval. It never moves money or signs legal contracts without a person&rsquo;s approval. You are responsible for reviewing what it does. AI output can be wrong, so you must check anything that matters, in particular legal notices, rent demands, and deposit and tenancy documents.</p>
 
       <H>6. Compliance is yours</H>
       <p>You are responsible for lawful use, including your own obligations to tenants, landlords and regulators, consents to contact people, and the content of notices. Novourq is a tool, not legal, tax or financial advice.</p>

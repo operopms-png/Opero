@@ -1,4 +1,4 @@
-// Novourq Cloud AI answering on WhatsApp, with hand-over to staff. Server-only.
+// The Holy Trinity answering on WhatsApp, with hand-over to staff. Server-only.
 // Runs from the Meta webhook after an incoming message is saved. It stays silent when:
 //   - AI replies are off for the number (Settings -> WhatsApp), or the office is open and the number is set to out-of-hours only
 //   - a team member has replied or taken the chat over (whatsapp_threads.ai_paused)

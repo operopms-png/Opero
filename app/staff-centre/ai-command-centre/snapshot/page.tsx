@@ -118,7 +118,7 @@ export default function AICommandCentre() {
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 18px', fontSize: 11, color: MUTED }}>
         <span style={{ width: 7, height: 7, borderRadius: 999, background: online ? GREEN : '#667085' }} />
-        Novourq Cloud AI {online ? 'Online' : 'Offline'}
+        The Holy Trinity {online ? 'Online' : 'Offline'}
         <span style={{ marginLeft: 'auto' }}>{dt}</span>
       </div>
 
@@ -128,7 +128,7 @@ export default function AICommandCentre() {
         <div style={{ padding: 16, display: 'grid', gap: 12, minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
             <div>
-              <div style={{ fontSize: 22, fontWeight: 700 }}>Novourq Cloud AI</div>
+              <div style={{ fontSize: 22, fontWeight: 700 }}>The Holy Trinity</div>
               <div style={{ color: MUTED, fontSize: 12 }}>Your AI-powered real estate operations hub. Get insights, take action and stay in control.</div>
             </div>
             <div style={{ color: MUTED, fontSize: 12, maxWidth: 260 }}>Your AI agents are working behind the scenes to keep your business moving forward.</div>
@@ -373,7 +373,7 @@ export default function AICommandCentre() {
           </div>
 
           <div id="ask-grok" style={{ background: '#fff', border: '1px solid #D9E2F0', borderRadius: 12, padding: 16 }}>
-            <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 10 }}>Novourq Cloud AI</div>
+            <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 10 }}>The Holy Trinity</div>
             <GrokPanel />
           </div>
           <div style={{ textAlign: 'center', color: MUTED, fontSize: 11, borderTop: `1px solid ${LINE}`, paddingTop: 8 }}>NOVOURQ · Smart Properties. Stronger Returns.</div>

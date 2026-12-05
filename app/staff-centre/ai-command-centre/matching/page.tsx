@@ -1,5 +1,5 @@
 'use client'
-// Novourq Cloud AI -> Matching. Paste what an enquirer wants; the AI finds the listed properties that fit
+// The Holy Trinity -> Matching. Paste what an enquirer wants; the AI finds the listed properties that fit
 // and drafts the reply. The draft waits in Approvals. Nothing is sent until a team member approves it.
 import React, { useState } from 'react'
 import { C, CrmPage, CrmHeader, Body, btn, input } from '../../../../components/crm/Page'

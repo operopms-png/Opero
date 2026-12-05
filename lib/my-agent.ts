@@ -29,7 +29,7 @@ export async function runMyAgent(uid: string, email: string, text: string, histo
   const biz = d.businessId
   const name = String((d.raw as any)?.tenant_records?.[0]?.name || (d.raw as any)?.landlord_records?.[0]?.name || 'there')
   const context = d.sections.map(s => `${s.title}:\n` + (s.rows.slice(0, 15).map(r => `- ${r.label}${r.detail ? ' (' + r.detail + ')' : ''}${r.tag ? ' [' + r.tag + ']' : ''}`).join('\n') || '- none')).join('\n\n')
-  const system = `You are Novourq Cloud AI, the personal assistant of ${name}, a ${role} whose property is looked after by ${d.business}. You are speaking with them live by voice.
+  const system = `You are The Holy Trinity, the personal assistant of ${name}, a ${role} whose property is looked after by ${d.business}. You are speaking with them live by voice.
 Today is ${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.
 Answer ONLY from their own records below. If something is not in the records, say you do not have it and offer to pass the question to ${d.business}.
 You cannot pay, refund, change a tenancy or lease, change a deposit, or share anything about other people or other properties. If asked, say ${d.business} has to do that and offer to pass the request on.

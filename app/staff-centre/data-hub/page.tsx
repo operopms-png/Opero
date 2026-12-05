@@ -74,7 +74,7 @@ export default function DataHub() {
           {d.sources.map((s, i) => <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '9px 0', borderTop: i ? '1px solid #F2F4F7' : 'none', fontSize: 14 }}><span>{s.label}</span><b style={{ color: '#1D4E89' }}>{s.value}</b></div>)}
         </div>
         <div style={card}>
-          <h3 style={h3}>Recent changes by Novourq Cloud AI</h3>
+          <h3 style={h3}>Recent changes by The Holy Trinity</h3>
           {d.changes.length === 0 && <div style={{ fontSize: 13, color: '#98A2B3' }}>Nothing yet.</div>}
           {d.changes.map((c, i) => <div key={i} style={{ padding: '9px 0', borderTop: i ? '1px solid #F2F4F7' : 'none', fontSize: 13.5 }}>{c.action}<small style={{ display: 'block', color: '#667085', fontSize: 12 }}>{when(c.when)}{c.who ? ` · ${c.who}` : ''}</small></div>)}
           <div style={{ marginTop: 8 }}><Link href="/staff-centre/ai-command-centre/activity" style={{ fontSize: 13, color: '#2F6DB5' }}>Open the full audit trail</Link></div>

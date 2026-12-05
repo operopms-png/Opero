@@ -1,5 +1,5 @@
 'use client'
-// Novourq Cloud AI mark: organic brain on the left, circuit traces on the right, AI chip at the centre.
+// The Holy Trinity mark: organic brain on the left, circuit traces on the right, AI chip at the centre.
 import React, { useId } from 'react'
 
 export default function AiBrainIcon({ size = 68 }: { size?: number }) {

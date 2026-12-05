@@ -17,7 +17,7 @@ Use only the records given to you. If the answer is not in them, say so. Keep an
 
 const ROLES: Record<string, { label: string; instructions: string }> = {
   general: {
-    label: 'Novourq Cloud AI',
+    label: 'The Holy Trinity',
     instructions: `You are the operations assistant for The NOVOURQ Portal, the staff portal that a property management company uses to run its business.\n${RULES}`,
   },
   property_manager: {
@@ -107,7 +107,7 @@ const ACQUISITIONS_CHECKS: Check[] = [
 
 // Which roles get a records snapshot sent with each question.
 const SNAPSHOT_CHECKS: Record<string, Check[]> = {
-  // The main Novourq Cloud AI gets the daily records too, so "what is overdue this week?" can be answered
+  // The main The Holy Trinity gets the daily records too, so "what is overdue this week?" can be answered
   general: [...CHECKS, ...FINANCE_CHECKS.filter(f => f.label !== 'late_rent')],
   property_manager: CHECKS,
   finance_director: FINANCE_CHECKS,

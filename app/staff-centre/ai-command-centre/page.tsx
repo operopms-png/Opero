@@ -21,7 +21,7 @@ const GROUPS: { name: string; note: string; pages: { href: string; label: string
   { name: 'Skills', note: 'What the AI can do', pages: [
     { href: BASE + '/agents', label: 'Skills', text: 'Every skill, switched on or off.' },
     { href: BASE + '/agent-pool', label: 'Agent Pool', text: 'The helpers that work through your records.' },
-    { href: BASE + '/ask-grok', label: 'Novourq Cloud AI', text: 'Ask it anything about your portfolio.' },
+    { href: BASE + '/ask-grok', label: 'The Holy Trinity', text: 'Ask it anything about your portfolio.' },
   ] },
   { name: 'Automation', note: 'Work that runs by itself', pages: [
     { href: BASE + '/workflows', label: 'Workflows', text: 'Run every skill now, or let them run daily.' },
@@ -48,7 +48,7 @@ const TASKS: { task: string; pages: [string, string][] }[] = [
   { task: 'Approve what the AI drafted', pages: [[BASE + '/approvals', 'Approvals']] },
   { task: 'See what needs attention', pages: [[BASE + '/alerts', 'Alerts']] },
   { task: 'Switch a skill on or off', pages: [[BASE + '/agents', 'Skills']] },
-  { task: 'Ask the AI a question', pages: [[BASE + '/ask-grok', 'Novourq Cloud AI']] },
+  { task: 'Ask the AI a question', pages: [[BASE + '/ask-grok', 'The Holy Trinity']] },
   { task: 'Run every skill now', pages: [[BASE + '/workflows', 'Workflows']] },
   { task: 'Choose when the AI hands over to you', pages: [[BASE + '/escalation', 'Escalation rules']] },
   { task: 'See what the AI did', pages: [[BASE + '/activity', 'Activity log'], [BASE + '/results', 'Results']] },
@@ -80,7 +80,7 @@ export default function Overview() {
 
   return (
     <div style={{ padding: '28px 30px 40px', fontFamily: 'inherit', maxWidth: 1100 }}>
-      <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: K.ink, letterSpacing: '-0.01em' }}>Novourq Cloud AI</h1>
+      <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: K.ink, letterSpacing: '-0.01em' }}>The Holy Trinity</h1>
       <p style={{ margin: '6px 0 18px', fontSize: 14, color: K.muted, maxWidth: 600, lineHeight: 1.5 }}>One assistant with many skills. It drafts the work and you decide.</p>
       {err && <div style={{ color: C.red, marginBottom: 12 }}>{err}</div>}
 

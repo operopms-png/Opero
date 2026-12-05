@@ -1,5 +1,5 @@
 'use client'
-// "Novourq Cloud AI" panel on the Staff Centre dashboard. Questions go to /api/grok, which only reads
+// "The Holy Trinity" panel on the Staff Centre dashboard. Questions go to /api/grok, which only reads
 // records. The one thing it can add is pictures: attach them here and they are saved as drafts in
 // Marketing → Picture library, each with an AI-written title, caption and hashtags to check.
 import React, { useEffect, useRef, useState } from 'react'
@@ -30,7 +30,7 @@ export default function GrokPanel() {
   const [busy, setBusy] = useState(false)
   const [pictures, setPictures] = useState<File[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
-  // One assistant: Novourq Cloud AI. No separate named staff to pick from.
+  // One assistant: The Holy Trinity. No separate named staff to pick from.
   const role = 'general'
   const agent: Agent | undefined = undefined
 
@@ -173,7 +173,7 @@ export default function GrokPanel() {
   return (
     <div style={{ margin: '0 30px 30px', background: '#fff', border: `2px solid ${C.blue}`, borderRadius: 12, overflow: 'hidden', fontFamily: 'inherit' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '14px 18px', background: C.soft, borderBottom: '1px solid #C9DEF3' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 700, color: C.brown }}><AiMark size={44} ring="#EAF3FC" />Novourq Cloud AI</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 700, color: C.brown }}><AiMark size={44} ring="#EAF3FC" />The Holy Trinity</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, color: C.brown, cursor: 'pointer' }}>
             <input type="checkbox" checked={speakReplies} onChange={e => { setSpeakReplies(e.target.checked); if (!e.target.checked) stopSpeaking() }} /> Speak replies

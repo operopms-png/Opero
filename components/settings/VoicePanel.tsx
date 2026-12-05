@@ -89,7 +89,7 @@ export default function VoicePanel() {
       </div>
       <div style={card}>
         <div style={{ fontSize: 15, fontWeight: 600, color: '#323338', marginBottom: 4 }}>Call history</div>
-        <div style={{ fontSize: 13, color: '#667085', marginBottom: 8 }}>Your calls with Novourq Cloud AI and what was said. Only you can see these. Delete any call you no longer need.</div>
+        <div style={{ fontSize: 13, color: '#667085', marginBottom: 8 }}>Your calls with The Holy Trinity and what was said. Only you can see these. Delete any call you no longer need.</div>
         {calls.length === 0 && <div style={{ fontSize: 13, color: '#667085', paddingTop: 6 }}>No calls yet. Tap Novourq Voice to make one.</div>}
         {calls.map(k => {
           const mins = Math.floor(k.seconds / 60), secs = k.seconds % 60

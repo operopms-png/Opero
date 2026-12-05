@@ -15,7 +15,7 @@ export async function loadCreators(biz: string) {
   return { creators: (a.data ?? []) as Creator[], deals: (b.data ?? []) as CreatorDeal[], income: (c.data ?? []) as CreatorIncome[], content: (d.data ?? []) as CreatorContent[] }
 }
 
-// Read-only text for Novourq Cloud AI. Empty for anyone without the Creators tab.
+// Read-only text for The Holy Trinity. Empty for anyone without the Creators tab.
 export async function creatorSummary(c: Caller): Promise<string> {
   if (!(await hasScTab(c, 'creators'))) return ''
   const { creators, deals, income, content } = await loadCreators(c.businessId)

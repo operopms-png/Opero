@@ -1,4 +1,4 @@
-// Lets any AI agent (Novourq Cloud AI, Ava and the others) act on an AI Call
+// Lets any AI agent (The Holy Trinity, Ava and the others) act on an AI Call
 // Line call. A task or a note is internal bookkeeping, so it is written
 // straight to call_followups (a task also gets a normal staff task). A
 // message is outward -- a text back to the caller -- so it always goes

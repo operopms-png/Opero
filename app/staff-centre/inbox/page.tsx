@@ -540,7 +540,7 @@ export default function Page() {
               {thread.length===0 && <div style={{textAlign:'center',color:MUTED,fontSize:13.5,padding:30}}>No messages yet — say hello below.</div>}
               {thread.map((msg:any)=>{
                 const isStaff = openConvo.channel==='team' ? msg.sender===identity.email : msg.sender !== NON_STAFF_SENDER[openConvo.channel]
-                const label = openConvo.channel==='team' ? (isStaff?'You':msg.senderName) : (isStaff?(openConvo.channel==='whatsapp' ? (msg.sender==='ai'?'Novourq Cloud AI':msg.sender) : 'Staff'):openConvo.recipientName)
+                const label = openConvo.channel==='team' ? (isStaff?'You':msg.senderName) : (isStaff?(openConvo.channel==='whatsapp' ? (msg.sender==='ai'?'The Holy Trinity':msg.sender) : 'Staff'):openConvo.recipientName)
                 return (
                   <div key={msg.id} style={{alignSelf:isStaff?'flex-end':'flex-start',maxWidth:'70%'}}>
                     <div style={{background:isStaff?ACCENT:'#fff',color:isStaff?'#fff':INK,border:isStaff?'none':`1px solid ${LINE}`,borderRadius:8,padding:'10px 14px',fontSize:13.5,lineHeight:1.5,whiteSpace:'pre-wrap',boxShadow:'0 1px 2px rgba(0,0,0,0.04)'}}>{String(msg.message||'').replace(/\s*\[\[call:[a-z0-9-]+:(voice|video)\]\]/,'')}{(()=>{ const cm = String(msg.message||'').match(/\[\[call:([a-z0-9-]+):(voice|video)\]\]/); return cm ? <button onClick={()=>groupCallAction('join',{room:cm[1]})} disabled={callBusy} style={{display:'block',marginTop:8,height:30,padding:'0 16px',borderRadius:999,border:'none',background:isStaff?'#fff':ACCENT,color:isStaff?ACCENT:'#fff',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>Join call</button> : null })()}{msg.attachment_url && <a href={msg.attachment_url} target="_blank" rel="noreferrer" style={{display:'block',marginTop:msg.message?6:0,color:isStaff?'#fff':ACCENT,textDecoration:'underline',fontSize:13}}>📎 {/\.(png|jpe?g|gif|webp)(\?|$)/i.test(msg.attachment_url)?'Photo':'Attachment'}</a>}{!msg.message && !msg.attachment_url && <span style={{opacity:0.7,fontStyle:'italic'}}>(empty message)</span>}</div>
@@ -552,12 +552,12 @@ export default function Page() {
             {openConvo.channel==='whatsapp' && waMeta && (<>
               {waMeta.ai_paused ? (
                 <div style={{padding:'10px 16px',background:'#FDECEC',borderTop:`1px solid ${LINE}`,fontSize:13,color:'#B42318',display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
-                  <span style={{flex:1,minWidth:200}}><b>A person has this chat.</b> Novourq Cloud AI is off here{waMeta.paused_reason?` — ${waMeta.paused_reason}`:''}.{waMeta.ai_draft?` Suggested reply: “${waMeta.ai_draft}”`:''}</span>
+                  <span style={{flex:1,minWidth:200}}><b>A person has this chat.</b> The Holy Trinity is off here{waMeta.paused_reason?` — ${waMeta.paused_reason}`:''}.{waMeta.ai_draft?` Suggested reply: “${waMeta.ai_draft}”`:''}</span>
                   {waConnections.find(c=>c.id===openConvo.connectionId)?.ai_receptionist_enabled && <button onClick={()=>toggleAi(false)} style={{height:30,padding:'0 12px',borderRadius:4,border:'1px solid #B42318',background:'#fff',color:'#B42318',cursor:'pointer',fontSize:13,fontFamily:'inherit'}}>Hand back to AI</button>}
                 </div>
               ) : waConnections.find(c=>c.id===openConvo.connectionId)?.ai_receptionist_enabled && (
                 <div style={{padding:'10px 16px',background:'#EAF2FB',borderTop:`1px solid ${LINE}`,fontSize:13,color:ACCENT,display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
-                  <span style={{flex:1,minWidth:200}}><b>Novourq Cloud AI is answering this chat.</b> It hands over by itself for money, contracts and complaints.</span>
+                  <span style={{flex:1,minWidth:200}}><b>The Holy Trinity is answering this chat.</b> It hands over by itself for money, contracts and complaints.</span>
                   <button onClick={()=>toggleAi(true)} style={{height:30,padding:'0 12px',borderRadius:4,border:`1px solid ${ACCENT}`,background:'#fff',color:ACCENT,cursor:'pointer',fontSize:13,fontFamily:'inherit'}}>Take over</button>
                 </div>
               )}

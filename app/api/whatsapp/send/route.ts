@@ -6,7 +6,7 @@ import { sendText, sendTemplate, windowOpen, setAiPaused } from '@/lib/whatsapp-
 
 // POST { connection_id, to, body, contact_name? }                        -> free text, only while the 24-hour window is open
 // POST { connection_id, to, template, language?, params?: string[] }     -> an approved template (works any time)
-// A staff reply switches Novourq Cloud AI off for that chat until someone presses Hand back to AI.
+// A staff reply switches The Holy Trinity off for that chat until someone presses Hand back to AI.
 export async function POST(req: NextRequest) {
   const c = await getCaller(req)
   if (!c) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })

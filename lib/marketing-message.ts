@@ -31,7 +31,7 @@ const PLATFORM_MESSAGE = {
   text: [
     'Hello {{first_name}},',
     '',
-    'We are NOVOURQ. Novourq Cloud AI is a property platform with AI built in, and it is available now for landlords, Airbnb hosts, estate agencies and developers.',
+    'We are NOVOURQ. The Holy Trinity is a property platform with AI built in, and it is available now for landlords, Airbnb hosts, estate agencies and developers.',
     'It drafts the rent reminders, guest replies, owner reports, listings and investor updates, and a person approves everything before it is sent.',
     'What the platform gives you:',
     '',

@@ -1,4 +1,4 @@
-// Lets Novourq Cloud AI (Ask AI) add photos to an investor pack. The photos are attached in the chat, which uploads them to
+// Lets The Holy Trinity (Ask AI) add photos to an investor pack. The photos are attached in the chat, which uploads them to
 // the portal's own file storage first; this only accepts links to that storage, so nothing outside it can be put in a pack.
 // Photos are low risk and easy to remove (Pack Builder → open the pack → the cross on a photo), so this applies straight away
 // with no approval step. It never changes the link, the stage or the figures. Admins and co-founders only.
