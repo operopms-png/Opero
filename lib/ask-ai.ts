@@ -47,6 +47,7 @@ export async function portalContext(c: Caller): Promise<string> {
 
   try { out.push(await roadSummary(biz)) } catch { /* the goal box is optional */ }
   try { const { creatorSummary } = await import('@/lib/creators-server'); const cs = await creatorSummary(c); if (cs) out.push(cs) } catch { /* Creators is optional */ }
+  try { const { payoutSummary } = await import('@/lib/payout-server'); out.push(await payoutSummary(biz)) } catch { /* Payout projector is optional */ }
   try { const { areasSummary } = await import('@/lib/areas'); out.push(await areasSummary(biz)) } catch { /* Areas is optional */ }
   try { const { marketRentsSummary } = await import('@/lib/market-rents'); const mr = await marketRentsSummary(biz); if (mr) out.push(mr) } catch { /* Market Rents is optional */ }
   try { const { blocksSummary } = await import('@/lib/blocks'); const bs = await blocksSummary(biz); if (bs) out.push(bs) } catch { /* Block Availability is optional */ }

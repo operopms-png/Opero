@@ -58,6 +58,8 @@ const TOOLS = [
   { name: 'update_partner_investment', description: 'Admins only. Propose a new total amount a funding partner has invested (Staff Centre, Partners). It saves straight away and logs the old amount. It only changes the amount invested and currency, never moves money or the repayment schedule.', input_schema: { type: 'object', properties: { partner: { type: 'string', description: 'Partner first name or full name' }, amount: { type: 'number', description: 'The new TOTAL invested, not the extra amount' }, currency: { type: 'string', enum: ['JMD', 'GBP', 'USD', 'EUR', 'CAD', 'AED'] } }, required: ['partner', 'amount'] } },
   { name: 'creators_summary', description: 'Admins only. Say how the creators NOVOURQ manages are doing: what has been received, what NOVOURQ keeps, deals delivered but not yet paid, and next content.', input_schema: { type: 'object', properties: {} } },
   { name: 'add_creator_deal', description: 'Admins only. Add a sponsorship or brand deal for a creator in Creators. It only adds the deal; nothing is paid or sent. Money counts only once a deal is marked Paid.', input_schema: { type: 'object', properties: { creator: { type: 'string', description: 'Part of the creator name' }, brand: { type: 'string' }, amount: { type: 'number' }, status: { type: 'string', enum: ['Pitched', 'Negotiating', 'Agreed', 'Delivered', 'Paid'] }, due_date: { type: 'string', description: 'YYYY-MM-DD' } }, required: ['creator', 'brand'] } },
+  { name: 'payout_projector', description: 'Say what the public Payout Projector shows: the company fee plans, the owner link and recent projector leads. Or, with a nightly rate, work out an owner payout a month using the company fee.', input_schema: { type: 'object', properties: { rate: { type: 'number' }, occupancy: { type: 'number' }, stay: { type: 'number' }, cleaning_fee: { type: 'number' }, plan: { type: 'string', enum: ['flat', 'percent'] }, currency: { type: 'string', enum: ['GBP', 'USD', 'JMD'] } } } },
+  { name: 'set_payout_fee', description: 'Set the management fee the Payout Projector uses: a flat monthly amount in pounds, a percentage of revenue, or both.', input_schema: { type: 'object', properties: { flat_gbp: { type: 'number' }, percent: { type: 'number' } } } },
   { name: 'area_scores', description: 'Say how areas of Jamaica compare in Real Estate Intelligence, Areas: score out of 100, rank, nights booked, damage and rent. Scores rank areas only and do not predict what one property will earn.', input_schema: { type: 'object', properties: {} } },
   { name: 'save_area', description: 'Add or update an area in Real Estate Intelligence, Areas with figures read from a named source (nights booked busy and low as percentages, households, damaged buildings). Never invent figures.', input_schema: { type: 'object', properties: { parish: { type: 'string' }, name: { type: 'string' }, booked_busy: { type: 'number' }, booked_low: { type: 'number' }, households: { type: 'number' }, damaged_buildings: { type: 'number' }, source: { type: 'string' } }, required: ['parish', 'name'] } },
   { name: 'market_rents', description: 'Say what rents are in each country and area from Real Estate Intelligence, Market Rents: the median of the company\'s own readings, the published average kept apart, and the change on the month before.', input_schema: { type: 'object', properties: {} } },
@@ -178,6 +180,15 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       ctx.jobs++
       await log(c, `Added creator deal: ${r.summary}`, 'Asked for by staff by voice')
       return `Saved: ${r.summary}. It shows in Creators, Sponsorships.`
+    }
+    if (name === 'payout_projector') { const m = await import('@/lib/payout-server'); return i.rate ? await m.projectPayout(c.businessId, i) : await m.payoutSummary(c.businessId) }
+    if (name === 'set_payout_fee') {
+      const { setPayoutFee } = await import('@/lib/payout-server')
+      const r = await setPayoutFee(c, i)
+      if (!r.ok) return r.error
+      ctx.jobs++
+      await log(c, `Set payout fee: ${r.summary}`, 'Asked for by staff by voice')
+      return `${r.summary}. The public payout projector is live.`
     }
     if (name === 'area_scores') { const { areasSummary } = await import('@/lib/areas'); return await areasSummary(c.businessId) }
     if (name === 'save_area') {

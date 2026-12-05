@@ -4,6 +4,8 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-05', title: 'Area score and data sources in the Portal', text: 'Client Properties → Deal Analyser now shows where the next property should be, scored out of 100, and Human Intelligence Hub → Oversight → Data Hub shows where the area data came from.' },
+  { date: '2026-12-05', title: 'Payout Projector', text: 'A public page at /payout lets owners work out what they could take home each month after your fee, and sends the lead to Landlord Leads and the CRM. Set your fee in Landlord Leads, Link and embed code.' },
   { date: '2026-12-05', title: 'Areas, area scores and the owner earn page', text: 'Real Estate Intelligence → Areas compares areas of Jamaica with their sources, scores each out of 100, and the public owner earn page turns visitors into CRM leads. Market Rents now has Jamaica, United Kingdom and United States tabs.' },
   { date: '2026-12-05', title: 'Market Rents, Block Availability and Property Intelligence', text: 'Three new pages in Real Estate Intelligence record rents by area, whole apartment blocks for master leases, and Jamaican developments and land with a verification step.' },
   { date: '2026-12-05', title: 'Lead scores and social accounts', text: 'CRM deals now get a 0 to 100 lead score with hot leads listed each morning, and Marketing has a Social accounts view where comment replies and posts wait in AI Approvals until approved.' },

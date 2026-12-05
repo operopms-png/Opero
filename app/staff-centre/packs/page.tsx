@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { staffApi } from '@/lib/staff-api'
 import PackView from '@/components/packs/PackView'
 import { CrmPage, CrmHeader, Body, Empty, Loading, btn, input, label } from '@/components/crm/Page'
-import { STAGES, STAGE_COLOR, cleanPack, stageLabel, type Example, type PackData } from '@/lib/pack-calc'
+import { STAGES, STAGE_COLOR, DEFAULT_AREA, cleanPack, stageLabel, type Example, type PackData } from '@/lib/pack-calc'
 
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #D9E2F0', borderRadius: 8, padding: 16, marginBottom: 16 }
 const head: React.CSSProperties = { fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: '#667085', margin: '22px 0 10px' }
@@ -86,6 +86,12 @@ export default function PackBuilder() {
       edit(d => ({ ...d, [section]: { ...d[section], photos: [...d[section].photos, ...urls].slice(0, 24) } }) as PackData)
     } catch (e: any) { setErr(e.message) } finally { setUp('') }
   }
+  // The area section: pick an area from Real Estate Intelligence → Areas; its figures are copied into the pack so the investor's page needs no login.
+  const [areaList, setAreaList] = useState<any[]>([]); const [wantArea, setWantArea] = useState('')
+  useEffect(() => { setWantArea(new URLSearchParams(window.location.search).get('area') || ''); staffApi('/api/areas').then((r: any) => setAreaList(r.areas || [])).catch(() => {}) }, [])
+  const useArea = (id: string) => { const a = areaList.find(x => x.id === id); if (!a) return; const m = Array.isArray(a.monthly_booked) ? a.monthly_booked : []
+    edit(d => ({ ...d, area: { ...DEFAULT_AREA, ...(d.area || {}), on: true, name: a.name, parish: a.parish, busy: a.booked_busy ?? null, low: a.booked_low ?? null, rent_jmd: a.rent_2bed ?? null, rent_change: a.rent_change ?? null, damaged: a.damaged_buildings ?? null, households: a.households ?? null, monthly: m.length ? m : [] } })) }
+  const setAreaOn = (on: boolean) => edit(d => ({ ...d, area: { ...DEFAULT_AREA, ...(d.area || {}), on } }))
   const setEx = (patch: Partial<Example>) => edit(d => ({ ...d, example: { ...d.example, ...patch } }))
   const dropPhoto = (section: 'car' | 'home', i: number) => edit(d => ({ ...d, [section]: { ...d[section], photos: d[section].photos.filter((_, k) => k !== i) } }) as PackData)
 
@@ -164,6 +170,20 @@ export default function PackBuilder() {
             <Num l="Months of security deposit" v={c.home.deposit_months} on={n => edit(d => ({ ...d, home: { ...d.home, deposit_months: n } }))} />
             <List l="Sublet rent scenarios a month in £, separated by commas" v={c.home.sublet_gbp} on={n => edit(d => ({ ...d, home: { ...d.home, sublet_gbp: n } }))} />
             <Photos urls={c.home.photos} busy={up === 'home'} onAdd={f => upload(f, 'home')} onRemove={i => dropPhoto('home', i)} />
+          </div>
+
+          <div style={head}>The area (optional)</div>
+          <div style={{ ...card, ...grid }}>
+            <div style={{ gridColumn: '1 / -1' }}><label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked={!!c.area?.on} onChange={e => setAreaOn(e.target.checked)} /> Show an area section between the property and the return tables</label></div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <span style={label}>Area (from Real Estate Intelligence → Areas)</span>
+              <select style={input} value={areaList.find(a => a.name === c.area?.name && a.parish === c.area?.parish)?.id || (wantArea && areaList.find(a => `${a.name}, ${a.parish}` === wantArea)?.id) || ''} onChange={e => e.target.value && useArea(e.target.value)}>
+                <option value="">{areaList.length ? 'Choose an area' : 'No areas yet. Add one in Real Estate Intelligence → Areas'}</option>
+                {areaList.map(a => <option key={a.id} value={a.id}>{a.name}, {a.parish}</option>)}
+              </select>
+              {wantArea && !c.area?.on && <div style={{ fontSize: 12.5, color: '#667085', marginTop: 6 }}>You came from Areas with {wantArea}. Choose it above to add it to this pack.</div>}
+              {c.area?.on && <div style={{ fontSize: 12.5, color: '#667085', marginTop: 6 }}>Figures were copied from Areas when you chose it. Choose the area again to refresh them. Anything not loaded shows as Not available.</div>}
+            </div>
           </div>
 
           {c.kind !== 'property' && <><div style={head}>3. Can the car pay for the property?</div>

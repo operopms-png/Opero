@@ -9,6 +9,17 @@ export type Example = {
   levels: number[] // percent below market, e.g. 10, 20, 25
 }
 
+// The area section: a snapshot of one area from Real Estate Intelligence → Areas, taken when it is added to the pack so the investor's page
+// never needs a login. A figure that was not loaded stays null and shows as "Not available"; nothing is estimated.
+export type AreaBlock = {
+  on: boolean; name: string; parish: string
+  busy: number | null; low: number | null          // nights booked, busy season (Dec to Mar) and low season (Apr to Nov), %
+  rent_jmd: number | null; rent_change: number | null; damaged: number | null; households: number | null
+  monthly: (number | null)[]                         // nights booked each month, Jan to Dec, %
+  note: string
+}
+export const DEFAULT_AREA: AreaBlock = { on: false, name: '', parish: '', busy: null, low: null, rent_jmd: null, rent_change: null, damaged: null, households: null, monthly: [], note: 'Nights booked are area averages from AirROI, July 2024 to June 2025, before Hurricane Melissa. Today\'s figures may be lower. Long-term rents come from public rental listings. Area figures are public data, not a guarantee.' }
+
 export type PackData = {
   kind: 'full' | 'property' // full = car + property + car covers property; property = the property breakdown only
   about: string // what the business does, shown at the top
@@ -19,6 +30,7 @@ export type PackData = {
   home: { title: string; details: string; rent_gbp: number; rent_months: number; deposit_months: number; sublet_gbp: number[]; photos: string[] }
   cover: { rent_jmd: number; finance_jmd: number; weekly_jmd: number[] }
   example: Example
+  area?: AreaBlock
   footer: string
 }
 
@@ -71,6 +83,13 @@ const str = (v: any, d: string, len: number) => typeof v === 'string' ? v.slice(
 const nums = (v: any, d: number[], max: number) => Array.isArray(v) ? v.map(x => Number(x)).filter(x => Number.isFinite(x) && x >= 0 && x < 1e12).slice(0, max) : d
 const urls = (v: any) => Array.isArray(v) ? v.map(String).filter(u => /^https:\/\//.test(u)).slice(0, 24) : []
 
+const nn = (v: any, max = 1e9): number | null => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Math.min(max, Math.max(-1e6, Number(v))))
+export function cleanArea(raw: any): AreaBlock {
+  const a = raw && typeof raw === 'object' ? raw : {}
+  return { on: a.on === true, name: str(a.name, '', 80), parish: str(a.parish, '', 60), busy: nn(a.busy, 100), low: nn(a.low, 100), rent_jmd: nn(a.rent_jmd), rent_change: nn(a.rent_change, 1000), damaged: nn(a.damaged), households: nn(a.households),
+    monthly: Array.isArray(a.monthly) ? a.monthly.slice(0, 12).map((x: any) => nn(x, 100)) : [], note: str(a.note, DEFAULT_AREA.note, 500) }
+}
+
 /** Turns anything (saved or typed) into a complete, safe pack. */
 export function cleanPack(raw: any, base: PackData = DEFAULT_PACK): PackData {
   const r = raw && typeof raw === 'object' ? raw : {}
@@ -89,6 +108,7 @@ export function cleanPack(raw: any, base: PackData = DEFAULT_PACK): PackData {
       market_gbp: num(x.market_gbp, bx.market_gbp), keeps_gbp: num(x.keeps_gbp, bx.keeps_gbp), income_gbp: num(x.income_gbp, bx.income_gbp), costs_gbp: num(x.costs_gbp, bx.costs_gbp),
       target_pct: num(x.target_pct, bx.target_pct, 0, 100), ask_gbp: num(x.ask_gbp, bx.ask_gbp), term_years: Math.round(num(x.term_years, bx.term_years, 1, 25)), levels: nums(x.levels, bx.levels, 5).filter(n => n <= 100),
     },
+    area: cleanArea(r.area),
     footer: str(r.footer, base.footer, 800),
   }
 }

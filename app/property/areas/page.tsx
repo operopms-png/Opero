@@ -6,7 +6,7 @@ import { Page, Card, Msg, Pill, call, inp, btn, T, scroll, th, td } from '@/comp
 
 const dash = (v: any, s = '') => v === null || v === undefined ? <span style={{ color: T.muted }}>Not loaded</span> : `${Number(v).toLocaleString('en-GB')}${s}`
 const day = (d?: string | null) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null
-const BLANK: any = { parish: 'St. James', name: '', households: '', booked_busy: '', booked_low: '', damaged_buildings: '', booked_source: 'AirROI', households_source: 'STATIN census', damage_source: 'Hurricane Melissa damage tags' }
+const BLANK: any = { parish: 'St. James', name: '', monthly: '', households: '', booked_busy: '', booked_low: '', damaged_buildings: '', booked_source: 'AirROI', households_source: 'STATIN census', damage_source: 'Hurricane Melissa damage tags' }
 
 export default function Areas() {
   const [d, setD] = useState<any>(null)
@@ -74,8 +74,9 @@ export default function Areas() {
           <input style={{ ...inp, width: 130 }} placeholder="Booked busy %" value={f.booked_busy} onChange={e => setF({ ...f, booked_busy: e.target.value })} />
           <input style={{ ...inp, width: 130 }} placeholder="Booked low %" value={f.booked_low} onChange={e => setF({ ...f, booked_low: e.target.value })} />
           <input style={{ ...inp, width: 150 }} placeholder="Damaged buildings" value={f.damaged_buildings} onChange={e => setF({ ...f, damaged_buildings: e.target.value })} />
+          <input style={{ ...inp, width: 300 }} placeholder="Nights booked Jan to Dec, 12 % figures with commas" value={f.monthly} onChange={e => setF({ ...f, monthly: e.target.value })} />
           {(['near_beach', 'near_airport', 'near_hospital'] as const).map(k => <label key={k} style={{ fontSize: 13 }}><input type="checkbox" checked={!!f[k]} onChange={e => setF({ ...f, [k]: e.target.checked })} /> {k.replace('near_', 'Near ')}</label>)}
-          <button style={btn()} onClick={async () => { const b: any = { action: 'save', ...f, booked_on: f.booked_busy || f.booked_low ? new Date().toISOString().slice(0, 10) : undefined }; await run(b, 'Area saved'); setF({ ...BLANK, parish: f.parish }) }}>Save area</button>
+          <button style={btn()} onClick={async () => { const mo = String(f.monthly || '').split(',').map((x: string) => x.trim()).filter(Boolean).map(Number); const b: any = { action: 'save', ...f, monthly: undefined, monthly_booked: mo.length === 12 && mo.every((x: number) => isFinite(x)) ? mo : undefined, booked_on: f.booked_busy || f.booked_low ? new Date().toISOString().slice(0, 10) : undefined }; await run(b, 'Area saved'); setF({ ...BLANK, parish: f.parish }) }}>Save area</button>
         </div>
         <p style={{ fontSize: 11.5, color: T.muted, marginTop: 8 }}>Enter only figures you have read from the source named beside them.</p>
       </details>

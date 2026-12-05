@@ -45,6 +45,35 @@ function Gallery({ photos, credit }: { photos: string[]; credit?: string }) {
   </div>
 }
 
+const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
+// The area: an illustrative layout (not a surveyed map), the nights-booked figures and a month-by-month chart. Missing figures say so.
+function AreaSection({ d, n }: { d: PackData; n: number }) {
+  const a = d.area!, na = (v: number | null, s = '') => v === null ? 'Not available' : `${Number(v).toLocaleString('en-GB')}${s}`
+  const m = a.monthly, has = m.some(v => v !== null), vals = m.map(v => v ?? 0), top = Math.max(1, ...vals), W = 560, H = 130
+  const hiI = has ? vals.indexOf(Math.max(...vals)) : -1, loI = has ? vals.indexOf(Math.min(...m.filter(v => v !== null) as number[])) : -1
+  return <div style={sec}>
+    <Heading n={n}>The area: {a.name}{a.parish ? `, ${a.parish}` : ''}</Heading>
+    <svg viewBox="0 0 560 250" role="img" aria-label="Illustrative layout of the area, not to scale" style={{ width: '100%', borderRadius: 10, border: `1px solid ${LINE}`, display: 'block' }}>
+      <rect width="560" height="250" fill="#F1EFEA" /><path d="M0 0H560V70C470 100 380 60 280 80C180 100 90 64 0 84Z" fill="#DCE8F5" />
+      <polygon points="150,70 440,55 465,175 170,190" fill="#C8CCD6" stroke="#8A93B4" strokeWidth="1.5" /><path d="M20 200L240 160L330 150L520 130" stroke="#fff" strokeWidth="7" fill="none" strokeLinecap="round" />
+      <circle cx="85" cy="85" r="9" fill="#3F6FB5" /><text x="85" y="111" fontSize="12" textAnchor="middle" fill={INK}>Beach</text>
+      <circle cx="480" cy="105" r="9" fill="#1B2B6B" /><text x="480" y="131" fontSize="12" textAnchor="middle" fill={INK}>Airport</text>
+      <circle cx="290" cy="215" r="9" fill="#B42318" /><text x="290" y="238" fontSize="12" textAnchor="middle" fill={INK}>Hospital</text>
+      <circle cx="300" cy="140" r="12" fill="#2E7D52" stroke="#fff" strokeWidth="3" /><text x="300" y="172" fontSize="12.5" fontWeight="600" textAnchor="middle" fill={INK}>{d.home.title.split(',')[0]}</text>
+    </svg>
+    <div style={{ fontSize: 11.5, color: MUTED, margin: '6px 0 12px' }}>Illustrative layout, not to scale. Drive times to be added from OpenStreetMap.</div>
+    <div style={{ background: '#F6F8FB', borderRadius: 10, padding: '4px 14px', marginBottom: 14 }}><table style={{ width: '100%', borderCollapse: 'collapse' }}><tbody>
+      <Row k="Nights booked, busy season (Dec to Mar)" v={na(a.busy, '%')} bold /><Row k="Nights booked, low season (Apr to Nov)" v={na(a.low, '%')} bold />
+      <Row k="Long-term rent in the area, a month" v={a.rent_jmd === null ? 'Not available' : jmd(a.rent_jmd)} /><Row k="Long-term rent, change in a year" v={a.rent_change === null ? 'Not available' : `${a.rent_change > 0 ? '+' : ''}${a.rent_change}%`} />
+      <Row k="Buildings damaged by Hurricane Melissa nearby" v={na(a.damaged)} /><Row k="Households in the area" v={na(a.households)} /></tbody></table></div>
+    {has && <><div style={{ fontSize: 14.5, fontWeight: 600, marginBottom: 6 }}>Nights booked through the year</div>
+      <svg viewBox={`0 0 ${W} ${H + 24}`} role="img" aria-label="Nights booked each month" style={{ width: '100%' }}>
+        {m.map((v, i) => { const bw = W / 12, h = (v ?? 0) / top * (H - 22); return <g key={i}><rect x={i * bw + 6} y={H - h} width={bw - 12} height={h} rx="3" fill={v === null ? '#E4E7EC' : '#3F6FB5'} />{(i === hiI || i === loI) && v !== null && <text x={i * bw + bw / 2} y={H - h - 5} fontSize="11" fontWeight="600" textAnchor="middle" fill={INK}>{v}%</text>}<text x={i * bw + bw / 2} y={H + 16} fontSize="11" textAnchor="middle" fill={MUTED}>{MONTHS[i]}</text></g> })}
+      </svg></>}
+    <div style={{ fontSize: 12, color: MUTED, lineHeight: 1.6, marginTop: 8 }}>{a.note}</div>
+  </div>
+}
+
 const RATING: Record<string, { bg: string; fg: string }> = { Strong: { bg: '#E3F5EC', fg: '#067647' }, Tight: { bg: '#FFF4DE', fg: '#93560B' }, 'Walk away': { bg: '#FDECEC', fg: '#B42318' } }
 
 // The worked landlord-offer example: how we decide what rent to offer a landlord, with one set of illustrative figures.
@@ -141,6 +170,8 @@ export default function PackView({ data: d, name, company }: { data: PackData; n
         </>}
         {d.home.deposit_months > 0 && <div style={{ fontSize: 13, color: MUTED, marginTop: 8 }}>The security deposit is refundable under the lease.</div>}
       </div>
+
+      {d.area?.on && d.area.name && <AreaSection d={d} n={++n} />}
 
       {full && c.cover.length > 0 && <div style={sec}>
         <Heading n={++n}>Can the car pay for the property?</Heading>

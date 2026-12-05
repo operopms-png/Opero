@@ -29,6 +29,7 @@ export default function LandlordLeads() {
   useEffect(() => { (async () => { const { data: { session } } = await supabase.auth.getSession(); const r = await fetch('/api/meeting-link', { headers: { Authorization: `Bearer ${session?.access_token ?? ''}` } }); const d = await r.json().catch(() => ({})); if (d.code) setCode(d.code) })() }, [])
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   const LINK = `${origin}/earnings${code ? `?code=${code}` : ''}`
+  const PAYOUT = `${origin}/payout${code ? `?code=${code}` : ''}`
   const EMBED = `<div data-sg-earnings></div>\n<script src="${origin}/sg-earnings.js"${code ? ` data-code="${code}"` : ''} defer></script>`
   const [leads, setLeads] = useState<any[] | null>(null)
   const [tab, setTab] = useState('all')
@@ -81,14 +82,34 @@ export default function LandlordLeads() {
       </Body>
       {open && <LeadModal lead={open} onClose={() => setOpen(null)} onSaved={put} />}
       {share && (
-        <Modal title="Share the earnings checker" onClose={() => setShare(false)} width={600}>
+        <Modal title="Share the earnings checker and payout projector" onClose={() => setShare(false)} width={640}>
           <div style={{ display: 'grid', gap: 16 }}>
             <div><div style={label}>Link for ads, letters, emails and realtors</div><Copy text={LINK} /><div style={{ fontSize: 12.5, color: C.faint, marginTop: 6 }}>Add <b>?src=</b> to see where a lead came from, e.g. <b>{LINK}?src=facebook-uk</b> or <b>?src=realtor-jones</b>.</div></div>
             <div><div style={label}>Website embed (Elementor → HTML widget)</div><Copy text={EMBED} multi /></div>
+            <PayoutSettings link={PAYOUT} />
           </div>
         </Modal>
       )}
     </CrmPage>
+  )
+}
+
+// Payout projector: the owner-facing page at /payout. It stays "not available yet" until a management fee is entered here.
+function PayoutSettings({ link }: { link: string }) {
+  const [flat, setFlat] = useState(''); const [pct, setPct] = useState(''); const [msg, setMsg] = useState(''); const [loaded, setLoaded] = useState(false)
+  useEffect(() => { (async () => { const { data: { session } } = await supabase.auth.getSession(); const r = await fetch('/api/payout-settings', { headers: { Authorization: `Bearer ${session?.access_token ?? ''}` } }); const d = await r.json().catch(() => ({})); const s = d.settings; if (s) { setFlat(s.fee_flat_gbp != null ? String(s.fee_flat_gbp) : ''); setPct(s.fee_percent != null ? String(s.fee_percent) : '') } setLoaded(true) })() }, [])
+  const save = async () => { setMsg(''); const { data: { session } } = await supabase.auth.getSession(); const r = await fetch('/api/payout-settings', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` }, body: JSON.stringify({ fee_flat_gbp: flat, fee_percent: pct }) }); const d = await r.json().catch(() => ({})); setMsg(r.ok ? 'Saved. The payout projector is live.' : d.error || 'Could not save') }
+  return (
+    <div style={{ borderTop: '1px solid ' + C.row, paddingTop: 14 }}>
+      <div style={label}>Payout projector link (what could you take home each month)</div><Copy text={link} />
+      <div style={{ fontSize: 12.5, color: C.faint, margin: '6px 0 10px' }}>Owners enter their rate and costs and see their payout after your fee. They can pick either plan below. Leave one blank to offer only the other. Until you save a fee, the link says it is not available yet.</div>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <div><div style={label}>Flat fee a month (£)</div><input style={{ ...input, width: 140 }} value={flat} onChange={e => setFlat(e.target.value)} placeholder="e.g. 149" disabled={!loaded} /></div>
+        <div><div style={label}>Or % of revenue</div><input style={{ ...input, width: 140 }} value={pct} onChange={e => setPct(e.target.value)} placeholder="e.g. 20" disabled={!loaded} /></div>
+        <button style={btn('gold')} onClick={save}>Save fee</button>
+      </div>
+      {msg && <div style={{ fontSize: 12.5, marginTop: 8 }}>{msg}</div>}
+    </div>
   )
 }
 
@@ -128,6 +149,13 @@ function LeadModal({ lead, onClose, onSaved }: { lead: any; onClose: () => void;
           {lead.bathrooms ? ` · ${lead.bathrooms} bath` : ''}{lead.furnished ? ` · furnished: ${lead.furnished}` : ''}<br />
           Wants: <b>{lead.goal || '—'}</b>{lead.rent_type ? <> · <b>{lead.rent_type}</b></> : null}{lead.start_when ? <> · start <b>{lead.start_when}</b></> : null} · Marketing emails: <b>{lead.marketing_opt_in ? 'yes' : 'no'}</b>{lead.lives_in ? <> · Lives in: <b>{lead.lives_in}</b></> : null} · Came from: {lead.source || '—'} · {new Date(lead.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
         </div>
+        {lead.projection && (
+          <div style={{ border: '1px solid ' + C.row, borderRadius: 6, padding: 14 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: C.muted, marginBottom: 6 }}>Payout projector figures they entered (a month)</div>
+            {lead.projection.properties.map((p: any, i: number) => <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, padding: '5px 0', borderBottom: '1px solid ' + C.row, flexWrap: 'wrap' }}><span><b>{p.name}</b> · {p.inputs.rate ? `${money(p.inputs.rate, lead.currency)} a night` : 'no rate'} · {p.inputs.occupancy}% booked · {p.plan === 'percent' ? `${lead.projection.fee.percent}% fee` : 'flat fee'}</span><span>revenue {money(p.result.revenue, lead.currency)} · costs {money(p.result.costs, lead.currency)} · <b>payout {money(p.result.payout, lead.currency)}</b> ({money(p.result.year, lead.currency)} a year)</span></div>)}
+            <div style={{ fontSize: 11.5, color: C.faint, marginTop: 6 }}>Worked out from their own figures, so check the rate and occupancy with them. Not a market estimate.</div>
+          </div>
+        )}
         {e ? (
           <div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -142,7 +170,7 @@ function LeadModal({ lead, onClose, onSaved }: { lead: any; onClose: () => void;
             ) : null)}
             <div style={{ fontSize: 11.5, color: C.faint, marginTop: 8 }}>Market checked {new Date(e.checkedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Figures in {c}.</div>
           </div>
-        ) : <div style={{ fontSize: 13, color: C.orange }}>No estimate yet{lead.estimate_error ? ` (${lead.estimate_error})` : ''} — the landlord was told the team will send one within 24 hours.</div>}
+        ) : lead.projection ? null : <div style={{ fontSize: 13, color: C.orange }}>No estimate yet{lead.estimate_error ? ` (${lead.estimate_error})` : ''} — the landlord was told the team will send one within 24 hours.</div>}
         <button style={{ ...btn('ghost', true), justifySelf: 'start' }} disabled={!!busy} onClick={() => run({ action: 'rerun' }, 'rerun')}>{busy === 'rerun' ? 'Checking the market… (about 40s)' : e ? 'Re-check the market' : 'Run the estimate now'}</button>
         <div>
           <div style={label}>Status</div>

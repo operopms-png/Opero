@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { AreaScoreCard } from '@/components/intel/AreaCards'
 import { supabase, getAccountId } from '../../lib/supabase'
 import { calcBTL, calcHMO, calcR2R, calcFlip, calcLand, getStressScenarios, applyStress } from '../../lib/dealCalculators'
 import AskChat from '../../components/ai/AskChat'
@@ -403,6 +404,8 @@ export default function InvestPage() {
               <div style={{fontSize:18,fontWeight:600,color:'#323338',marginBottom:4}}>Deal Analyser</div>
               <div style={{fontSize:14,color:'#676879'}}>Select a strategy and enter the deal details to analyse returns.</div>
             </div>
+
+            <AreaScoreCard />
 
             {/* Strategy picker */}
             {!strategy&&(
