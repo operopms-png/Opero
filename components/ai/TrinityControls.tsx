@@ -38,6 +38,16 @@ export default function TrinityControls() {
         </div>
       </div>
 
+      {d.scorecard && (() => { const s = d.scorecard; const p = (v: number | null) => (v === null || v === undefined ? 'None yet' : `${v}%`); const tiles: [string, string][] = [
+        ['Drafts', String(s.drafts)], ['Approval rate', p(s.approval_rate)], ['Rejection rate', p(s.rejection_rate)], ['Completion rate', p(s.completion_rate)], ['Failed', String(s.failed)],
+        ['Automatic', String(s.auto_sent)], ['Hours to a decision', s.median_hours_to_decision === null ? 'None yet' : String(s.median_hours_to_decision)], ['False alert rate', p(s.false_alert_rate)],
+        ['AI cost', s.cost_usd ? `$${s.cost_usd}` : 'Not recorded'], ['Cost per draft', s.cost_per_draft ? `$${s.cost_per_draft}` : 'Not recorded']]
+        return <>
+          <h2 style={{ fontSize: 17, margin: '22px 0 8px', color: INK }}>How well it is performing</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 8 }}>{tiles.map(([k, v]) => <div key={k} style={{ ...card, padding: '10px 12px' }}><div style={{ fontSize: 11.5, color: MUTED }}>{k}</div><div style={{ fontSize: 18, fontWeight: 700, color: INK }}>{v}</div></div>)}</div>
+          <p style={{ fontSize: 12, color: MUTED, margin: '6px 0 0' }}>Last {s.window_days} days. {s.note}</p>
+        </> })()}
+
       <h2 style={{ fontSize: 17, margin: '22px 0 8px', color: INK }}>Patterns it found</h2>
       <div style={card}>
         {d.signals.length === 0 ? <div style={{ padding: 16, fontSize: 13.5, color: MUTED }}>Nothing unusual right now. It checks repeat repairs, late rent, overdue invoices, slow enquiries, cancellations and empty weeks ahead.</div> : d.signals.map((s: any, n: number) => (

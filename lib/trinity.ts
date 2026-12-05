@@ -80,7 +80,24 @@ const bookingGaps: Detector = async biz => {
     title: 'Nothing booked in the next 21 days', detail: 'Had stays in the last 90 days but is empty ahead. Review price and availability.', evidence: { property_id: p } }))
 }
 
-export const DETECTORS: Record<string, Detector> = { repeatRepairs, arrearsTrend, unpaidInvoices, slowEnquiries, cancellations, bookingGaps }
+// Health: the Trinity watching itself. A skill that keeps failing, or a sudden flood of drafts.
+const failingActions: Detector = async biz => {
+  const { data } = await db().from('ai_pending_actions').select('agent_key').eq('user_id', biz).eq('status', 'failed').gte('decided_at', iso(-1))
+  const by: Record<string, number> = {}
+  for (const r of data ?? []) by[r.agent_key] = (by[r.agent_key] ?? 0) + 1
+  return Object.entries(by).filter(([, n]) => n >= 3).map(([agent, n]) => ({ kind: 'health_failing', subject_key: agent, severity: 'act' as const, title: `${agent} failed ${n} times in the last 24 hours`,
+    detail: 'Something it depends on may be down or misconfigured. Check the failed items in AI Approvals.', evidence: { agent, failures_24h: n }, agentKey: 'trinity' }))
+}
+
+const draftSpike: Detector = async biz => {
+  const { data } = await db().from('ai_pending_actions').select('agent_key,created_at').eq('user_id', biz).gte('created_at', iso(-15))
+  const today = day(0); const by: Record<string, { t: number; prev: number }> = {}
+  for (const r of data ?? []) { const a = (by[r.agent_key] ??= { t: 0, prev: 0 }); r.created_at.slice(0, 10) === today ? a.t++ : a.prev++ }
+  return Object.entries(by).filter(([, a]) => a.t >= 20 && a.t > 3 * Math.max(1, a.prev / 14)).map(([agent, a]) => ({ kind: 'health_spike', subject_key: `${agent}|${today}`, severity: 'act' as const,
+    title: `${agent} drafted ${a.t} items today, far above its normal ${Math.round(a.prev / 14)} a day`, detail: 'An unusual surge can mean a loop or bad data. Review before approving in bulk.', evidence: { agent, today: a.t, daily_average: Math.round((a.prev / 14) * 10) / 10 }, agentKey: 'trinity' }))
+}
+
+export const DETECTORS: Record<string, Detector> = { failingActions, draftSpike, repeatRepairs, arrearsTrend, unpaidInvoices, slowEnquiries, cancellations, bookingGaps }
 
 // ── Cases ─────────────────────────────────────────────────────────────────────────────────────────
 async function openCase(biz: string, signalId: string, s: Signal) {
@@ -88,7 +105,7 @@ async function openCase(biz: string, signalId: string, s: Signal) {
   const { data: existing } = await c.from('trinity_cases').select('id').eq('business_id', biz).eq('signal_id', signalId).neq('status', 'closed').limit(1)
   if (existing?.length) return
   const steps: any[] = [{ at: new Date().toISOString(), step: 'Detected', note: s.title }]
-  let status: 'open' | 'waiting' | 'closed' = 'open'; const actionId: string | null = null
+  let status: 'open' | 'waiting' | 'closed' = 'open'; const actionId: string | null = null; let taskTitle: string | null = null
   // A follow-up task for the team is the only thing the engine does by itself. It still goes through the
   // authority gate (switched off in Settings, AI Authority means skipped) and never touches money or contracts.
   if (s.severity === 'act') {
@@ -97,10 +114,10 @@ async function openCase(biz: string, signalId: string, s: Signal) {
     else {
       const ok = await aiTaskBy('trinity', biz, `Look into: ${s.title}`.slice(0, 200), `${s.detail}\n\nEvidence: ${JSON.stringify(s.evidence).slice(0, 600)}`, 1).catch(() => false)
       steps.push({ at: new Date().toISOString(), step: ok ? 'Task created' : 'Task not created', note: ok ? 'Added to your team\'s tasks with the evidence' : 'A matching task may already exist' })
-      if (ok) status = 'waiting'
+      if (ok) { status = 'waiting'; taskTitle = `Look into: ${s.title}`.slice(0, 140) }
     }
   } else steps.push({ at: new Date().toISOString(), step: 'Watching', note: 'Shown on the Command page. No action needed yet.' })
-  await c.from('trinity_cases').insert({ business_id: biz, signal_id: signalId, title: s.title, agent_key: s.agentKey ?? 'trinity', steps, status, action_id: actionId })
+  await c.from('trinity_cases').insert({ business_id: biz, signal_id: signalId, title: s.title, agent_key: s.agentKey ?? 'trinity', steps, status, action_id: actionId, task_title: taskTitle })
 }
 
 async function recordSignals(biz: string, found: Signal[]) {
@@ -114,7 +131,7 @@ async function recordSignals(biz: string, found: Signal[]) {
   // A signal not seen this sweep has cleared by itself.
   const seen = new Set(found.map(s => `${s.kind}|${s.subject_key}`))
   const { data: open } = await c.from('trinity_signals').select('id,kind,subject_key').eq('business_id', biz).eq('status', 'open')
-  for (const o of open ?? []) if (o.kind !== 'analyst' && !seen.has(`${o.kind}|${o.subject_key}`)) await c.from('trinity_signals').update({ status: 'resolved' }).eq('id', o.id)
+  for (const o of open ?? []) if (o.kind !== 'analyst' && o.kind !== 'health_sweep_stale' && !seen.has(`${o.kind}|${o.subject_key}`)) await c.from('trinity_signals').update({ status: 'resolved' }).eq('id', o.id)
   return fresh
 }
 
@@ -169,12 +186,17 @@ async function businesses() {
   return [...new Set((data ?? []).map((r: any) => r.user_id as string))]
 }
 
+const beat = (biz: string, errors: number) => db().from('trinity_settings').upsert({ business_id: biz, last_sweep_at: new Date().toISOString(), last_sweep_errors: errors }, { onConflict: 'business_id' })
+
 export async function sweepBusiness(biz: string) {
   const s = await trinitySettings(biz)
-  if (s.paused) return { biz, paused: true, signals: 0, learned: 0 }
+  if (s.paused) { await beat(biz, 0); return { biz, paused: true, signals: 0, learned: 0 } }
   let found: Signal[] = []; const errors: string[] = []
   for (const [name, d] of Object.entries(DETECTORS)) { try { found = found.concat(await d(biz)) } catch (e: any) { errors.push(`${name}: ${e?.message ?? e}`) } }
+  if (errors.length >= 2) found.push({ kind: 'health_detectors', subject_key: 'sweep', severity: 'act', title: `${errors.length} pattern checks failed in the last sweep`, detail: 'The Holy Trinity could not read some records. A table or column may have changed.', evidence: { errors: errors.slice(0, 5) }, agentKey: 'trinity' })
   const fresh = await recordSignals(biz, found)
+  await verifyCases(biz).catch(() => {})
+  await beat(biz, errors.length)
   const learned = await learn(biz).catch(() => 0)
   if (new Date().getUTCDay() === 1 && new Date().getUTCHours() === 7) await analystRead(biz).catch(() => {})
   return { biz, paused: false, signals: found.length, fresh, learned, errors }
@@ -212,6 +234,8 @@ export async function trinitySummary(biz: string): Promise<string> {
   const lines = [`The Holy Trinity is ${st.paused ? 'PAUSED (Pause All is on, nothing runs on its own)' : 'running around the clock (live events plus an hourly sweep)'}. Limits: ${st.autoDailyCap} automatic actions a day. Money, contracts, deposits and payouts always wait for a person.`]
   lines.push(sig.data?.length ? 'Patterns found:\n' + sig.data.map(x => `- [${x.severity}] ${x.title}. ${x.detail}`).join('\n') : 'No unusual patterns right now.')
   if (cases.data?.length) lines.push('Open cases:\n' + cases.data.map(x => `- ${x.title} (${x.status})`).join('\n'))
+  const sc = await scorecard(biz).catch(() => null)
+  if (sc) lines.push(`Performance, last 30 days: ${sc.drafts} drafts; approval rate ${sc.approval_rate ?? 'n/a'}%; rejection rate ${sc.rejection_rate ?? 'n/a'}%; completion rate ${sc.completion_rate ?? 'n/a'}%; false alert rate ${sc.false_alert_rate ?? 'n/a'}%; median hours to a decision ${sc.median_hours_to_decision ?? 'n/a'}; AI cost $${sc.cost_usd}.`)
   if (les.data?.length) lines.push('Lessons learned:\n' + les.data.map(x => `- ${x.agent_key}: ${x.lesson}`).join('\n'))
   if (recs.length) lines.push('Advice on autonomy (a person changes it in Settings, AI Authority):\n' + recs.map(r => `- ${r.agent}: ${r.advice}. ${r.why}`).join('\n'))
   return lines.join('\n\n')
@@ -253,4 +277,79 @@ export async function analystRead(biz: string) {
   if (!r.text) return { skipped: r.error ?? 'no answer' }
   await c.from('trinity_signals').insert({ business_id: biz, kind: 'analyst', subject_key: day(), title: 'Weekly read', detail: r.text.trim().slice(0, 500), severity: 'info', evidence: facts })
   return { ok: true }
+}
+
+// ── Closed loop: a case is not finished because a task was made, only when the work is done ─────────
+// Task done and the pattern has cleared: close the case as verified. Task done but the pattern is still there,
+// or the task is still open 3 days on: escalate once to the team's bell notifications.
+export async function verifyCases(biz: string) {
+  const c = db()
+  const { data: cases } = await c.from('trinity_cases').select('id,title,signal_id,steps,created_at,task_title').eq('business_id', biz).eq('status', 'waiting').not('task_title', 'is', null).is('escalated_at', null)
+  for (const k of cases ?? []) {
+    const [{ data: task }, { data: sig }] = await Promise.all([
+      c.from('staff_tasks').select('status').eq('user_id', biz).eq('title', k.task_title).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      k.signal_id ? c.from('trinity_signals').select('status').eq('id', k.signal_id).maybeSingle() : Promise.resolve({ data: null as any }),
+    ])
+    const done = String(task?.status ?? '').toLowerCase() === 'done'; const cleared = sig?.status === 'resolved' || sig?.status === 'dismissed'
+    const ageDays = (Date.now() - new Date(k.created_at).getTime()) / 86400000
+    const add = (step: string, note: string) => [...(k.steps ?? []), { at: new Date().toISOString(), step, note }]
+    if (done && cleared) await c.from('trinity_cases').update({ status: 'closed', closed_at: new Date().toISOString(), outcome: 'Verified: task done and the pattern has cleared', steps: add('Verified', 'Task done and the pattern has cleared') }).eq('id', k.id)
+    else if ((done && !cleared) || (!done && ageDays >= 3)) {
+      const why = done ? 'The task is marked done but the pattern is still showing in your records.' : 'The task is still open after 3 days.'
+      await c.from('notifications').insert({ user_id: biz, title: `The Holy Trinity: ${k.title}`.slice(0, 300), message: `${why} Open Staff Centre, The Holy Trinity, Command.`, type: 'ai', module: 'staffcentre', link: '/staff-centre/ai-command-centre/trinity', read: false })
+      await c.from('trinity_cases').update({ escalated_at: new Date().toISOString(), steps: add('Escalated', why) }).eq('id', k.id)
+    }
+  }
+}
+
+// ── Health: runs from a SEPARATE hourly job, so it still notices if the sweep itself has stopped ────
+export async function healthCheck() {
+  const c = db(); const out: string[] = []
+  const { data } = await c.from('trinity_settings').select('business_id,paused,last_sweep_at').eq('paused', false).not('last_sweep_at', 'is', null)
+  for (const r of data ?? []) {
+    const hrs = (Date.now() - new Date(r.last_sweep_at).getTime()) / 3600000
+    if (hrs < 3) continue
+    const key = r.business_id as string
+    const { data: prev } = await c.from('trinity_signals').select('id,status').eq('business_id', key).eq('kind', 'health_sweep_stale').eq('subject_key', 'sweep').maybeSingle()
+    if (prev?.status === 'open') continue
+    const evidence = { last_sweep: r.last_sweep_at, hours_since: Math.round(hrs) }
+    if (prev) await c.from('trinity_signals').update({ status: 'open', last_seen: new Date().toISOString(), evidence }).eq('id', prev.id)
+    else await c.from('trinity_signals').insert({ business_id: key, kind: 'health_sweep_stale', subject_key: 'sweep', title: `The hourly sweep has not run for ${Math.round(hrs)} hours`, detail: 'The Holy Trinity is not checking your records. This is a platform fault, not something you did.', severity: 'act', evidence })
+    await c.from('notifications').insert({ user_id: key, title: 'The Holy Trinity: hourly sweep has stopped', message: `No sweep for ${Math.round(hrs)} hours. Open Staff Centre, The Holy Trinity, Command.`, type: 'ai', module: 'staffcentre', link: '/staff-centre/ai-command-centre/trinity', read: false })
+    out.push(key)
+  }
+  // Sweep is healthy again: clear the stale signal.
+  const fresh = (data ?? []).filter(r => (Date.now() - new Date(r.last_sweep_at).getTime()) / 3600000 < 3).map(r => r.business_id)
+  if (fresh.length) await c.from('trinity_signals').update({ status: 'resolved' }).eq('kind', 'health_sweep_stale').eq('status', 'open').in('business_id', fresh)
+  return out
+}
+
+// ── Scorecard: how well it is actually performing, last 30 days ───────────────────────────────────
+export async function scorecard(biz: string) {
+  const c = db(); const since = iso(-30)
+  const [acts, sigs, usage] = await Promise.all([
+    c.from('ai_pending_actions').select('status,decision_note,created_at,decided_at').eq('user_id', biz).gte('created_at', since),
+    c.from('trinity_signals').select('status,severity,first_seen').eq('business_id', biz).neq('kind', 'analyst').gte('first_seen', since),
+    c.from('ai_usage_log').select('cost_usd').eq('business_id', biz).gte('created_at', since),
+  ])
+  const a = acts.data ?? []
+  const byPerson = a.filter(x => x.decision_note !== 'Sent automatically' && x.decided_at && ['approved', 'executed', 'rejected', 'failed'].includes(x.status))
+  const approved = byPerson.filter(x => x.status === 'approved' || x.status === 'executed').length
+  const rejected = byPerson.filter(x => x.status === 'rejected').length
+  const ran = a.filter(x => x.status === 'executed').length, failed = a.filter(x => x.status === 'failed').length
+  const hrs = byPerson.map(x => (new Date(x.decided_at!).getTime() - new Date(x.created_at).getTime()) / 3600000).sort((p, q) => p - q)
+  const s = sigs.data ?? []; const judged = s.filter(x => x.status !== 'open')
+  const cost = (usage.data ?? []).reduce((t, r) => t + Number(r.cost_usd || 0), 0)
+  const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : null)
+  return {
+    window_days: 30,
+    drafts: a.length,
+    approval_rate: pct(approved, approved + rejected), rejection_rate: pct(rejected, approved + rejected),
+    completion_rate: pct(ran, ran + failed), failed: failed,
+    auto_sent: a.filter(x => x.decision_note === 'Sent automatically').length,
+    median_hours_to_decision: hrs.length ? Math.round(hrs[Math.floor(hrs.length / 2)] * 10) / 10 : null,
+    patterns_found: s.length, false_alert_rate: pct(s.filter(x => x.status === 'dismissed').length, judged.length),
+    cost_usd: Math.round(cost * 100) / 100, cost_per_draft: a.length && cost ? Math.round((cost / a.length) * 1000) / 1000 : null,
+    note: 'Detection is checked hourly and on live events by design. Cost counts only AI calls attributed to this company.',
+  }
 }

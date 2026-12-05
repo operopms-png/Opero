@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
 import { getCaller } from '@/lib/mailbox'
 import { trinitySettings } from '@/lib/ai-authority'
-import { recommendations, sweepBusiness } from '@/lib/trinity'
+import { recommendations, scorecard, sweepBusiness } from '@/lib/trinity'
 
 // Staff Centre -> The Holy Trinity -> Command.
 //   GET                                   -> Pause All state, caps, today's automatic count, signals, cases, lessons, recommendations
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   if (!c) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const biz = c.businessId
   const start = new Date(); start.setUTCHours(0, 0, 0, 0)
-  const [s, set, sig, cases, les, auto, recs] = await Promise.all([
+  const [s, set, sig, cases, les, auto, recs, score] = await Promise.all([
     trinitySettings(biz),
     db.from('trinity_settings').select('paused_by,paused_at').eq('business_id', biz).maybeSingle(),
     db.from('trinity_signals').select('id,kind,title,detail,severity,evidence,first_seen,last_seen').eq('business_id', biz).eq('status', 'open').order('last_seen', { ascending: false }).limit(60),
@@ -23,8 +23,9 @@ export async function GET(req: NextRequest) {
     db.from('trinity_lessons').select('id,agent_key,lesson,evidence,created_at').eq('business_id', biz).eq('active', true).order('created_at', { ascending: false }).limit(40),
     db.from('ai_pending_actions').select('id', { count: 'exact', head: true }).eq('user_id', biz).eq('decision_note', 'Sent automatically').gte('decided_at', start.toISOString()),
     recommendations(biz),
+    scorecard(biz),
   ])
-  return NextResponse.json({ ...s, pausedBy: set.data?.paused_by ?? null, pausedAt: set.data?.paused_at ?? null, autoToday: auto.count ?? 0, signals: sig.data ?? [], cases: cases.data ?? [], lessons: les.data ?? [], recommendations: recs, isAdmin: !!c.isAdmin })
+  return NextResponse.json({ ...s, pausedBy: set.data?.paused_by ?? null, pausedAt: set.data?.paused_at ?? null, autoToday: auto.count ?? 0, signals: sig.data ?? [], cases: cases.data ?? [], lessons: les.data ?? [], recommendations: recs, scorecard: score, isAdmin: !!c.isAdmin })
 }
 
 export async function POST(req: NextRequest) {

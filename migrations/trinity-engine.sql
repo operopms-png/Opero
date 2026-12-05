@@ -81,3 +81,7 @@ CREATE POLICY trinity_lessons_owner ON trinity_lessons FOR ALL
 DROP POLICY IF EXISTS view_only_ins ON trinity_lessons; CREATE POLICY view_only_ins ON trinity_lessons AS RESTRICTIVE FOR INSERT WITH CHECK (NOT is_view_only());
 DROP POLICY IF EXISTS view_only_upd ON trinity_lessons; CREATE POLICY view_only_upd ON trinity_lessons AS RESTRICTIVE FOR UPDATE USING (NOT is_view_only());
 DROP POLICY IF EXISTS view_only_del ON trinity_lessons; CREATE POLICY view_only_del ON trinity_lessons AS RESTRICTIVE FOR DELETE USING (NOT is_view_only());
+
+-- Health heartbeat and closed-loop verification
+ALTER TABLE trinity_settings ADD COLUMN IF NOT EXISTS last_sweep_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS last_sweep_errors INT NOT NULL DEFAULT 0;
+ALTER TABLE trinity_cases ADD COLUMN IF NOT EXISTS escalated_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS task_title TEXT;
