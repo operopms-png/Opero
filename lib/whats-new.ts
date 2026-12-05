@@ -4,6 +4,11 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-05', title: 'One desk for the Son', text: 'The AI Office floor now has a single desk for the Son; the eight divisions are listed on the right instead of having a desk each.' },
+  { date: '2026-12-05', title: 'No individual agents in the AI Office', text: 'The AI Office no longer shows named characters or name tags at the desks; the desks are divisions of the Son, with the waiting-for-you badge on the Son and each division one tap away in the list.' },
+  { date: '2026-12-05', title: 'The Son is named in the AI Office', text: 'The floor of desks is now labelled as the Son, with its own tag and a summary of the eight divisions, so the desks read as divisions of the Son rather than separate characters.' },
+  { date: '2026-12-05', title: 'Who is who in the AI Office', text: 'The AI Office now has a Who is who section explaining what the Father, the Holy Ghost and each Son desk do.' },
+  { date: '2026-12-05', title: 'AI Office is now a three-tier office', text: 'Staff Centre, The Holy Trinity, AI Office now shows the Father at a raised desk at the back, the Son floor with the division desks, and the Holy Ghost monitor wall with live patterns, open cases and health.' },
   { date: '2026-12-05', title: 'Novourq Voice is now The Holy Ghost', text: 'The voice button at the bottom right is now called The Holy Ghost, the autonomous intelligence that governs the platform. It works the same way, and saying "Novourq" still starts it.' },
   { date: '2026-12-05', title: 'Cash Safety', text: 'Settings → Platform Owner → Cash Safety (owner login only) shows a 13-week look at cash, warns by email if it is heading below your buffer, and lists the fastest ways out.' },
   { date: '2026-12-05', title: 'Group Performance, Group Finance and the Development Project Portal', text: 'Dashboard now has Group Performance and Group Finance tabs for admins, The Holy Trinity warns about expiring leases, late owner reports and slipping developments, and investors can sign in to see their project at /dev-investor-portal.' },

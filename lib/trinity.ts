@@ -105,6 +105,7 @@ const leaseExpiry: Detector = async biz => {
   for (const l of hl ?? []) for (const [f, label] of [['expiry_date', 'Head lease ends'], ['break_date', 'Head lease break date']] as const) {
     const d = (l as any)[f] as string | null; if (!d) continue; const n = left(d)
     if (n > 90 || n < -30) continue
+    if (f === 'break_date' && n < 0) continue // a break date that has passed is no longer a decision point
     out.push({ kind: 'lease_expiry', subject_key: `${l.id}|${f}`, severity: n <= 30 ? 'act' : 'watch', title: n < 0 ? `${label}: passed ${-n} days ago (${l.landlord_name || 'landlord'})` : `${label} in ${n} days (${l.landlord_name || 'landlord'})`,
       detail: 'Decide whether to renew, renegotiate or exit before the date. Renewal terms are a contract, so a person handles them.', evidence: { head_lease_id: l.id, date: d, days_left: n } })
   }
