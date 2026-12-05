@@ -4,7 +4,7 @@ import { portalIdentity } from '@/lib/my-data'
 import { runMyAgent } from '@/lib/my-agent'
 import { underLimit, logCall } from '@/lib/voice'
 
-// Novourq Voice for tenants and landlords: a personal assistant limited to the signed-in person's own records.
+// The Holy Ghost for tenants and landlords: a personal assistant limited to the signed-in person's own records.
 // POST multipart { text, history (json), call_id } -> { mode: 'command', text, reply, tasks, actions: [] }
 export const maxDuration = 60
 const bad = (error: string, status = 400) => NextResponse.json({ error }, { status })

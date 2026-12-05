@@ -1,4 +1,4 @@
-// Novourq Voice agent (server only): what the AI can actually do during a call or a spoken "Novourq, ..." instruction.
+// The Holy Ghost agent (server only): what the AI can actually do during a call or a spoken "Novourq, ..." instruction.
 // It reads the portal snapshot, then uses a fixed set of tools. It has no tool for money, payments, signing or
 // lease changes, and every email it writes waits in AI Approvals. Every action is written to the AI activity log.
 import { serviceClient as db } from '@/lib/admin-auth'
@@ -374,7 +374,7 @@ export async function runAgent(c: Caller, text: string, history: { role: 'user' 
     }).catch(() => null)
     if (!res || !res.ok) return { reply: reply || 'Sorry, I could not do that just now. Try again in a minute.', jobs: ctx.jobs, actions: ctx.actions }
     const data = await res.json()
-    logAiUsage(c.businessId, call ? 'Phone assistant' : 'Novourq Voice', call ? FAST_MODEL : 'claude-sonnet-4-6', data)
+    logAiUsage(c.businessId, call ? 'Phone assistant' : 'The Holy Ghost', call ? FAST_MODEL : 'claude-sonnet-4-6', data)
     const blocks: any[] = data.content ?? []
     reply = blocks.filter(b => b.type === 'text').map(b => b.text).join(' ').trim() || reply
     const uses = blocks.filter(b => b.type === 'tool_use')

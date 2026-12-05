@@ -1,4 +1,4 @@
-// Lets The Holy Trinity (Ask AI and Novourq Voice) find an investor's pack and get its link ready, or start a new one.
+// Lets The Holy Trinity (Ask AI and The Holy Ghost) find an investor's pack and get its link ready, or start a new one.
 // An investor pack shows figures an investor relies on, so this never makes a link by itself: it waits in Staff Centre → AI Approvals
 // and the pack's link goes live, as Sent, only when a person approves it. Same result as Staff Centre → Human Intelligence Hub →
 // Clients and sales → Marketing → Pack Builder → open the pack → Create link and mark Sent. The AI never sends the link to the investor.

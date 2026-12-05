@@ -18,7 +18,7 @@ export default function Trinity() {
   const parts = [
     { k: 'Father', role: 'Strategy', text: 'Understands the whole business and ranks what matters today.', stat: 'Business view', links: [[BASE + '/chief', 'Chief of Staff'], [BASE + '/portfolio', 'Portfolio'], [BASE + '/snapshot', 'Snapshot']] },
     { k: 'Son', role: 'Operations', text: 'Runs the work: maintenance, guests, cleaning, invoices and matching.', stat: o ? `${o.agentsOn} of ${o.agentsTotal} skills on` : '…', links: [[BASE + '/agent-pool', 'Agent Pool'], [BASE + '/workflows', 'Workflows'], [BASE + '/agents', 'Skills']] },
-    { k: 'Holy Ghost', role: 'Autonomy', text: 'Watches in the background and alerts a person before problems grow.', stat: cn ? `${cn.alerts} unread alert${cn.alerts === 1 ? '' : 's'}` : '…', links: [[BASE + '/alerts', 'Alerts'], [BASE + '/escalation', 'Escalation rules'], [BASE + '/morning', 'Morning brief']] },
+    { k: 'Holy Ghost', role: 'Autonomy', text: 'Watches in the background and alerts a person before problems grow. Also the voice button at the bottom right.', stat: cn ? `${cn.alerts} unread alert${cn.alerts === 1 ? '' : 's'}` : '…', links: [[BASE + '/alerts', 'Alerts'], [BASE + '/escalation', 'Escalation rules'], [BASE + '/morning', 'Morning brief']] },
   ]
   return (
     <div style={{ padding: '28px 30px 40px', maxWidth: 1000 }}>

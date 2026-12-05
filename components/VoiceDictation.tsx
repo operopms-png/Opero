@@ -339,7 +339,7 @@ export default function VoiceDictation({ portal = false }: { portal?: boolean })
         onMouseDown={e => e.preventDefault()}
         onClick={() => { if (speaking) { convo.current = false; stopSpeech(); setSpeaking(false) } else if (listening) { convo.current = false; stop() } else startCall() }}
         disabled={state === 'working'}
-        aria-label={listening ? 'Stop Novourq Voice' : 'Novourq Voice'}
+        aria-label={listening ? 'Stop The Holy Ghost' : 'The Holy Ghost'}
         title={listening ? 'Tap to finish' : 'Tap to talk to Novourq like a phone call. To dictate into a box, hold Ctrl+Shift+Space'}
         style={{ height: 46, borderRadius: 23, border: 0, cursor: 'pointer', color: '#0B1B45', background: '#BFDDF7', padding: '0 18px 0 4px', display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'inherit', fontSize: 13, fontWeight: 700, boxShadow: listening ? '0 0 0 5px rgba(229,72,77,.25), 0 6px 18px rgba(11,27,69,.25)' : '0 6px 18px rgba(11,27,69,.25)', opacity: state === 'working' ? 0.6 : 1 }}>
         {!listening && <AiMark size={40} bare active={state === 'working' || speaking} />}
@@ -348,7 +348,7 @@ export default function VoiceDictation({ portal = false }: { portal?: boolean })
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path className="nvq-bar" d="M4 10v4" /><path className="nvq-bar" d="M8 6v12" /><path className="nvq-bar" d="M12 3v18" /><path className="nvq-bar" d="M16 7v10" /><path className="nvq-bar" d="M20 10v4" /></svg>
           )}
         </span>}
-        {speaking ? 'Speaking. Tap to stop' : listening ? 'Listening' : state === 'working' ? 'Working' : 'Novourq Voice'}
+        {speaking ? 'Speaking. Tap to stop' : listening ? 'Listening' : state === 'working' ? 'Working' : 'The Holy Ghost'}
       </button>
       </div>
     </div>

@@ -1,5 +1,5 @@
 // Vehicle checks for Fleet and Rides (NOVOURQ own company only). Server-only.
-// The list of checks lives here so the tab, The Holy Trinity and Novourq Voice all use the same names.
+// The list of checks lives here so the tab, The Holy Trinity and The Holy Ghost all use the same names.
 // Nothing here talks to the checking services: a person (or the AI, told by a person) records what they found.
 import { serviceClient as db } from '@/lib/admin-auth'
 import type { Caller } from '@/lib/mailbox'

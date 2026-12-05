@@ -53,9 +53,9 @@ export default function VoicePanel() {
       <div style={{ ...card, fontSize: 13.5, color: '#344054', lineHeight: 1.7 }}>
         <div style={{ fontSize: 15, fontWeight: 600, color: '#323338', marginBottom: 6 }}>How to use it</div>
         <b>Dictate:</b> click in any box, then hold <b>Ctrl+Shift+Space</b> and talk, or tap the pencil button. Let go and the text appears.<br />
-        <b>Call:</b> tap <b>Novourq Voice</b> and it answers like a phone call. Talk naturally, it replies out loud, remembers what you said earlier in the call, adds jobs to your Task board, and keeps listening. Say "goodbye" or tap the red button to hang up. Money and contracts still need a person.<br />
+        <b>Call:</b> tap <b>The Holy Ghost</b> and it answers like a phone call. Talk naturally, it replies out loud, remembers what you said earlier in the call, adds jobs to your Task board, and keeps listening. Say "goodbye" or tap the red button to hang up. Money and contracts still need a person.<br />
         <b>What it can do on a call:</b> add a task, log a maintenance request at a property, add a contact to the CRM, write an email for your approval, search for investment deals and read out the best, record that you like or pass on a deal, open any main page on your screen, and answer questions from your portfolio. It cannot pay, refund, sign, or change a lease. A person does those.<br />
-        <b>On your phone:</b> open app.thenovourq.com in Chrome or Safari and tap Novourq Voice. The call fills the bottom of the screen and keeps the screen awake. To open it like an app, use your browser's Add to Home Screen.<br />
+        <b>On your phone:</b> open app.thenovourq.com in Chrome or Safari and tap The Holy Ghost. The call fills the bottom of the screen and keeps the screen awake. To open it like an app, use your browser's Add to Home Screen.<br />
         <b>Say "new line", "full stop" or "question mark"</b> and it types the symbol. Correct yourself mid-sentence ("Thursday, no, Friday") and only Friday is typed.<br />
         <span style={{ color: '#667085' }}>Your last 30 days: {words.toLocaleString('en-GB')} words by voice. Audio is not stored.</span>
       </div>
@@ -90,7 +90,7 @@ export default function VoicePanel() {
       <div style={card}>
         <div style={{ fontSize: 15, fontWeight: 600, color: '#323338', marginBottom: 4 }}>Call history</div>
         <div style={{ fontSize: 13, color: '#667085', marginBottom: 8 }}>Your calls with The Holy Trinity and what was said. Only you can see these. Delete any call you no longer need.</div>
-        {calls.length === 0 && <div style={{ fontSize: 13, color: '#667085', paddingTop: 6 }}>No calls yet. Tap Novourq Voice to make one.</div>}
+        {calls.length === 0 && <div style={{ fontSize: 13, color: '#667085', paddingTop: 6 }}>No calls yet. Tap The Holy Ghost to make one.</div>}
         {calls.map(k => {
           const mins = Math.floor(k.seconds / 60), secs = k.seconds % 60
           return (

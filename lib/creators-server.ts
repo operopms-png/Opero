@@ -31,7 +31,7 @@ export async function creatorSummary(c: Caller): Promise<string> {
   return '## Creators (left menu, Creators, under Fleet and Rides; admins only). Money counts only once received (deal marked Paid).\n' + lines.join('\n')
 }
 
-// Adds a sponsorship deal for a creator found by part of their name. Used by Ask AI and Novourq Voice.
+// Adds a sponsorship deal for a creator found by part of their name. Used by Ask AI and The Holy Ghost.
 export async function addCreatorDeal(c: Caller, i: { creator: string; brand: string; amount?: number; status?: string; due_date?: string; deal_type?: string }): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {
   if (!(await hasScTab(c, 'creators'))) return { ok: false, error: 'Only admins, or people an admin has given Creators, can add creator deals.' }
   const { data: cs } = await db.from('creators').select('id,name,currency').eq('business_id', c.businessId)

@@ -41,7 +41,7 @@
     '*{box-sizing:border-box;font-family:Poppins,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}',
     '.launcher{position:fixed;right:24px;bottom:24px;z-index:2147483000;height:56px;padding:0 22px 0 14px;border-radius:30px;background:#1A1A1A;color:#fff;display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.25);cursor:pointer;border:none}',
     '.launcher .dot{width:30px;height:30px;border-radius:50%;background:#2F5597;display:flex;align-items:center;justify-content:center}',
-    // Novourq's own website: the launcher matches the Novourq Voice pill (light blue, animated mark)
+    // Novourq's own website: the launcher matches The Holy Ghost pill (light blue, animated mark)
     '.launcher.nvq{height:46px;padding:0 18px 0 4px;border-radius:23px;background:#BFDDF7;color:#0B1B45;font-size:13px;font-weight:700;gap:10px;box-shadow:0 6px 18px rgba(11,27,69,.25)}',
     '.launcher.nvq img{width:40px;height:40px;display:block}',
     '.launcher.nvq:hover{background:#B3D6F5}',
