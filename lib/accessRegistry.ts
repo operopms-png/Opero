@@ -37,6 +37,7 @@ export const STAFF_CENTRE_TABS = [
   { k: 'calendar',    l: 'Calendar' },
   { k: 'tasks',       l: 'Tasks' },
   { k: 'companysetup', l: 'Company Setup (admins only unless ticked)' },
+  { k: 'creators', l: 'Creators (admins only unless ticked)' },
 ] as const
 
 export type StaffCentreKey = typeof STAFF_CENTRE_TABS[number]['k']

@@ -10,6 +10,7 @@ export type Kpi = {
 export const STARTERS: { name: string; unit: Unit; target: number; direction: Dir; source: string }[] = [
   { name: 'New enquiries', unit: 'number', target: 40, direction: 'higher', source: 'auto:enquiries' },
   { name: 'Viewings booked', unit: 'number', target: 20, direction: 'higher', source: 'auto:viewings' },
+  { name: 'Hot leads', unit: 'number', target: 10, direction: 'higher', source: 'auto:hot_leads' },
   { name: 'Deals won', unit: 'number', target: 5, direction: 'higher', source: 'auto:deals_won' },
   { name: 'Rent collected on time', unit: 'percent', target: 95, direction: 'higher', source: 'auto:rent_collected' },
   { name: 'Repairs fixed', unit: 'number', target: 10, direction: 'higher', source: 'auto:repairs_fixed' },

@@ -6,17 +6,18 @@ import { cur } from '@/lib/company-currency'
 
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #E4E7EC', borderRadius: 12, padding: 16 }
 const num = (v: any) => Number(v || 0)
+const CHECK_COUNT = ['Auto Data Jamaica E-History', 'Jamaica Constabulary Force (Stolen Motor Vehicle Unit)', 'Auto Terminal Japan (import inspection and mileage)', 'Jamaica Security Interests Registry', 'Independent mechanic inspection']
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 const days = (d: string, today: string) => Math.round((new Date(d).getTime() - new Date(today).getTime()) / 86400000)
 
 function useFleet(userId: string) {
-  const [d, setD] = useState<{ v: any[]; e: any[]; x: any[]; docs: any[]; svc: any[]; drv: any[]; pay: any[] }>({ v: [], e: [], x: [], docs: [], svc: [], drv: [], pay: [] })
+  const [d, setD] = useState<{ v: any[]; e: any[]; x: any[]; docs: any[]; svc: any[]; drv: any[]; pay: any[]; chk: any[] }>({ v: [], e: [], x: [], docs: [], svc: [], drv: [], pay: [], chk: [] })
   const [loading, setLoading] = useState(true)
   async function load() {
     if (!userId) return
     const q = (t: string) => supabase.from(t).select('*').eq('user_id', userId)
-    const [v, e, x, docs, svc, drv, pay] = await Promise.all(['fleet_vehicles', 'fleet_earnings', 'fleet_expenses', 'fleet_documents', 'fleet_service', 'fleet_drivers', 'fleet_payments'].map(q))
-    setD({ v: v.data ?? [], e: e.data ?? [], x: x.data ?? [], docs: docs.data ?? [], svc: svc.data ?? [], drv: drv.data ?? [], pay: pay.data ?? [] })
+    const [v, e, x, docs, svc, drv, pay, chk] = await Promise.all(['fleet_vehicles', 'fleet_earnings', 'fleet_expenses', 'fleet_documents', 'fleet_service', 'fleet_drivers', 'fleet_payments', 'fleet_vehicle_checks'].map(q))
+    setD({ v: v.data ?? [], e: e.data ?? [], x: x.data ?? [], docs: docs.data ?? [], svc: svc.data ?? [], drv: drv.data ?? [], pay: pay.data ?? [], chk: chk.data ?? [] })
     setLoading(false)
   }
   useEffect(() => { load() /* eslint-disable-next-line */ }, [userId])
@@ -24,7 +25,7 @@ function useFleet(userId: string) {
 }
 
 export function FleetDashboard({ userId, go }: { userId: string; go: (t: string) => void }) {
-  const { v, e, x, docs, svc, drv, pay, loading } = useFleet(userId)
+  const { v, e, x, docs, svc, drv, pay, chk, loading } = useFleet(userId)
   const today = iso(new Date())
   const weekStart = iso(new Date(Date.now() - 6 * 86400000))
   const k = useMemo(() => {
@@ -49,8 +50,11 @@ export function FleetDashboard({ userId, go }: { userId: string; go: (t: string)
     })
     const byDriver: Record<string, number> = {}
     e.filter(r => inWeek(r.period_end)).forEach(r => { const n = r.driver_name || 'Unassigned'; byDriver[n] = (byDriver[n] ?? 0) + num(r.net || r.gross) })
-    return { earnedWeek, earnedToday, costWeek, owed, expiring, due, byVeh, byDriver }
-  }, [v, e, x, docs, svc, drv, pay, today, weekStart])
+    const live = v.filter(r => r.status !== 'Sold')
+    const uncleared = live.filter(r => CHECK_COUNT.some(t => (chk.filter(z => z.vehicle_id === r.id && z.check_type === t).sort((a, b) => String(b.checked_on ?? '').localeCompare(String(a.checked_on ?? '')))[0]?.status) !== 'Passed')).length
+    const failedChecks = chk.filter(z => z.status === 'Failed').length
+    return { earnedWeek, earnedToday, costWeek, owed, expiring, due, byVeh, byDriver, uncleared, failedChecks }
+  }, [v, e, x, docs, svc, drv, pay, chk, today, weekStart])
   if (loading) return <div style={{ padding: 24, color: '#667085' }}>Loading…</div>
   const s = cur()
   const tile = (label: string, value: string, tone?: string, to?: string) => (
@@ -68,6 +72,7 @@ export function FleetDashboard({ userId, go }: { userId: string; go: (t: string)
         {tile('Earned, last 7 days', `${s}${k.earnedWeek.toLocaleString()}`, undefined, 'Earnings')}
         {tile('Costs, last 7 days', `${s}${k.costWeek.toLocaleString()}`, '#B54708', 'Expenses')}
         {tile('Net, last 7 days', `${s}${(k.earnedWeek - k.costWeek).toLocaleString()}`, k.earnedWeek - k.costWeek < 0 ? '#B42318' : '#067647')}
+        {tile('Cars not fully checked', String(k.uncleared), k.failedChecks ? '#B42318' : k.uncleared ? '#B54708' : '#067647', 'Checks')}
         {tile('Owed by drivers', `${s}${k.owed.toLocaleString()}`, k.owed ? '#B54708' : '#067647', 'Driver Payments')}
       </div>
       {(k.expiring.length > 0 || k.due.length > 0) && (
@@ -166,6 +171,36 @@ export function EarningsImport({ userId, onDone }: { userId: string; onDone: () 
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+// Shown above the Checks list: each car's chassis number to copy into the checking services, and whether it is cleared.
+export function ChecksPanel({ userId }: { userId: string }) {
+  const [v, setV] = useState<any[]>([])
+  const [c, setC] = useState<any[]>([])
+  const [copied, setCopied] = useState('')
+  useEffect(() => {
+    if (!userId) return
+    const load = async () => {
+      const [a, b] = await Promise.all([supabase.from('fleet_vehicles').select('id,name,vin,status').eq('user_id', userId), supabase.from('fleet_vehicle_checks').select('vehicle_id,check_type,status,checked_on').eq('user_id', userId)])
+      setV((a.data ?? []).filter((r: any) => r.status !== 'Sold')); setC(b.data ?? [])
+    }
+    load(); const t = setInterval(load, 60000); return () => clearInterval(t)
+  }, [userId])
+  if (!v.length) return null
+  const state = (id: string) => CHECK_COUNT.map(t => c.filter(z => z.vehicle_id === id && z.check_type === t).sort((a, b) => String(b.checked_on ?? '').localeCompare(String(a.checked_on ?? '')))[0]?.status ?? 'Not yet checked')
+  return (
+    <div style={{ ...card, margin: '16px 28px 0' }}>
+      <div style={{ fontSize: 13, fontWeight: 600, color: '#344054', marginBottom: 8 }}>Cars and chassis numbers (copy the number into each service)</div>
+      {v.map(r => { const st = state(r.id); const ok = st.filter(x => x === 'Passed').length; const bad = st.includes('Failed')
+        return (
+          <div key={r.id} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '6px 0', borderTop: '1px solid #F2F4F7', flexWrap: 'wrap' }}>
+            <b style={{ minWidth: 150 }}>{r.name}</b>
+            {r.vin ? <><code style={{ fontSize: 13 }}>{r.vin}</code><button onClick={() => { try { navigator.clipboard.writeText(r.vin) } catch { /* ignore */ } setCopied(r.id); setTimeout(() => setCopied(''), 1500) }} style={{ border: '1px solid #D0D5DD', background: '#fff', borderRadius: 8, padding: '2px 10px', cursor: 'pointer', fontSize: 12 }}>{copied === r.id ? 'Copied' : 'Copy'}</button></> : <span style={{ color: '#B54708', fontSize: 13 }}>No chassis number saved. Add it in Vehicles first.</span>}
+            <span style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600, color: bad ? '#B42318' : ok === CHECK_COUNT.length ? '#067647' : '#B54708' }}>{bad ? 'A check failed' : ok === CHECK_COUNT.length ? 'Cleared' : `${ok} of ${CHECK_COUNT.length} passed`}</span>
+          </div>
+        ) })}
     </div>
   )
 }

@@ -83,6 +83,8 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await addPackPhotosFromReply(c, r.text)
     r.text = await queueWhatsAppFromReply(c, r.text)
     r.text = await roadFromReply(c, r.text)
+    r.text = await creatorDealFromReply(c, r.text)
+    r.text = await socialPostFromReply(c, r.text)
     messages.push({ role: 'assistant', content: r.text, at: new Date().toISOString(), web })
     const title = chat?.title && chat.title !== 'New chat' ? chat.title : message.replace(/\s+/g, ' ').slice(0, 70)
     if (chat) {
@@ -193,6 +195,32 @@ async function queueNoticeFromReply(c: NonNullable<Awaited<ReturnType<typeof get
     if (!r.ok) return clean + `\n\n(I could not queue the notice: ${r.error})`
     return clean + `\n\nQueued: ${r.summary}. It is waiting in Staff Centre → AI Approvals and goes out when you approve it.`
   } catch (e: any) { return clean + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added the [[SOCIAL_POST …]] line, queue the post in AI Approvals. Nothing is published until a person approves it.
+async function socialPostFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  const m = text.match(/\[\[SOCIAL_POST((?:"[^"]*"|[^\]"])*)\]\]/)
+  if (!m) return text
+  const out = text.replace(/\s*\[\[SOCIAL_POST(?:"[^"]*"|[^\]"])*\]\]\s*/g, '\n').trim()
+  const arg = (k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+  try {
+    const { queueSocialPost } = await import('@/lib/ai-social-loop')
+    const r = await queueSocialPost(c.businessId, { platform: arg('platform'), text: arg('text') })
+    return out + (r.ok ? `\n\nQueued: ${r.summary}. It is waiting in Staff Centre → AI Approvals.` : `\n\n(I could not queue it: ${r.error})`)
+  } catch (e: any) { return out + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added the [[CREATOR_DEAL …]] line, add the sponsorship deal in Creators (admins, or people given Creators). It only adds a deal; nothing is paid or sent.
+async function creatorDealFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  const m = text.match(/\[\[CREATOR_DEAL((?:"[^"]*"|[^\]"])*)\]\]/)
+  if (!m) return text
+  const out = text.replace(/\s*\[\[CREATOR_DEAL(?:"[^"]*"|[^\]"])*\]\]\s*/g, '\n').trim()
+  const arg = (k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+  try {
+    const { addCreatorDeal } = await import('@/lib/creators-server')
+    const r = await addCreatorDeal(c, { creator: arg('creator'), brand: arg('brand'), amount: Number(arg('amount')) || 0, status: arg('status') || undefined, due_date: arg('due') || undefined })
+    return out + (r.ok ? `\n\nSaved: ${r.summary}. Check it in the left menu → Creators → Sponsorships.` : `\n\n(I could not add the deal: ${r.error})`)
+  } catch (e: any) { return out + `\n\n(I could not add the deal: ${e?.message || 'something went wrong'})` }
 }
 
 // If the AI added the [[ROAD_GOAL …]] or [[MARK_SIGNED …]] line, save it straight away (admins and co-founders only). Both are easy to undo.

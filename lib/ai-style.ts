@@ -34,5 +34,11 @@ export async function styleInstructions(businessId: string, agentKey?: string) {
     s.rules && `Local rules and wording to respect (follow these, never contradict them): ${s.rules}`,
   ].filter(Boolean)
   const learned = agentKey ? await corrections(businessId, agentKey) : ''
-  return (parts.length ? `\n\n${parts.join('\n')}` : '') + learned
+  // What the weekly learning loop found closed deals and which channels worked (ai_learnings), so drafts lean the same way.
+  let loop = ''
+  if (agentKey && ['sales_followup', 'marketing_posts', 'social_inbox_watch', 'ea_listings'].includes(agentKey)) {
+    const { data } = await svc().from('ai_learnings').select('summary').eq('business_id', businessId).eq('kind', 'closed_loop').order('week_start', { ascending: false }).limit(1)
+    if (data?.[0]?.summary) loop = `\n\nWhat closed in the last 30 days (from the weekly learning loop). Use it to choose what to emphasise, never to invent facts:\n${String(data[0].summary).slice(0, 900)}`
+  }
+  return (parts.length ? `\n\n${parts.join('\n')}` : '') + learned + loop
 }

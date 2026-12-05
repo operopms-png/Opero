@@ -8,11 +8,12 @@ import MkBoardView from '@/components/marketing/MkBoardView'
 import MkPanel from '@/components/marketing/MkPanel'
 import MkDashboard from '@/components/marketing/MkDashboard'
 import { Modal } from '@/components/crm/Popover'
+import SocialPanel from '../../../components/marketing/SocialPanel'
 import ScriptsView from '@/components/marketing/ScriptsView'
 import VideoLibrary from '@/components/marketing/VideoLibrary'
 import MailingListModal from '@/components/marketing/MailingListModal'
 
-type View = { kind: 'home' } | { kind: 'dashboard' } | { kind: 'scripts' } | { kind: 'videos' } | { kind: 'pictures' } | { kind: 'board'; key: string }
+type View = { kind: 'home' } | { kind: 'dashboard' } | { kind: 'scripts' } | { kind: 'videos' } | { kind: 'pictures' } | { kind: 'social' } | { kind: 'board'; key: string }
 
 const ICON: Record<string, React.ReactNode> = {
   home: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" /></svg>,
@@ -45,11 +46,12 @@ export default function MarketingPage() {
     else if (sp.get('view') === 'scripts') setViewState({ kind: 'scripts' })
     else if (sp.get('view') === 'videos') setViewState({ kind: 'videos' })
     else if (sp.get('view') === 'pictures') setViewState({ kind: 'pictures' })
+    else if (sp.get('view') === 'social') setViewState({ kind: 'social' })
   }, [mk.loading])
 
   const setView = (v: View) => {
     setViewState(v)
-    window.history.replaceState(null, '', v.kind === 'board' ? `?board=${v.key}` : v.kind === 'dashboard' ? '?view=dashboard' : v.kind === 'scripts' ? '?view=scripts' : v.kind === 'videos' ? '?view=videos' : v.kind === 'pictures' ? '?view=pictures' : window.location.pathname)
+    window.history.replaceState(null, '', v.kind === 'board' ? `?board=${v.key}` : v.kind === 'dashboard' ? '?view=dashboard' : v.kind === 'scripts' ? '?view=scripts' : v.kind === 'videos' ? '?view=videos' : v.kind === 'pictures' ? '?view=pictures' : v.kind === 'social' ? '?view=social' : window.location.pathname)
   }
   const openItem = (b: string, id: string) => setOpen({ board: b as string, id })
 
@@ -76,6 +78,7 @@ export default function MarketingPage() {
           <NavItem icon={ICON.scripts} label="Scripts" active={view.kind === 'scripts'} onClick={() => setView({ kind: 'scripts' })} />
           <NavItem icon={ICON.videos} label="Video library" active={view.kind === 'videos'} onClick={() => setView({ kind: 'videos' })} />
           <NavItem icon={ICON.pictures} label="Picture library" active={view.kind === 'pictures'} onClick={() => setView({ kind: 'pictures' })} />
+          <NavItem icon={ICON.pictures} label="Social accounts" active={view.kind === 'social'} onClick={() => setView({ kind: 'social' })} />
           <NavItem icon={ICON.dashboard} label="Marketing dashboard" active={view.kind === 'dashboard'} onClick={() => setView({ kind: 'dashboard' })} />
         </aside>
       ) : (
@@ -86,6 +89,7 @@ export default function MarketingPage() {
         {view.kind === 'scripts' && <ScriptsView />}
         {view.kind === 'videos' && <VideoLibrary kind="video" />}
         {view.kind === 'pictures' && <VideoLibrary kind="picture" />}
+        {view.kind === 'social' && <SocialPanel />}
         {view.kind === 'home' && <Home mk={mk} onOpen={k => setView({ kind: 'board', key: k })} onDashboard={() => setView({ kind: 'dashboard' })} onScripts={() => setView({ kind: 'scripts' })} onVideos={() => setView({ kind: 'videos' })} onPictures={() => setView({ kind: 'pictures' })} />}
         {view.kind === 'dashboard' && (
           <div style={{ flex: 1, overflow: 'auto', padding: '18px 24px 40px', background: '#F6F7FB' }}>

@@ -2,6 +2,7 @@
 // ONE task on Staff Centre -> Tasks that lists it. Nothing is sent or changed: a person decides.
 // The three that write (invoice chase, review replies, team summary) only add drafts for approval.
 import { callClaude } from './claude'
+import { findHotLeads, findNegativeSpike, findPostSignals } from './ai-social-loop'
 import { queueAiAction } from './ai-approvals'
 import { svc, aiTask, aiTaskBy, freshCounts, enabledBusinesses, companyName, dayStr, firstName } from './ai-proposal-utils'
 
@@ -25,6 +26,9 @@ async function propertyNames(db: Db, biz: string) {
 }
 
 const WATCHERS: Watcher[] = [
+  { agent: 'lead_scoring', resultKey: 'leadScoring', find: (db, biz) => findHotLeads(db, biz) },
+  { agent: 'social_alerts', resultKey: 'socialAlerts', find: (db, biz) => findNegativeSpike(db, biz) },
+  { agent: 'social_post_watch', resultKey: 'socialPostWatch', find: (db, biz) => findPostSignals(db, biz) },
   { agent: 'keys_check', resultKey: 'keysCheck', async find(db, biz, nm) {
     const { data } = await db.from('pm_keys').select('key_set, held_by, property_id, last_checked').eq('user_id', biz)
     const old = (data ?? []).filter((k: any) => !k.last_checked || k.last_checked < dayStr(-180))

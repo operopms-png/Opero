@@ -8,6 +8,7 @@
 //   Mondays : nightly rate reviews
 //   the 1st : monthly owner reports
 import { createClient } from '@supabase/supabase-js'
+import { proposeSocialReplies, proposeClosedLoop } from './ai-social-loop'
 import { callClaude } from './claude'
 import { queueAiAction } from './ai-approvals'
 import { generateRentReminders, sendPendingReminders } from './rent-reminders'
@@ -375,6 +376,8 @@ export async function runAiProposals(force = false, businessId?: string) {
       out.rentMatches = await proposeRentMatches()
       out.listings = await proposeListings()
       out.socialPosts = await proposeSocialPosts()
+      out.socialReplies = await proposeSocialReplies()
+      if (new Date().getUTCDay() === 1) out.closedLoop = await proposeClosedLoop()
       out.salesFollowups = await proposeSalesFollowups()
       out.leaseDocs = await proposeLeaseDocs()
       out.deposits = await proposeDeposits()

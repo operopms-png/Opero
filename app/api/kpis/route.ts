@@ -33,6 +33,10 @@ async function auto(biz: string, source: string, from: string, to: string): Prom
       return (a ?? 0) + ids.length - linked
     }
     if (source === 'auto:viewings') return await count('estate_viewings', 'created_at')
+    if (source === 'auto:hot_leads') {
+      const { count: hc, error } = await db.from('crm_deals').select('id', { count: 'exact', head: true }).eq('user_id', biz).gte('lead_score', 70).not('stage', 'ilike', '%won%').not('stage', 'ilike', '%lost%')
+      return error ? null : (hc ?? 0)
+    }
     if (source === 'auto:deals_won') return await count('crm_deals', 'created_at', q => q.ilike('stage', '%won%'))
     if (source === 'auto:repairs_fixed') return await count('estate_maintenance', 'resolved_at')
     if (source === 'auto:rent_collected') {

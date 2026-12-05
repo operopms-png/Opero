@@ -233,3 +233,31 @@ export const FLEET_DOCUMENTS: RecordTabConfig = {
     return [{ label: 'Expired or due in 30 days', value: String(soon), tone: soon ? 'warn' : 'ok' }]
   },
 }
+
+// Vehicle checks: one row per check done on a car (keep the history; the latest result per check counts).
+export const FLEET_CHECK_TYPES = ['Auto Data Jamaica E-History', 'Jamaica Constabulary Force (Stolen Motor Vehicle Unit)', 'Auto Terminal Japan (import inspection and mileage)', 'Jamaica Security Interests Registry', 'Independent mechanic inspection']
+export const FLEET_CHECKS: RecordTabConfig = {
+  table: 'fleet_vehicle_checks', noun: 'check', empty: 'No checks recorded yet. Add one for each car before you buy it.', orderBy: 'checked_on', ascending: false, parent: PARENT,
+  defaults: { check_type: FLEET_CHECK_TYPES[0], status: 'Not yet checked' },
+  fields: [
+    vehField,
+    { key: 'check_type', label: 'Check', type: 'select', options: FLEET_CHECK_TYPES, required: true },
+    { key: 'status', label: 'Result', type: 'select', options: ['Not yet checked', 'Passed', 'Failed', 'Needs a closer look'], required: true, half: true },
+    { key: 'checked_on', label: 'Checked on', type: 'date', half: true },
+    { key: 'reference', label: 'Reference number from the service', half: true },
+    { key: 'report_url', label: 'Report link', half: true },
+    { key: 'notes', label: 'Notes', type: 'textarea' },
+  ],
+  columns: [
+    { label: 'Vehicle', width: '1.2fr', render: r => veh(r) },
+    { label: 'Check', width: '1.6fr', render: r => <b>{r.check_type}</b> },
+    { label: 'Result', width: '150px', render: r => <span style={{ fontWeight: 600, color: r.status === 'Passed' ? '#067647' : r.status === 'Failed' ? '#B42318' : r.status === 'Needs a closer look' ? '#B54708' : '#667085' }}>{r.status}</span> },
+    { label: 'Checked', width: '110px', render: r => r.checked_on ?? '—' },
+    { label: 'Reference', width: '1fr', render: r => r.reference ?? '—' },
+  ],
+  actions: [{ label: 'Passed', show: r => r.status !== 'Passed', patch: () => ({ status: 'Passed', checked_on: new Date().toISOString().slice(0, 10) }) }],
+  summary: rows => {
+    const failed = rows.filter(r => r.status === 'Failed').length
+    return [{ label: 'Passed', value: String(rows.filter(r => r.status === 'Passed').length), tone: 'ok' }, { label: 'Failed', value: String(failed), tone: failed ? 'warn' : undefined }]
+  },
+}

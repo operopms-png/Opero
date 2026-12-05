@@ -6,18 +6,19 @@ import ModuleTabStrip from '@/components/ModuleTabStrip'
 import RecordTab from '@/components/pm/RecordTab'
 import { supabase, getAccountId } from '@/lib/supabase'
 import { useFleetAccess } from '@/lib/fleet-access'
-import { FleetDashboard, EarningsImport } from '@/components/fleet/FleetTools'
-import { FLEET_VEHICLES, FLEET_DRIVERS, FLEET_TRIPS, FLEET_EARNINGS, FLEET_EXPENSES, FLEET_SERVICE, FLEET_PAYMENTS, FLEET_DOCUMENTS } from '@/lib/fleet-record-tabs'
+import { FleetDashboard, EarningsImport, ChecksPanel } from '@/components/fleet/FleetTools'
+import { FLEET_VEHICLES, FLEET_DRIVERS, FLEET_TRIPS, FLEET_EARNINGS, FLEET_EXPENSES, FLEET_SERVICE, FLEET_PAYMENTS, FLEET_DOCUMENTS, FLEET_CHECKS } from '@/lib/fleet-record-tabs'
 
 const GROUPS = [
   { label: 'OVERVIEW', items: ['Dashboard'] },
-  { label: 'VEHICLES', items: ['Vehicles', 'Service', 'Documents'] },
+  { label: 'VEHICLES', items: ['Vehicles', 'Checks', 'Service', 'Documents'] },
   { label: 'DRIVERS', items: ['Drivers', 'Driver Payments'] },
   { label: 'TRIPS AND EARNINGS', items: ['Trips', 'Earnings', 'Expenses'] },
 ]
 const TEXT: Record<string, string> = {
   Dashboard: 'Your cars, today and this week: cars on the road, earnings, costs, what drivers owe you, expiring papers and how far each car has paid itself back.',
   Vehicles: 'Every car you own with its plate, driver, status and what it cost you in (price, import duty and set-up).',
+  Checks: 'Before you buy a car: the five checks (Auto Data Jamaica E-History, police stolen vehicle check, Auto Terminal Japan, Security Interests Registry and a mechanic) with the result, date and reference for each car. You search each service yourself and record what it says here. The portal cannot run them for you.',
   Service: 'Services, repairs and tyres per car, what they cost and when the next one is due.',
   Documents: 'Insurance, fitness, road licence, registration and taxi badges with expiry dates, so nothing lapses.',
   Drivers: 'Your drivers, their phone, licence and badge expiry, the car they have and how they pay you.',
@@ -57,6 +58,7 @@ export default function FleetPage() {
       </div>
       {tab === 'Dashboard' && <FleetDashboard userId={acct} go={setTab} />}
       {tab === 'Vehicles' && rt(FLEET_VEHICLES)}
+      {tab === 'Checks' && <>{acct && <ChecksPanel userId={acct} />}{rt(FLEET_CHECKS)}</>}
       {tab === 'Service' && rt(FLEET_SERVICE)}
       {tab === 'Documents' && rt(FLEET_DOCUMENTS)}
       {tab === 'Drivers' && rt(FLEET_DRIVERS)}

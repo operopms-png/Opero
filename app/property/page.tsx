@@ -45,6 +45,10 @@ const GROUPS: { name: string; note: string; items: Item[] }[] = [
   { name: 'Overview', note: 'Dashboards for each area', items: [
     { name: 'Dashboard', targets: [pm('Dashboard'), ea('Dashboard'), str('Home'), dev('Dashboard'), hotel('Executive Dashboard'), community('Dashboard')] },
     { name: 'Map', targets: [pm('Properties')], href: '/property/map' },
+    { name: 'Market rents', targets: [], href: '/property/market-rents' },
+    { name: 'Areas', targets: [], href: '/property/areas' },
+    { name: 'Property Intelligence (Jamaica)', targets: [], href: '/property/intelligence' },
+    { name: 'Block availability', targets: [], href: '/property/blocks' },
   ] },
   { name: 'Portfolio', note: 'Properties, people and tenancies', items: [
     { name: 'Properties', targets: [pm('Properties'), ea('Properties'), str('Properties')] },

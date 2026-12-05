@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { C, CrmPage, CrmHeader, Body, Loading, Empty, btn } from '../../../../components/crm/Page'
 import { staffApi } from '../../../../lib/staff-api'
 
-const AGENT: Record<string, string> = { marketing_posts: 'Marketing', sales_followup: 'Sales', guest: 'Guest', cleaning: 'Cleaning', maintenance: 'Maintenance', revenue: 'Pricing', owner: 'Owner reports', weekly_report: 'Weekly report' }
+const AGENT: Record<string, string> = { marketing_posts: 'Marketing', lead_scoring: 'Lead scoring', social_alerts: 'Social alerts', social_post_watch: 'Social posts', social_inbox_watch: 'Social replies', closed_loop: 'Learning loop', sales_followup: 'Sales', guest: 'Guest', cleaning: 'Cleaning', maintenance: 'Maintenance', revenue: 'Pricing', owner: 'Owner reports', weekly_report: 'Weekly report' }
 // These change records or prices, so they are checked by eye in AI Approvals, never approved from a summary.
 const CHECK = ['rate_change', 'lease_update', 'mark_rent_paid', 'import_records', 'partner_investment']
 const when = (d: string) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })

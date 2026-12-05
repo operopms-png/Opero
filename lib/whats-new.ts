@@ -4,6 +4,10 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-05', title: 'Areas, area scores and the owner earn page', text: 'Real Estate Intelligence → Areas compares areas of Jamaica with their sources, scores each out of 100, and the public owner earn page turns visitors into CRM leads. Market Rents now has Jamaica, United Kingdom and United States tabs.' },
+  { date: '2026-12-05', title: 'Market Rents, Block Availability and Property Intelligence', text: 'Three new pages in Real Estate Intelligence record rents by area, whole apartment blocks for master leases, and Jamaican developments and land with a verification step.' },
+  { date: '2026-12-05', title: 'Lead scores and social accounts', text: 'CRM deals now get a 0 to 100 lead score with hot leads listed each morning, and Marketing has a Social accounts view where comment replies and posts wait in AI Approvals until approved.' },
+  { date: '2026-12-05', title: 'Creators', text: 'A new Creators page in the left menu, under Fleet and Rides and for admins, tracks the streamers you manage: sponsorships, platform income, content plan and agreement, counting money only once it is received.' },
   { date: '2026-11-26', title: 'Road to 100 stays in step', text: 'Road to 100 now matches homes with different spellings, counts owner enquiries from the earnings checker, enquiry forms and website chat, refreshes by itself, and Signed stages, Client Properties and CRM deals follow each other; Novourq Voice can change the goal and mark properties signed too.' },
   { date: '2026-11-26', title: 'Signed leads become client properties', text: 'Marking a Landlord Lead as Signed now also adds it to Client Properties as Signed, and Road to 100 and the Homes secured KPI count each property once.' },
   { date: '2026-11-26', title: 'Road to 100', text: 'The Dashboard has a new Road to 100 box showing how many properties you have signed against your goal, the number you need each month to hit your date and your owner funnel from Landlord Leads.' },

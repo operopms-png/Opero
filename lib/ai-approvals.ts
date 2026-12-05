@@ -3,6 +3,7 @@
 // AI Approvals, and only then does executeAiAction() carry it out. Every row
 // keeps who proposed, who decided, when, and exactly what went out.
 import { createClient } from '@supabase/supabase-js'
+import { publishPost, sendCommentReply, platformKey } from './social'
 import { aiTask, aiTaskBy } from './ai-proposal-utils'
 import { authorityFor } from './ai-authority'
 
@@ -10,7 +11,7 @@ function getServiceClient() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 }
 
-export type AiActionType = 'guest_reply' | 'owner_report' | 'cleaning_instruction' | 'maintenance_instruction' | 'rate_change' | 'portal_reply' | 'email_out' | 'listing_description' | 'mark_rent_paid' | 'lease_update' | 'import_records' | 'marketing_list' | 'partner_investment' | 'building_notice' | 'social_post' | 'video_brief' | 'investor_pack' | 'whatsapp_send' | 'call_followup'
+export type AiActionType = 'guest_reply' | 'owner_report' | 'cleaning_instruction' | 'maintenance_instruction' | 'rate_change' | 'portal_reply' | 'email_out' | 'listing_description' | 'mark_rent_paid' | 'lease_update' | 'import_records' | 'marketing_list' | 'partner_investment' | 'building_notice' | 'social_post' | 'social_reply' | 'video_brief' | 'investor_pack' | 'whatsapp_send' | 'call_followup'
 
 // Portal chat tables an approved portal reply may be written to.
 const PORTAL_TABLES: Record<string, string> = {
@@ -154,10 +155,25 @@ export async function executeAiAction(action: { user_id: string; action_type: st
     return error ? { error: error.message } : { success: true }
   }
   if (action.action_type === 'social_post') {
-    // Saved to Marketing, Social posts. It is not posted to the platform from here; that needs the account connected.
+    // Saved to Marketing, Social posts, then posted to the connected account when there is one (Instagram needs a picture).
     const mod = ['pm', 'str', 'estate', 'dev'].includes(p.module) ? p.module : 'estate'
-    const { error } = await getServiceClient().from('marketing_socials').insert({ user_id: action.user_id, module: mod, caption: String(body).slice(0, 2000), platform: p.platform || 'Instagram', status: 'Scheduled', scheduled_at: p.scheduled_at || null, owner: 'Novourq Cloud AI' })
+    const platform = p.platform || 'Instagram'
+    let status = 'Scheduled'; let note = ''
+    const key = platformKey(platform)
+    if (key && !p.scheduled_at) {
+      const r = await publishPost(action.user_id, key, String(body).slice(0, 2000), p.image_url || null)
+      if ('error' in r) note = ` [Not posted: ${r.error}]`; else status = 'Posted'
+    }
+    const { error } = await getServiceClient().from('marketing_socials').insert({ user_id: action.user_id, module: mod, caption: (String(body).slice(0, 1950) + note), platform, status, scheduled_at: p.scheduled_at || null, owner: 'Novourq Cloud AI' })
     return error ? { error: error.message } : { success: true }
+  }
+  if (action.action_type === 'social_reply') {
+    const key = platformKey(p.platform)
+    if (!key || !p.comment_id) return { error: 'This reply has no platform or comment to answer.' }
+    const r = await sendCommentReply(action.user_id, key, String(p.comment_id), String(body).slice(0, 1000))
+    if ('error' in r) return { error: r.error }
+    if (p.inbox_id) await getServiceClient().from('social_inbox').update({ status: 'replied', reply_draft: String(body).slice(0, 1000) }).eq('id', p.inbox_id)
+    return { success: true }
   }
   if (action.action_type === 'owner_report') return emailOut(p.to, p.subject || 'Your monthly property report', body, action.user_id)
   if (action.action_type === 'cleaning_instruction') return emailOut(p.to, p.subject || 'Cleaning instructions', body, action.user_id)

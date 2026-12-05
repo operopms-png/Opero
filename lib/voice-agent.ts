@@ -56,6 +56,22 @@ const TOOLS = [
   { name: 'post_building_notice', description: 'Staff only. Draft a Building notice for tenants, landlords and partners of chosen homes (gate works, lift out of order, water off). It does NOT go out yet: it waits in AI Approvals and is posted and emailed when a person approves it. Never say it has been posted.', input_schema: { type: 'object', properties: { title: { type: 'string' }, body: { type: 'string', description: 'The full notice text' }, homes: { type: 'string', description: 'Property names from Property Management separated by semicolons, or all' }, building: { type: 'string' }, who: { type: 'string', description: 'all, tenants, landlords or partners' }, email: { type: 'boolean', description: 'Also email them. Default true' } }, required: ['title', 'body', 'homes'] } },
   { name: 'create_investor_pack', description: 'Admins and co-founders only. Find an investor\'s pack in Pack Builder and get its link ready, or start a new pack for them. It does NOT go live yet: it waits in AI Approvals and the link goes live (stage Sent) when a person approves it. You cannot send the link to the investor; they copy the link or WhatsApp message from Pack Builder. Never say the link has been sent.', input_schema: { type: 'object', properties: { investor: { type: 'string', description: 'The investor\'s first name or full name' }, investors: { type: 'number', description: 'How many investors share the costs. Default 2' } }, required: ['investor'] } },
   { name: 'update_partner_investment', description: 'Admins only. Propose a new total amount a funding partner has invested (Staff Centre, Partners). It saves straight away and logs the old amount. It only changes the amount invested and currency, never moves money or the repayment schedule.', input_schema: { type: 'object', properties: { partner: { type: 'string', description: 'Partner first name or full name' }, amount: { type: 'number', description: 'The new TOTAL invested, not the extra amount' }, currency: { type: 'string', enum: ['JMD', 'GBP', 'USD', 'EUR', 'CAD', 'AED'] } }, required: ['partner', 'amount'] } },
+  { name: 'creators_summary', description: 'Admins only. Say how the creators NOVOURQ manages are doing: what has been received, what NOVOURQ keeps, deals delivered but not yet paid, and next content.', input_schema: { type: 'object', properties: {} } },
+  { name: 'add_creator_deal', description: 'Admins only. Add a sponsorship or brand deal for a creator in Creators. It only adds the deal; nothing is paid or sent. Money counts only once a deal is marked Paid.', input_schema: { type: 'object', properties: { creator: { type: 'string', description: 'Part of the creator name' }, brand: { type: 'string' }, amount: { type: 'number' }, status: { type: 'string', enum: ['Pitched', 'Negotiating', 'Agreed', 'Delivered', 'Paid'] }, due_date: { type: 'string', description: 'YYYY-MM-DD' } }, required: ['creator', 'brand'] } },
+  { name: 'area_scores', description: 'Say how areas of Jamaica compare in Real Estate Intelligence, Areas: score out of 100, rank, nights booked, damage and rent. Scores rank areas only and do not predict what one property will earn.', input_schema: { type: 'object', properties: {} } },
+  { name: 'save_area', description: 'Add or update an area in Real Estate Intelligence, Areas with figures read from a named source (nights booked busy and low as percentages, households, damaged buildings). Never invent figures.', input_schema: { type: 'object', properties: { parish: { type: 'string' }, name: { type: 'string' }, booked_busy: { type: 'number' }, booked_low: { type: 'number' }, households: { type: 'number' }, damaged_buildings: { type: 'number' }, source: { type: 'string' } }, required: ['parish', 'name'] } },
+  { name: 'market_rents', description: 'Say what rents are in each country and area from Real Estate Intelligence, Market Rents: the median of the company\'s own readings, the published average kept apart, and the change on the month before.', input_schema: { type: 'object', properties: {} } },
+  { name: 'add_rent_reading', description: 'Record one rent reading in Market Rents (monthly rent for an area). A published average needs a source link.', input_schema: { type: 'object', properties: { country: { type: 'string' }, parish: { type: 'string', description: 'Parish, region or state' }, area: { type: 'string' }, bedrooms: { type: 'number' }, rent: { type: 'number', description: 'Monthly rent' }, source: { type: 'string', description: 'manual, listing or published' }, source_url: { type: 'string' } }, required: ['rent'] } },
+  { name: 'block_availability', description: 'Say which whole apartment blocks are in Real Estate Intelligence, Block Availability (Jamaica, UK, USA), their status and which units staff recorded as vacant. Unit status is never live.', input_schema: { type: 'object', properties: {} } },
+  { name: 'add_block', description: 'Add a whole apartment block to Block Availability as a master-lease prospect.', input_schema: { type: 'object', properties: { name: { type: 'string' }, country: { type: 'string', description: 'Jamaica, United Kingdom or United States' }, region: { type: 'string' }, address: { type: 'string' }, units: { type: 'number' }, rent_asked: { type: 'number' }, owner_name: { type: 'string' }, owner_contact: { type: 'string' }, notes: { type: 'string' } }, required: ['name'] } },
+  { name: 'find_blocks', description: 'Run the Block Finder: search the public web for whole apartment blocks in a country. Finds are added as drafts to review, with their source link.', input_schema: { type: 'object', properties: { country: { type: 'string' }, focus: { type: 'string' } }, required: ['country'] } },
+  { name: 'property_intelligence', description: 'Say what is in Real Estate Intelligence, Property Intelligence (Jamaica developments, land, planning and government projects) and how many are verified.', input_schema: { type: 'object', properties: {} } },
+  { name: 'add_intel_record', description: 'Add a development, land or planning record to Property Intelligence. It starts Unverified; a person verifies it against the source link.', input_schema: { type: 'object', properties: { title: { type: 'string' }, kind: { type: 'string' }, parish: { type: 'string' }, location: { type: 'string' }, developer: { type: 'string' }, units: { type: 'number' }, source_url: { type: 'string', description: 'Required: the page the record came from' } }, required: ['title', 'source_url'] } },
+  { name: 'run_intel_agent', description: 'Run a Property Intelligence search agent: developments, planning, government or land. Finds are added as drafts to review, with their source link.', input_schema: { type: 'object', properties: { agent: { type: 'string', description: 'developments, planning, government or land' }, focus: { type: 'string' } }, required: ['agent'] } },
+  { name: 'lead_scores', description: 'Say which open CRM leads are hottest (score 0 to 100, 70 and above is hot) and why, so the team knows who to call first.', input_schema: { type: 'object', properties: {} } },
+  { name: 'draft_social_post', description: 'Queue a Facebook, Instagram or LinkedIn post for approval in AI Approvals. It never publishes by itself; a person approves it first.', input_schema: { type: 'object', properties: { platform: { type: 'string', description: 'Facebook, Instagram or LinkedIn' }, text: { type: 'string', description: 'The caption' } }, required: ['text'] } },
+  { name: 'vehicle_checks', description: 'Fleet and Rides, for people with Fleet access only. Say which cars are cleared or still need their five pre-purchase checks (Auto Data Jamaica E-History, police stolen vehicle check, Auto Terminal Japan, Security Interests Registry, mechanic inspection), and which failed.', input_schema: { type: 'object', properties: {} } },
+  { name: 'record_vehicle_check', description: 'Fleet and Rides, full Fleet access only. Record the result of one pre-purchase check the person has done on a car. You cannot run the check yourself. Saves straight away.', input_schema: { type: 'object', properties: { vehicle: { type: 'string', description: 'Part of the car name or plate' }, check: { type: 'string', description: 'Part of the check name, for example E-History, police, Auto Terminal, Security Interests or mechanic' }, status: { type: 'string', enum: ['Passed', 'Failed', 'Needs a closer look', 'Not yet checked'] }, reference: { type: 'string' }, notes: { type: 'string' } }, required: ['vehicle', 'check', 'status'] } },
   { name: 'update_road_goal', description: 'Admins and co-founders only. Change the Road to 100 property goal shown on the Dashboard: the target number, the date (YYYY-MM-DD) or extra homes managed outside the portal. Saves straight away. Leave out anything they did not ask to change.', input_schema: { type: 'object', properties: { target: { type: 'number' }, deadline: { type: 'string', description: 'Date as YYYY-MM-DD' }, extra: { type: 'number', description: 'Extra homes outside the portal' } } } },
   { name: 'mark_property_signed', description: 'Admins and co-founders only. Mark a property in Client Properties as Signed so it counts towards the Road to 100. Needs part of its address.', input_schema: { type: 'object', properties: { property: { type: 'string', description: 'Part of the address' } }, required: ['property'] } },
   { name: 'send_test_contracts', description: 'Admins only. Emails a [TEST] copy of the company\'s contract templates (Agreements, such as Master Lease, Landlord Onboarding, Shortlet Landlord Agreement, Estate Agency agreement) to the account holder\'s OWN email so they can open the signing link and try signing. It can only ever send to the account holder, never anyone else. Optionally give part of a template name to send just that one.', input_schema: { type: 'object', properties: { template: { type: 'string', description: 'Part of a template name, for example master lease. Leave out to send all of them.' } } } },
@@ -150,6 +166,104 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       ctx.jobs++
       await log(c, `Updated partner investment: ${r.summary}`, 'Asked for by an admin by voice')
       return `Saved. ${r.summary}. The old amount is in the AI activity log.`
+    }
+    if (name === 'creators_summary') {
+      const { creatorSummary } = await import('@/lib/creators-server')
+      return (await creatorSummary(c)) || 'There are no creators to show, or this person does not have Creators access.'
+    }
+    if (name === 'add_creator_deal') {
+      const { addCreatorDeal } = await import('@/lib/creators-server')
+      const r = await addCreatorDeal(c, { creator: i.creator, brand: i.brand, amount: i.amount, status: i.status, due_date: i.due_date })
+      if (!r.ok) return r.error
+      ctx.jobs++
+      await log(c, `Added creator deal: ${r.summary}`, 'Asked for by staff by voice')
+      return `Saved: ${r.summary}. It shows in Creators, Sponsorships.`
+    }
+    if (name === 'area_scores') { const { areasSummary } = await import('@/lib/areas'); return await areasSummary(c.businessId) }
+    if (name === 'save_area') {
+      const { saveArea } = await import('@/lib/areas')
+      const r = await saveArea(c, { ...i, booked_source: i.source, booked_on: i.booked_busy != null || i.booked_low != null ? new Date().toISOString().slice(0, 10) : undefined })
+      if (!r.ok) return r.error
+      ctx.jobs++
+      await log(c, `Saved area: ${r.summary}`, 'Asked for by staff by voice')
+      return `Saved: ${r.summary}. It shows in Real Estate Intelligence, Areas.`
+    }
+    if (name === 'market_rents') {
+      const { marketRentsSummary } = await import('@/lib/market-rents')
+      return (await marketRentsSummary(c.businessId)) || 'There are no rent readings yet in Market Rents.'
+    }
+    if (name === 'add_rent_reading') {
+      const { addReading } = await import('@/lib/market-rents')
+      const r = await addReading(c, i)
+      if (!r.ok) return r.error
+      ctx.jobs++
+      await log(c, `Added rent reading: ${r.summary}`, 'Asked for by staff by voice')
+      return `Saved: ${r.summary}. It shows in Real Estate Intelligence, Market Rents.`
+    }
+    if (name === 'block_availability') {
+      const { blocksSummary } = await import('@/lib/blocks')
+      return (await blocksSummary(c.businessId)) || 'There are no blocks in Block Availability yet.'
+    }
+    if (name === 'add_block') {
+      const { saveBlock } = await import('@/lib/blocks')
+      const r = await saveBlock(c, i)
+      if (!r.ok) return r.error
+      ctx.jobs++
+      await log(c, `Added block: ${r.summary}`, 'Asked for by staff by voice')
+      return `Saved: ${r.summary}.`
+    }
+    if (name === 'find_blocks') {
+      const { runBlockFinder } = await import('@/lib/blocks')
+      const r = await runBlockFinder(c, i.country, i.focus)
+      if (!r.ok) return r.error
+      ctx.jobs++
+      await log(c, `Block Finder: ${r.added} added of ${r.found} found in ${i.country}`, 'Asked for by staff by voice')
+      return `Found ${r.found} and added ${r.added} as drafts. Review each in Block Availability before approaching anyone.`
+    }
+    if (name === 'property_intelligence') {
+      const { intelSummary } = await import('@/lib/intel')
+      return (await intelSummary(c.businessId)) || 'There are no records in Property Intelligence yet.'
+    }
+    if (name === 'add_intel_record') {
+      const { saveRecord } = await import('@/lib/intel')
+      const r = await saveRecord(c, i)
+      if (!r.ok) return r.error
+      ctx.jobs++
+      await log(c, `Added intelligence record: ${r.summary}`, 'Asked for by staff by voice')
+      return `Saved: ${r.summary}. A person must verify it against the source before it is trusted.`
+    }
+    if (name === 'run_intel_agent') {
+      const { runIntelAgent } = await import('@/lib/intel')
+      const r = await runIntelAgent(c, i.agent, i.focus)
+      if (!r.ok) return r.error
+      ctx.jobs++
+      await log(c, `Property Intelligence ${i.agent}: ${r.added} added of ${r.found} found`, 'Asked for by staff by voice')
+      return `Found ${r.found} and added ${r.added} as Unverified. They need checking in Property Intelligence, Verification.`
+    }
+    if (name === 'lead_scores') {
+      const { leadSummary } = await import('@/lib/lead-score')
+      return (await leadSummary(c.businessId)) || 'There are no open leads to score.'
+    }
+    if (name === 'draft_social_post') {
+      const { queueSocialPost } = await import('@/lib/ai-social-loop')
+      const r = await queueSocialPost(c.businessId, { platform: i.platform, text: i.text })
+      if (!r.ok) return r.error
+      ctx.jobs++
+      await log(c, `Queued social post: ${r.summary}`, 'Asked for by staff by voice')
+      return `${r.summary}. It is waiting in AI Approvals; nothing is published until a person approves it.`
+    }
+    if (name === 'vehicle_checks') {
+      const { fleetChecksSummary } = await import('@/lib/fleet-checks')
+      const t = await fleetChecksSummary(c)
+      return t || 'There are no cars to show, or this person does not have Fleet and Rides access.'
+    }
+    if (name === 'record_vehicle_check') {
+      const { recordVehicleCheck } = await import('@/lib/fleet-checks')
+      const r = await recordVehicleCheck(c, { vehicle: i.vehicle, check: i.check, status: i.status, reference: i.reference, notes: i.notes })
+      if (!r.ok) return r.error
+      ctx.jobs++
+      await log(c, `Recorded vehicle check: ${r.summary}`, 'Asked for by staff by voice')
+      return `Saved: ${r.summary}. It shows in Fleet and Rides, Vehicles, Checks.`
     }
     if (name === 'update_road_goal') {
       const { updateRoadGoal } = await import('@/lib/ai-road')
