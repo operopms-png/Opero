@@ -57,9 +57,9 @@ export async function listIntel(biz: string) {
     db.from('intel_verifications').select('record_id,from_status,to_status,note,by_who,created_at').eq('business_id', biz).order('created_at', { ascending: false }).limit(60),
     db.from('intel_observations').select('record_id,field,old_value,new_value,created_by,created_at').eq('business_id', biz).order('created_at', { ascending: false }).limit(60),
   ])
-  const lat = await db.from('intel_records').select('id,lat,lng').eq('business_id', biz).is('archived_at', null).not('lat', 'is', null).limit(600)
+  const lat = await db.from('intel_records').select('id,lat,lng,boundary').eq('business_id', biz).is('archived_at', null).not('lat', 'is', null).limit(600)
   const pos = new Map((lat.data ?? []).map((x: any) => [x.id, x]))
-  const records = (r.data ?? []).map((x: any) => ({ ...x, lat: pos.get(x.id)?.lat ?? null, lng: pos.get(x.id)?.lng ?? null }))
+  const records = (r.data ?? []).map((x: any) => ({ ...x, lat: pos.get(x.id)?.lat ?? null, lng: pos.get(x.id)?.lng ?? null, boundary: pos.get(x.id)?.boundary ?? null }))
   return { records, sources: s.data ?? [], alerts: a.data ?? [], documents: d.data ?? [], runs: t.data ?? [], audit: { status: v.data ?? [], data: o.data ?? [] } }
 }
 
@@ -176,6 +176,25 @@ export async function placeRecord(c: Caller, id: string, lat: number, lng: numbe
   if (!(lat >= 17.5 && lat <= 18.7 && lng >= -78.5 && lng <= -76.1)) return { ok: false as const, error: 'That point is outside Jamaica.' }
   const { error } = await db.from('intel_records').update({ lat, lng, updated_at: new Date().toISOString() }).eq('id', id).eq('business_id', c.businessId)
   return error ? { ok: false as const, error: error.message } : { ok: true as const }
+}
+
+// Area of a traced outline in acres (flat-earth approximation, fine at the size of a parcel). Indicative only.
+export function outlineAcres(pts: [number, number][]) {
+  const lat0 = pts.reduce((s, p) => s + p[0], 0) / pts.length
+  const kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540
+  let a = 0
+  for (let i = 0; i < pts.length; i++) { const [y1, x1] = pts[i], [y2, x2] = pts[(i + 1) % pts.length]; a += (x1 * kx) * (y2 * ky) - (x2 * kx) * (y1 * ky) }
+  return Math.round(Math.abs(a) / 2 / 4046.8564224 * 100) / 100
+}
+export async function saveBoundary(c: Caller, id: string, points: any, setAcres = false) {
+  if (points === null) { const { error } = await db.from('intel_records').update({ boundary: null, updated_at: new Date().toISOString() }).eq('id', id).eq('business_id', c.businessId); return error ? { ok: false as const, error: error.message } : { ok: true as const, acres: null } }
+  const pts = (Array.isArray(points) ? points : []).map((p: any) => [Number(p?.[0]), Number(p?.[1])] as [number, number])
+  if (pts.length < 3 || pts.length > 200 || pts.some(p => !(p[0] >= 17.5 && p[0] <= 18.7 && p[1] >= -78.5 && p[1] <= -76.1))) return { ok: false as const, error: 'Trace at least 3 points, all inside Jamaica.' }
+  const acres = outlineAcres(pts)
+  const row: any = { boundary: { points: pts, acres, traced_by: c.name || c.email, traced_at: new Date().toISOString() }, updated_at: new Date().toISOString() }
+  if (setAcres) row.acres = acres
+  const { error } = await db.from('intel_records').update(row).eq('id', id).eq('business_id', c.businessId)
+  return error ? { ok: false as const, error: error.message } : { ok: true as const, acres }
 }
 
 export async function toggleSaved(c: Caller, id: string) {

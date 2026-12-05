@@ -249,7 +249,7 @@ export default function CRMPage() {
                           <div style={{ fontWeight:500, fontSize:13, color:'#323338', marginBottom:4 }}>{d.name}</div>
                           <div style={{ fontSize:11, color:'#667085', marginBottom:6 }}>{d.crm_contacts?.name??'—'}</div>
                           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-                            <span style={{ fontSize:12, fontWeight:600, color:'#10B981' }}>£{(d.value??0).toLocaleString()}</span>
+                            <span style={{ display:'flex', alignItems:'center', gap:6 }}><span style={{ fontSize:12, fontWeight:600, color:'#10B981' }}>£{(d.value??0).toLocaleString()}</span>{typeof d.lead_score==='number'&&<span title="Lead score out of 100. 70 and above is hot." style={{ fontSize:10, fontWeight:700, borderRadius:10, padding:'1px 7px', background:d.lead_score>=70?'#FEE2E2':d.lead_score>=40?'#FEF3C7':'#EEF1F6', color:d.lead_score>=70?'#B42318':d.lead_score>=40?'#92400E':'#667085' }}>{d.lead_score>=70?'Hot ':''}{d.lead_score}</span>}</span>
                             <button onClick={()=>openEdit('deal',d)} style={{ fontSize:10, color:'#89CFF0', background:'none', border:'1px solid #89CFF0', borderRadius:5, padding:'2px 7px', cursor:'pointer' }}>Edit</button>
                           </div>
                         </div>

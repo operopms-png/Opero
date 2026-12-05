@@ -1,7 +1,7 @@
 'use client'
 // The pack as an investor sees it. Used for the live preview in Pack Builder and on the public page (/p/…).
 import React, { useState } from 'react'
-import { calcExample, calcPack, gbp, jmd, type PackData } from '@/lib/pack-calc'
+import { calcExample, calcPack, calcPlan, gbp, jmd, type PackData } from '@/lib/pack-calc'
 
 const NAVY = '#14264A'
 const INK = '#101828', MUTED = '#667085', LINE = '#E4E7EC'
@@ -71,6 +71,30 @@ function AreaSection({ d, n }: { d: PackData; n: number }) {
         {m.map((v, i) => { const bw = W / 12, h = (v ?? 0) / top * (H - 22); return <g key={i}><rect x={i * bw + 6} y={H - h} width={bw - 12} height={h} rx="3" fill={v === null ? '#E4E7EC' : '#3F6FB5'} />{(i === hiI || i === loI) && v !== null && <text x={i * bw + bw / 2} y={H - h - 5} fontSize="11" fontWeight="600" textAnchor="middle" fill={INK}>{v}%</text>}<text x={i * bw + bw / 2} y={H + 16} fontSize="11" textAnchor="middle" fill={MUTED}>{MONTHS[i]}</text></g> })}
       </svg></>}
     <div style={{ fontSize: 12, color: MUTED, lineHeight: 1.6, marginTop: 8 }}>{a.note}</div>
+  </div>
+}
+
+function PlanSection({ d, n }: { d: PackData; n: number }) {
+  const p = d.plan!, c = calcPlan(p), ne = (v: number | null, f: (x: number) => string) => v === null ? 'Not entered' : f(v)
+  const rows = [['Airbnb', p.airbnb, c.airbnb], ['Booking.com', p.booking, c.booking]] as const
+  const wagesTotal = p.wages.reduce((s, w) => s + (w.jmd ?? 0), 0)
+  return <div style={sec}>
+    <Heading n={n}>The plan: furnishing, return and running costs</Heading>
+    <div style={{ background: '#F6F8FB', borderRadius: 10, padding: '4px 14px', marginBottom: 14 }}><table style={{ width: '100%', borderCollapse: 'collapse' }}><tbody>
+      <Row k="Furnishing the home" v={ne(p.furnish_gbp, gbp)} bold /><Row k="Net income a month once let" v={ne(p.monthly_net_gbp, gbp)} />
+      <Row k="Paid back after" v={c.payback === null ? 'Not available' : `${c.payback.toFixed(1)} months`} bold /></tbody></table></div>
+    {c.years.length > 0 && <><div style={{ fontSize: 14.5, fontWeight: 600, marginBottom: 6 }}>Return over seven years</div>
+      <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 14 }}><thead><tr>{['Year', 'Net income', 'Position after furnishing'].map((h, i) => <th key={h} style={{ ...td, textAlign: i ? 'right' : 'left', fontSize: 12, color: MUTED, fontWeight: 500 }}>{h}</th>)}</tr></thead>
+        <tbody>{c.years.map(y => <tr key={y.y}><td style={td}>Year {y.y}</td><td style={{ ...td, textAlign: 'right' }}>{gbp(y.income)}</td><td style={{ ...td, textAlign: 'right', fontWeight: 600, color: y.cumulative >= 0 ? '#067647' : '#B42318' }}>{gbp(y.cumulative)}</td></tr>)}</tbody></table>
+      <div style={{ fontSize: 12, color: MUTED, marginBottom: 14 }}>Net income {p.growth_pct ? `grows ${p.growth_pct}% a year` : 'is held level'}. Not a promise of return.</div></>}
+    {rows.some(r => r[2]) && <><div style={{ fontSize: 14.5, fontWeight: 600, marginBottom: 6 }}>Airbnb and Booking.com</div>
+      <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 14 }}><thead><tr>{['Channel', 'Nightly', 'Nights booked', 'Platform fee', 'Net a month'].map((h, i) => <th key={h} style={{ ...td, textAlign: i ? 'right' : 'left', fontSize: 12, color: MUTED, fontWeight: 500 }}>{h}</th>)}</tr></thead>
+        <tbody>{rows.map(([name, ch, r]) => <tr key={name}><td style={td}>{name}</td><td style={{ ...td, textAlign: 'right' }}>{ne(ch.nightly, gbp)}</td><td style={{ ...td, textAlign: 'right' }}>{ne(ch.occ, x => x + '%')}</td><td style={{ ...td, textAlign: 'right' }}>{ne(ch.fee, x => x + '%')}</td><td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{r ? gbp(r.net) : 'Not available'}</td></tr>)}</tbody></table></>}
+    {p.wages.length > 0 && <><div style={{ fontSize: 14.5, fontWeight: 600, marginBottom: 6 }}>Staff wages in Jamaica</div>
+      <div style={{ background: '#F6F8FB', borderRadius: 10, padding: '4px 14px', marginBottom: 14 }}><table style={{ width: '100%', borderCollapse: 'collapse' }}><tbody>
+        {p.wages.map(w => <Row key={w.role} k={w.role} v={w.jmd === null ? 'Not entered' : jmd(w.jmd)} sub={w.jmd === null ? undefined : `about ${gbp(w.jmd / d.rate)} at J$${d.rate} to £1`} />)}
+        <Row k="Total a month" v={jmd(wagesTotal)} sub={`about ${gbp(wagesTotal / d.rate)}`} bold /></tbody></table></div></>}
+    <div style={{ fontSize: 12, color: MUTED, lineHeight: 1.6 }}>{p.note}</div>
   </div>
 }
 
@@ -172,6 +196,7 @@ export default function PackView({ data: d, name, company }: { data: PackData; n
       </div>
 
       {d.area?.on && d.area.name && <AreaSection d={d} n={++n} />}
+      {d.plan?.on && <PlanSection d={d} n={++n} />}
 
       {full && c.cover.length > 0 && <div style={sec}>
         <Heading n={++n}>Can the car pay for the property?</Heading>

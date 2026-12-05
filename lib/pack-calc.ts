@@ -20,6 +20,14 @@ export type AreaBlock = {
 }
 export const DEFAULT_AREA: AreaBlock = { on: false, name: '', parish: '', busy: null, low: null, rent_jmd: null, rent_change: null, damaged: null, households: null, monthly: [], note: 'Nights booked are area averages from AirROI, July 2024 to June 2025, before Hurricane Melissa. Today\'s figures may be lower. Long-term rents come from public rental listings. Area figures are public data, not a guarantee.' }
 
+// Plan: furnishing and payback, the Airbnb and Booking.com channels, and staff wages in Jamaica. Every figure is typed in by the team and shown as an assumption; empty ones read Not entered.
+export type Channel = { nightly: number | null; occ: number | null; fee: number | null }
+export type PlanBlock = {
+  on: boolean; furnish_gbp: number | null; monthly_net_gbp: number | null; growth_pct: number | null
+  airbnb: Channel; booking: Channel; wages: { role: string; jmd: number | null }[]; note: string
+}
+export const DEFAULT_PLAN: PlanBlock = { on: false, furnish_gbp: null, monthly_net_gbp: null, growth_pct: null, airbnb: { nightly: null, occ: null, fee: 3 }, booking: { nightly: null, occ: null, fee: 15 }, wages: [], note: 'These figures are assumptions entered by NOVOURQ, not guarantees. Channel fees are the platforms\' published rates and can change.' }
+
 export type PackData = {
   kind: 'full' | 'property' // full = car + property + car covers property; property = the property breakdown only
   about: string // what the business does, shown at the top
@@ -31,6 +39,7 @@ export type PackData = {
   cover: { rent_jmd: number; finance_jmd: number; weekly_jmd: number[] }
   example: Example
   area?: AreaBlock
+  plan?: PlanBlock
   footer: string
 }
 
@@ -90,6 +99,22 @@ export function cleanArea(raw: any): AreaBlock {
     monthly: Array.isArray(a.monthly) ? a.monthly.slice(0, 12).map((x: any) => nn(x, 100)) : [], note: str(a.note, DEFAULT_AREA.note, 500) }
 }
 
+export function cleanPlan(raw: any): PlanBlock {
+  const p = raw && typeof raw === 'object' ? raw : {}
+  const ch = (x: any, fee: number): Channel => ({ nightly: nn(x?.nightly), occ: nn(x?.occ, 100), fee: x?.fee === undefined ? fee : nn(x.fee, 100) })
+  return { on: p.on === true, furnish_gbp: nn(p.furnish_gbp), monthly_net_gbp: nn(p.monthly_net_gbp), growth_pct: nn(p.growth_pct, 100), airbnb: ch(p.airbnb, 3), booking: ch(p.booking, 15),
+    wages: Array.isArray(p.wages) ? p.wages.slice(0, 12).map((w: any) => ({ role: str(w?.role, '', 60), jmd: nn(w?.jmd) })).filter((w: any) => w.role) : [], note: str(p.note, DEFAULT_PLAN.note, 500) }
+}
+/** Payback and the 1 to 7 year return on the furnishing spend. Net income grows by growth_pct a year. */
+export function calcPlan(p: PlanBlock) {
+  const f = p.furnish_gbp, m = p.monthly_net_gbp, g = (p.growth_pct ?? 0) / 100
+  const years: { y: number; income: number; cumulative: number; back: boolean }[] = []
+  if (f !== null && m !== null) { let cum = -f; for (let y = 1; y <= 7; y++) { const inc = m * 12 * Math.pow(1 + g, y - 1); cum += inc; years.push({ y, income: inc, cumulative: cum, back: cum >= 0 }) } }
+  const payback = f !== null && m !== null && m > 0 ? f / m : null
+  const chan = (c: Channel) => c.nightly !== null && c.occ !== null ? (() => { const gross = c.nightly * 30.4 * c.occ / 100; return { gross, net: gross * (1 - (c.fee ?? 0) / 100) } })() : null
+  return { years, payback, airbnb: chan(p.airbnb), booking: chan(p.booking) }
+}
+
 /** Turns anything (saved or typed) into a complete, safe pack. */
 export function cleanPack(raw: any, base: PackData = DEFAULT_PACK): PackData {
   const r = raw && typeof raw === 'object' ? raw : {}
@@ -109,6 +134,7 @@ export function cleanPack(raw: any, base: PackData = DEFAULT_PACK): PackData {
       target_pct: num(x.target_pct, bx.target_pct, 0, 100), ask_gbp: num(x.ask_gbp, bx.ask_gbp), term_years: Math.round(num(x.term_years, bx.term_years, 1, 25)), levels: nums(x.levels, bx.levels, 5).filter(n => n <= 100),
     },
     area: cleanArea(r.area),
+    plan: cleanPlan(r.plan),
     footer: str(r.footer, base.footer, 800),
   }
 }

@@ -4,6 +4,9 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-05', title: 'Map layers, boundaries and the carousel', text: 'Real Estate Intelligence → Map has area layers (nights booked, hurricane damage, households, recovery), Property Intelligence → Property Map can trace a parcel outline and work out net lettable area, and Areas can make a 3-slide Instagram carousel.' },
+  { date: '2026-12-05', title: 'Investor pack plan section', text: 'Staff Centre → Packs can add a plan with furnishing payback, a 1 to 7 year return, Airbnb and Booking.com figures and Jamaica staff wages, all from figures you type in.' },
+  { date: '2026-12-05', title: 'Signed blocks in Scale, lead score in CRM', text: 'Scale lists signed blocks not yet linked to a head lease, CRM deal cards show the lead score, and KPI Tracker counts Payout Projector leads.' },
   { date: '2026-12-05', title: 'Area score and data sources in the Portal', text: 'Client Properties → Deal Analyser now shows where the next property should be, scored out of 100, and Human Intelligence Hub → Oversight → Data Hub shows where the area data came from.' },
   { date: '2026-12-05', title: 'Payout Projector', text: 'A public page at /payout lets owners work out what they could take home each month after your fee, and sends the lead to Landlord Leads and the CRM. Set your fee in Landlord Leads, Link and embed code.' },
   { date: '2026-12-05', title: 'Areas, area scores and the owner earn page', text: 'Real Estate Intelligence → Areas compares areas of Jamaica with their sources, scores each out of 100, and the public owner earn page turns visitors into CRM leads. Market Rents now has Jamaica, United Kingdom and United States tabs.' },

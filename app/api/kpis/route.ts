@@ -32,6 +32,11 @@ async function auto(biz: string, source: string, from: string, to: string): Prom
       if (ids.length) { const { count: lc } = await db.from('client_properties').select('id', { count: 'exact', head: true }).eq('business_id', biz).in('lead_id', ids); linked = lc ?? 0 }
       return (a ?? 0) + ids.length - linked
     }
+    if (source === 'auto:payout_leads') {
+      // Landlord Leads that came from the Payout Projector; one lead is one row, counted once.
+      const { count: c, error } = await db.from('landlord_estimates').select('id', { count: 'exact', head: true }).eq('business_id', biz).eq('source', 'Payout projector').gte('created_at', from).lt('created_at', to)
+      return error ? null : (c ?? 0)
+    }
     if (source === 'auto:viewings') return await count('estate_viewings', 'created_at')
     if (source === 'auto:hot_leads') {
       const { count: hc, error } = await db.from('crm_deals').select('id', { count: 'exact', head: true }).eq('user_id', biz).gte('lead_score', 70).not('stage', 'ilike', '%won%').not('stage', 'ilike', '%lost%')

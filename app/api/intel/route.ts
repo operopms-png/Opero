@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
 import { getCaller } from '@/lib/mailbox'
-import { listIntel, saveRecord, setVerification, runIntelAgent, placeRecord, toggleSaved } from '@/lib/intel'
+import { listIntel, saveRecord, setVerification, runIntelAgent, placeRecord, toggleSaved, saveBoundary } from '@/lib/intel'
 
 // GET -> everything for this company; POST {action:'save'|'verify'|'archive'|'source'|'doc'|'read_alerts'|'agent', ...}. Per company.
 export const maxDuration = 120
@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
   if (b.action === 'verify') return out(await setVerification(c, b.id, b.to, b.note))
   if (b.action === 'agent') return out(await runIntelAgent(c, b.agent, b.focus))
   if (b.action === 'place') return out(await placeRecord(c, b.id, Number(b.lat), Number(b.lng)))
+  if (b.action === 'boundary') return out(await saveBoundary(c, b.id, b.points, !!b.set_acres))
   if (b.action === 'saved') return out(await toggleSaved(c, b.id))
   if (b.action === 'archive') {
     if (!c.isAdmin) return bad('Only an admin can archive a record.', 403)

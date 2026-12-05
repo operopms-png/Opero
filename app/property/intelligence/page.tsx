@@ -30,6 +30,8 @@ export default function Intel() {
   const [d, setD] = useState<any>(null); const [err, setErr] = useState(''); const [note, setNote] = useState(''); const [busy, setBusy] = useState(false)
   const [tab, setTab] = useState('Overview'); const [q, setQ] = useState(''); const [vf, setVf] = useState(''); const [pf, setPf] = useState('')
   const [form, setForm] = useState<any>(null); const [focus, setFocus] = useState(''); const [placing, setPlacing] = useState<string | null>(null)
+  const [traceFor, setTraceFor] = useState(''); const [trace, setTrace] = useState<[number, number][] | null>(null)
+  const [nla, setNla] = useState({ unit: 'sqft', gross: '', floors: '1', eff: '85', avg: '' })
   const [layers, setLayers] = useState<Record<string, boolean>>({ Development: true, Land: true, 'Government project': true, 'Planning application': true })
   const [doc, setDoc] = useState<any>({ record_id: '', title: '', url: '' }); const [src, setSrc] = useState<any>({ name: '', url: '', owner: '' })
   const load = useCallback(async () => { try { setD(await call('/api/intel')); setErr('') } catch (e: any) { setErr(e.message) } }, [])
@@ -44,6 +46,8 @@ export default function Intel() {
   const layerOf = (k: string) => (k === 'Opportunity' ? 'Land' : k)
   const pins = recs.filter(r => r.lat != null && layers[layerOf(r.kind)]).map(r => ({ id: r.id, title: r.title, kind: r.kind, lat: r.lat, lng: r.lng, verification: r.verification }))
   const unplaced = recs.filter(r => r.lat == null)
+  const outlines = recs.filter(r => r.boundary?.points?.length >= 3).map(r => ({ id: r.id, title: r.title, points: r.boundary.points as [number, number][], acres: r.boundary.acres }))
+  const nlaOut = (() => { const g = Number(nla.gross) * Number(nla.floors || 1), e = Number(nla.eff) / 100; if (!(g > 0) || !(e > 0 && e <= 1)) return null; const m2 = nla.unit === 'sqft' ? g * 0.092903 : g; const net = m2 * e; const avg = Number(nla.avg); const per = avg > 0 ? (nla.unit === 'sqft' ? avg * 0.092903 : avg) : 0; return { grossM2: m2, netM2: net, netFt2: net / 0.092903, units: per > 0 ? Math.floor(net / per) : null } })()
   const tile = (t: string, v: any) => <div style={{ background: '#fff', border: `1px solid ${T.line}`, borderRadius: 8, padding: '10px 14px' }}><div style={{ fontSize: 12, color: T.muted }}>{t}</div><div style={{ fontSize: 26, fontWeight: 700, color: NAVY }}>{v}</div></div>
   const save = async () => { const f = form; await run({ action: 'save', data: { id: f.id, title: f.title, kind: f.kind, parish: f.parish, location: f.location, developer: f.developer, stage: f.stage || undefined, units: f.units === '' || f.units == null ? undefined : Number(f.units), acres: f.acres === '' || f.acres == null ? undefined : Number(f.acres), price: f.price === '' || f.price == null ? undefined : Number(f.price), reference: f.reference, source_url: f.source_url } }, f.id ? 'Saved' : 'Added as Unverified'); setForm(null) }
 
@@ -92,7 +96,31 @@ export default function Intel() {
         {tab === 'Property Map' && <>
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12.5, marginBottom: 6 }}>{Object.keys(layers).map(k => <label key={k}><input type="checkbox" checked={layers[k]} onChange={e => setLayers({ ...layers, [k]: e.target.checked })} /> <span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 5, background: KIND_COLOR[k], marginRight: 4 }} />{k === 'Land' ? 'Land opportunity' : k === 'Government project' ? 'Government land and housing' : k === 'Planning application' ? 'Planning and approval' : k}</label>)}</div>
           <div style={{ fontSize: 12, color: T.muted, marginBottom: 8 }}>Pins are approximate: an area or advertised location, not a surveyed boundary. They are never proof of where a parcel lies or who owns it.{placing && <b style={{ color: T.red }}> Click the map to place the record.</b>}</div>
-          <IntelMap pins={pins} placing={!!placing} onPlace={(lat, lng) => { if (placing) { const id = placing; setPlacing(null); run({ action: 'place', id, lat, lng }, 'Placed on the map') } }} />
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+            {trace === null ? <>
+              <select style={inp} value={traceFor} onChange={e => setTraceFor(e.target.value)}><option value="">Trace a boundary for…</option>{recs.map(r => <option key={r.id} value={r.id}>{r.title}</option>)}</select>
+              <button style={{ ...btn(), background: NAVY, opacity: traceFor ? 1 : .5 }} disabled={!traceFor} onClick={() => { setPlacing(null); setTrace([]) }}>Trace boundary</button>
+              {traceFor && recs.find(r => r.id === traceFor)?.boundary && <button style={btn('ghost')} onClick={() => run({ action: 'boundary', id: traceFor, points: null }, 'Outline removed')}>Remove outline</button>}
+            </> : <>
+              <b style={{ fontSize: 12.5, color: T.red }}>Click the map to add corners ({trace.length} so far).</b>
+              <button style={btn('ghost')} disabled={!trace.length} onClick={() => setTrace(trace.slice(0, -1))}>Undo last</button>
+              <button style={{ ...btn(), background: NAVY, opacity: trace.length >= 3 ? 1 : .5 }} disabled={trace.length < 3 || busy} onClick={async () => { const noAcres = recs.find(r => r.id === traceFor)?.acres == null; await run({ action: 'boundary', id: traceFor, points: trace, set_acres: noAcres }, r => `Outline saved, about ${r.acres} acres${noAcres ? ' (filled in Acres because it was empty)' : ''}`); setTrace(null) }}>Save outline</button>
+              <button style={btn('ghost')} onClick={() => setTrace(null)}>Cancel</button>
+            </>}
+          </div>
+          <IntelMap pins={pins} outlines={outlines} tracing={trace} onTrace={(lat, lng) => setTrace(t => [...(t ?? []), [lat, lng]])} placing={!!placing} onPlace={(lat, lng) => { if (placing) { const id = placing; setPlacing(null); run({ action: 'place', id, lat, lng }, 'Placed on the map') } }} />
+          <div style={{ fontSize: 12, color: T.muted, margin: '6px 0 8px' }}>Traced outlines are drawn by hand from the map and are indicative only. Acres from an outline are an estimate, never a survey or proof of title.</div>
+          <Card title="NLA calculator (net lettable area)">
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
+              <select style={inp} value={nla.unit} onChange={e => setNla({ ...nla, unit: e.target.value })}><option value="sqft">sq ft</option><option value="m2">m²</option></select>
+              <input style={{ ...inp, width: 130 }} placeholder="Gross floor area" inputMode="decimal" value={nla.gross} onChange={e => setNla({ ...nla, gross: e.target.value })} />
+              <input style={{ ...inp, width: 80 }} placeholder="Floors" inputMode="numeric" value={nla.floors} onChange={e => setNla({ ...nla, floors: e.target.value })} />
+              <input style={{ ...inp, width: 110 }} placeholder="Efficiency %" inputMode="decimal" value={nla.eff} onChange={e => setNla({ ...nla, eff: e.target.value })} />
+              <input style={{ ...inp, width: 150 }} placeholder="Average unit size" inputMode="decimal" value={nla.avg} onChange={e => setNla({ ...nla, avg: e.target.value })} />
+            </div>
+            <div style={{ fontSize: 13, marginTop: 8 }}>{nlaOut ? <>Net lettable area <b>{Math.round(nlaOut.netFt2).toLocaleString('en-GB')} sq ft</b> ({Math.round(nlaOut.netM2).toLocaleString('en-GB')} m²) from {Math.round(nlaOut.grossM2).toLocaleString('en-GB')} m² gross{nlaOut.units !== null && <>, room for about <b>{nlaOut.units}</b> units</>}.</> : <span style={{ color: T.muted }}>Enter the gross floor area per floor and the number of floors.</span>}</div>
+            <div style={{ fontSize: 12, color: T.muted, marginTop: 6 }}>Efficiency is the share of gross area you can let (corridors, stairs, plant and walls take the rest). It is your assumption, so check it with an architect. Net area = gross area per floor × floors × efficiency.</div>
+          </Card>
           <Card title={`Not on the map yet (${unplaced.length})`}>{unplaced.length === 0 ? <div style={{ fontSize: 13, color: T.muted }}>Every record has a point.</div> : unplaced.map(r => <div key={r.id} style={{ display: 'flex', gap: 8, padding: '5px 0', borderTop: `1px solid ${T.line}`, fontSize: 13, alignItems: 'center' }}><b style={{ flex: 1 }}>{r.title}</b><span style={{ color: T.muted }}>{r.parish}</span><button style={small} onClick={() => setPlacing(r.id)}>Place on map</button></div>)}</Card></>}
 
         {tab === 'Market Analytics' && <Card title="By parish, from advertised prices only" right={<span style={{ fontSize: 12, color: T.muted }}>Asking prices, not registered sale prices</span>}>

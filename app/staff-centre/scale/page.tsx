@@ -47,6 +47,7 @@ function Growth({ series }: { series: Scale['series'] }) {
 export default function ScalePage() {
   const [rows, setRows] = useState<Parameters<typeof buildScale>[0] | null>(null)
   const [example, setExample] = useState(false)
+  const [signedBlocks, setSignedBlocks] = useState<{ name: string; units: number | null; country: string }[]>([])
   const [err, setErr] = useState('')
 
   const load = useCallback(async () => {
@@ -59,6 +60,13 @@ export default function ScalePage() {
         supabase.from('pm_properties').select('id,name,monthly_income,currency').eq('user_id', acct),
         supabase.from('cohosts').select('id,name,property_ids,payment_model,currency,agreement_start,agreement_end,created_at').eq('user_id', acct),
       ])
+      // Signed blocks from Real Estate Intelligence → Block Availability. Shown on their own: they are not added to the door counts above, which come from head leases, so a block is never counted twice once its lease is entered.
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        const r = await fetch('/api/blocks', { headers: { Authorization: `Bearer ${session?.access_token ?? ''}` } })
+        const j = r.ok ? await r.json() : { blocks: [] }
+        setSignedBlocks((j.blocks ?? []).filter((x: any) => x.status === 'Signed' && !x.head_lease_id))
+      } catch { setSignedBlocks([]) }
       if (l.error || p.error || c.error) { setErr((l.error || p.error || c.error)!.message); return }
       const ids = Array.from(new Set((c.data ?? []).flatMap((x: any) => x.property_ids ?? []))) as string[]
       const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10)
@@ -96,6 +104,18 @@ export default function ScalePage() {
           <Stat label="Margin after head rent" value={<span style={{ fontSize: 18 }}>{moneyLine(s.masters.margin)}</span>} sub={s.masters.marginLeases ? `Per month, ${s.masters.marginLeases} lease${s.masters.marginLeases === 1 ? '' : 's'} with both figures` : 'Needs rent payable and property income'} />
           <Stat label="Co-host bookings, 90 days" value={<span style={{ fontSize: 18 }}>{moneyLine(s.cohosts.revenue90)}</span>} sub="Booked stays on co-hosted properties" />
         </div>
+
+        {signedBlocks.length > 0 && (
+          <div style={{ marginBottom: 14 }}>
+            <Panel title="Signed blocks" sub="From Real Estate Intelligence, Block Availability. Signed but not yet linked to a head lease in Property Management, so they are not in the door counts. Once linked they count there, not here.">
+              <div style={{ display: 'grid', gap: 8, fontSize: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}><span style={{ color: C.muted }}>Blocks signed</span><b>{signedBlocks.length}</b></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}><span style={{ color: C.muted }}>Units in them</span><b>{signedBlocks.reduce((n, b) => n + (b.units || 0), 0)}</b></div>
+                <div style={{ fontSize: 12, color: C.faint }}>{signedBlocks.map(b => b.name).join(', ')}</div>
+              </div>
+            </Panel>
+          </div>
+        )}
 
         {s.attention.length > 0 && (
           <div style={{ marginBottom: 14 }}>

@@ -1,5 +1,6 @@
 'use client'
 // Real Estate Intelligence → Areas: areas of Jamaica side by side, the Deal Analyser score, and where each figure came from.
+import Carousel from '@/components/intel/Carousel'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Page, Card, Msg, Pill, call, inp, btn, T, scroll, th, td } from '@/components/intel/ui'
@@ -12,7 +13,7 @@ export default function Areas() {
   const [d, setD] = useState<any>(null)
   const [err, setErr] = useState(''); const [note, setNote] = useState('')
   const [parish, setParish] = useState(''); const [sel, setSel] = useState<string>('')
-  const [f, setF] = useState<any>(BLANK)
+  const [f, setF] = useState<any>(BLANK); const [showCar, setShowCar] = useState(false)
   const load = useCallback(async () => { try { setD(await call('/api/areas')); setErr('') } catch (e: any) { setErr(e.message) } }, [])
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t) }, [load])
   const run = async (b: any, ok: string) => { setErr(''); setNote(''); try { await call('/api/areas', b); setNote(ok); await load() } catch (e: any) { setErr(e.message) } }
@@ -46,8 +47,10 @@ export default function Areas() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
             <Link href={`/staff-centre/packs?area=${encodeURIComponent(cur.name + ', ' + cur.parish)}`} style={{ ...btn(), textDecoration: 'none' }}>Use in a pack</Link>
             <Link href="/property/map" style={{ ...btn('ghost'), textDecoration: 'none' }}>Open on Map</Link>
+            <button style={btn('ghost')} onClick={() => setShowCar(s => !s)}>{showCar ? 'Hide carousel' : 'Instagram carousel'}</button>
             <button style={btn('ghost')} onClick={() => run({ action: 'remove', id: cur.id }, 'Area removed')}>Remove</button>
           </div>
+          {showCar && <div style={{ marginTop: 12 }}><Carousel area={cur} /></div>}
         </Card>}
       </div>
       <Card title="Where should the next property be?">

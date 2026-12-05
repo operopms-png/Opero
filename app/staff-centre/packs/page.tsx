@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { staffApi } from '@/lib/staff-api'
 import PackView from '@/components/packs/PackView'
 import { CrmPage, CrmHeader, Body, Empty, Loading, btn, input, label } from '@/components/crm/Page'
-import { STAGES, STAGE_COLOR, DEFAULT_AREA, cleanPack, stageLabel, type Example, type PackData } from '@/lib/pack-calc'
+import { STAGES, STAGE_COLOR, DEFAULT_AREA, DEFAULT_PLAN, cleanPack, stageLabel, type Example, type PackData } from '@/lib/pack-calc'
 
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #D9E2F0', borderRadius: 8, padding: 16, marginBottom: 16 }
 const head: React.CSSProperties = { fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: '#667085', margin: '22px 0 10px' }
@@ -16,6 +16,10 @@ const Stage = ({ k }: { k: string }) => { const c = STAGE_COLOR[k] || STAGE_COLO
 
 function Num({ l, v, on, step }: { l: string; v: number; on: (n: number) => void; step?: number }) {
   return <div><span style={label}>{l}</span><input style={input} type="number" min={0} step={step ?? 1} value={Number.isFinite(v) ? v : 0} onChange={e => on(Number(e.target.value) || 0)} /></div>
+}
+// A number that can be left empty (shown as Not entered in the pack).
+function Opt({ l, v, on, step }: { l: string; v: number | null | undefined; on: (n: number | null) => void; step?: number }) {
+  return <div><span style={label}>{l}</span><input style={input} type="number" min={0} step={step ?? 1} value={v ?? ''} onChange={e => on(e.target.value === '' ? null : Number(e.target.value))} /></div>
 }
 function Txt({ l, v, on, wide }: { l: string; v: string; on: (s: string) => void; wide?: boolean }) {
   return <div style={wide ? { gridColumn: '1 / -1' } : undefined}><span style={label}>{l}</span><input style={input} value={v} onChange={e => on(e.target.value)} /></div>
@@ -185,6 +189,25 @@ export default function PackBuilder() {
               {c.area?.on && <div style={{ fontSize: 12.5, color: '#667085', marginTop: 6 }}>Figures were copied from Areas when you chose it. Choose the area again to refresh them. Anything not loaded shows as Not available.</div>}
             </div>
           </div>
+
+          <div style={head}>The plan: furnishing, return, channels and wages (optional)</div>
+          {(() => { const pl = { ...DEFAULT_PLAN, ...(c.plan || {}) }; const set = (patch: any) => edit(d => ({ ...d, plan: { ...DEFAULT_PLAN, ...(d.plan || {}), ...patch } }))
+            return <div style={{ ...card, ...grid }}>
+              <div style={{ gridColumn: '1 / -1' }}><label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked={!!pl.on} onChange={e => set({ on: e.target.checked })} /> Show a plan section: payback, 1 to 7 year return, Airbnb and Booking.com, Jamaica wages</label></div>
+              {pl.on && <>
+                <Opt l="Furnishing cost (£)" v={pl.furnish_gbp} on={n => set({ furnish_gbp: n })} />
+                <Opt l="Net income a month once let (£)" v={pl.monthly_net_gbp} on={n => set({ monthly_net_gbp: n })} />
+                <Opt l="Net income growth a year (%)" v={pl.growth_pct} on={n => set({ growth_pct: n })} />
+                <Opt l="Airbnb nightly rate (£)" v={pl.airbnb.nightly} on={n => set({ airbnb: { ...pl.airbnb, nightly: n } })} />
+                <Opt l="Airbnb nights booked (%)" v={pl.airbnb.occ} on={n => set({ airbnb: { ...pl.airbnb, occ: n } })} />
+                <Opt l="Airbnb fee (%)" v={pl.airbnb.fee} on={n => set({ airbnb: { ...pl.airbnb, fee: n } })} step={0.1} />
+                <Opt l="Booking.com nightly rate (£)" v={pl.booking.nightly} on={n => set({ booking: { ...pl.booking, nightly: n } })} />
+                <Opt l="Booking.com nights booked (%)" v={pl.booking.occ} on={n => set({ booking: { ...pl.booking, occ: n } })} />
+                <Opt l="Booking.com fee (%)" v={pl.booking.fee} on={n => set({ booking: { ...pl.booking, fee: n } })} step={0.1} />
+                <div style={{ gridColumn: '1 / -1' }}><span style={label}>Staff wages in Jamaica, one per line as: Role, J$ a month</span>
+                  <textarea style={{ ...input, minHeight: 80 }} defaultValue={pl.wages.map(w => `${w.role}, ${w.jmd ?? ''}`).join('\n')} onBlur={e => set({ wages: e.target.value.split('\n').map(l => { const i = l.lastIndexOf(','); const role = (i < 0 ? l : l.slice(0, i)).trim(); const n = i < 0 ? NaN : Number(l.slice(i + 1).replace(/[^0-9.]/g, '')); return { role, jmd: Number.isFinite(n) && l.slice(i + 1).trim() !== '' ? n : null } }).filter(w => w.role) })} /></div>
+                <div style={{ gridColumn: '1 / -1', fontSize: 12.5, color: '#667085' }}>Leave a figure empty and the pack shows Not entered. Nothing here is filled in for you, and the pack labels all of it as assumptions.</div></>}
+            </div> })()}
 
           {c.kind !== 'property' && <><div style={head}>3. Can the car pay for the property?</div>
           <div style={{ ...card, ...grid }}>

@@ -1,0 +1,26 @@
+<!-- NOVOURQ team section. Paste into the website where the team should appear.
+     To add a photo, put the image address in the data-photo attribute of that person's card; without one it shows their initials. -->
+<section id="team" class="nv-team">
+  <style>
+    .nv-team{background:#EAF0FA;padding:72px 20px;font-family:'Figtree',Arial,sans-serif;color:#1f2a44}
+    .nv-team h2{max-width:1100px;margin:0 auto 8px;font-size:34px;color:#1B2B6B;font-weight:700}
+    .nv-team p.lead{max-width:1100px;margin:0 auto 32px;color:#4b5873;font-size:16px}
+    .nv-grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+    .nv-card{background:#fff;border:1px solid #D5DEEE;border-radius:12px;padding:22px;text-align:center}
+    .nv-ph{width:112px;height:112px;border-radius:50%;margin:0 auto 14px;background:#1B2B6B center/cover no-repeat;color:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700}
+    .nv-card b{display:block;font-size:18px;color:#1B2B6B}
+    .nv-card span{display:block;font-size:14px;color:#4b5873;margin-top:4px}
+  </style>
+  <h2>Meet the team</h2>
+  <p class="lead">The people who look after your home and your guests.</p>
+  <div class="nv-grid">
+    <div class="nv-card" data-photo=""><div class="nv-ph">TC</div><b>Tia Chanel</b><span>Property Management</span></div>
+    <div class="nv-card" data-photo=""><div class="nv-ph">AB</div><b>Alayha Brown</b><span>Property Manager</span></div>
+  </div>
+  <script>
+    document.querySelectorAll('.nv-card[data-photo]').forEach(function (c) {
+      var u = c.getAttribute('data-photo'); if (!u) return;
+      var p = c.querySelector('.nv-ph'); p.style.backgroundImage = 'url("' + u.replace(/"/g, '') + '")'; p.textContent = '';
+    });
+  </script>
+</section>
