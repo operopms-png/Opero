@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-05', title: 'Cash Safety', text: 'Settings → Platform Owner → Cash Safety (owner login only) shows a 13-week look at cash, warns by email if it is heading below your buffer, and lists the fastest ways out.' },
   { date: '2026-12-05', title: 'Group Performance, Group Finance and the Development Project Portal', text: 'Dashboard now has Group Performance and Group Finance tabs for admins, The Holy Trinity warns about expiring leases, late owner reports and slipping developments, and investors can sign in to see their project at /dev-investor-portal.' },
   { date: '2026-12-05', title: 'Trinity supervises itself and shows its scorecard', text: 'Command now shows how well The Holy Trinity is performing, it raises a notification if its own sweep stops or a skill keeps failing, and it only closes a case once the work is verified done.' },
   { date: '2026-12-05', title: 'Trinity learns and pauses everywhere', text: 'Pause All now stops every scheduled skill, what your team teaches The Holy Trinity shapes its drafts, and a weekly read of your counts appears in Command.' },

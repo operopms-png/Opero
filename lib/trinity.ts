@@ -248,6 +248,7 @@ export async function sweepBusiness(biz: string) {
   await verifyCases(biz).catch(() => {})
   await beat(biz, errors.length)
   const learned = await learn(biz).catch(() => 0)
+  if (new Date().getUTCHours() === 7) await import('./cash').then(m => m.cashWatch(biz)).catch(() => {})
   if (new Date().getUTCDay() === 1 && new Date().getUTCHours() === 7) await analystRead(biz).catch(() => {})
   return { biz, paused: false, signals: found.length, fresh, learned, errors }
 }

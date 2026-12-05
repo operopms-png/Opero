@@ -12,6 +12,7 @@ const PAGES: Record<string, B> = {
   '/staff-centre/cohosts': { title: 'Co-hosts', text: 'People who host properties they do not own and have us manage them: their properties, how we are paid, documents, agreement and portal login.' },
   '/staff-centre/partners': { title: 'Partners', text: 'Every partner: set their investment and monthly repayments, tick each month paid, store signed agreements and control what they see.' },
   '/property': { title: 'Real Estate Intelligence', text: 'Property Management, Estate Agency, Vacation Rentals and Developments in one place. Use Where do I go? to open the right page for a task, or search or pick an area. At a glance, below, shows the headline numbers for each area.' },
+  '/staff-centre/cash-safety': { title: 'Cash Safety', text: 'A 13-week look at your cash with early warning and ways out. Visible to your login only. It never moves money.' },
   '/staff-centre/group-performance': { title: 'Group Performance', text: 'Your divisions side by side for the last 90 days, from your own records, with where to look first. Missing figures show as Not recorded.' },
   '/staff-centre/group-finance': { title: 'Group Finance', text: 'What your records show coming in, going out and owed over the last 90 days. Nothing is estimated beyond what is labelled.' },
   '/dev-investor-portal': { title: 'Development Project Portal', text: 'Your project progress, milestones, shared documents and payments. You only see what has been shared with you.' },

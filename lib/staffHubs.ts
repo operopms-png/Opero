@@ -130,6 +130,7 @@ const ALL_TABS = STAFF_HUBS.flatMap(h => h.tabs)
 export const OWNER_TABS: { href: string; label: string; icon: string }[] = [
   { href: '/staff-centre/customer-onboarding', label: 'Customer Onboarding', icon: 'shield' },
   { href: '/staff-centre/platform/revenue', label: 'Revenue and Customers', icon: 'revenue' },
+  { href: '/staff-centre/cash-safety', label: 'Cash Safety', icon: 'shield' },
   { href: '/staff-centre/platform/ai-usage', label: 'AI Usage and Costs', icon: 'sparkles' },
   { href: '/staff-centre/platform/audit', label: 'Audit Log', icon: 'file' },
   { href: '/staff-centre/platform/notes', label: 'Notes', icon: 'file' },
