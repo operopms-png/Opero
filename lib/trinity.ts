@@ -249,6 +249,7 @@ export async function sweepBusiness(biz: string) {
   await verifyCases(biz).catch(() => {})
   await beat(biz, errors.length)
   const learned = await learn(biz).catch(() => 0)
+  await import('./ghost-decisions').then(m => m.decideWaiting(biz)).catch(() => {})
   if (new Date().getUTCHours() === 7) await import('./cash').then(m => m.cashWatch(biz)).catch(() => {})
   if (new Date().getUTCDay() === 1 && new Date().getUTCHours() === 7) await analystRead(biz).catch(() => {})
   return { biz, paused: false, signals: found.length, fresh, learned, errors }
@@ -288,6 +289,7 @@ export async function trinitySummary(biz: string): Promise<string> {
   if (cases.data?.length) lines.push('Open cases:\n' + cases.data.map(x => `- ${x.title} (${x.status})`).join('\n'))
   const sc = await scorecard(biz).catch(() => null)
   if (sc) lines.push(`Performance, last 30 days: ${sc.drafts} drafts; approval rate ${sc.approval_rate ?? 'n/a'}%; rejection rate ${sc.rejection_rate ?? 'n/a'}%; completion rate ${sc.completion_rate ?? 'n/a'}%; false alert rate ${sc.false_alert_rate ?? 'n/a'}%; median hours to a decision ${sc.median_hours_to_decision ?? 'n/a'}; AI cost $${sc.cost_usd}.`)
+  const gc = await import('./ghost-decisions').then(m => m.ghostCallsText(biz)).catch(() => ''); if (gc) lines.push(gc)
   if (les.data?.length) lines.push('Lessons learned:\n' + les.data.map(x => `- ${x.agent_key}: ${x.lesson}`).join('\n'))
   if (recs.length) lines.push('Advice on autonomy (a person changes it in Settings, AI Authority):\n' + recs.map(r => `- ${r.agent}: ${r.advice}. ${r.why}`).join('\n'))
   return lines.join('\n\n')

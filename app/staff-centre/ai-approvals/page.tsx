@@ -35,6 +35,20 @@ export default function AiApprovals() {
     setBusy(null)
   }
 
+  // The Holy Ghost decides the waiting drafts as the owner would; the owner confirms with one tap. Rate changes, lease updates and imports are never bulk-applied.
+  const ghostPick = (rows ?? []).filter(r => (r.status === 'pending') && (r.ghost_call === 'approve' || r.ghost_call === 'reject') && !['rate_change', 'lease_update', 'import_records'].includes(r.action_type))
+  const askGhost = async () => { setBusy('ghost'); try { await staffApi('/api/trinity/agents', { action: 'ghost_decide' }); await load() } catch (e: any) { setErr(e.message) } setBusy(null) }
+  const applyGhost = async () => {
+    const a = ghostPick.filter(r => r.ghost_call === 'approve'), x = ghostPick.filter(r => r.ghost_call === 'reject')
+    if (!a.length && !x.length) return
+    if (!window.confirm(`Do what the Holy Ghost recommends? It will approve and send ${a.length} and reject ${x.length}, exactly as written.`)) return
+    setBusy('ghostapply'); let failed = 0
+    for (const r of a) { try { await staffApi('/api/ai-approvals', { id: r.id, action: 'approve', body: edits[r.id] ?? r.draft_body }) } catch { failed++ } }
+    for (const r of x) { try { await staffApi('/api/ai-approvals', { id: r.id, action: 'reject' }) } catch { failed++ } }
+    await load(); setBusy(null)
+    if (failed) setErr(`${failed} could not be done. They stay in the list with the reason.`)
+  }
+
   // Bulk approve: sends each ticked draft as written, one after another. Rate changes and record
   // corrections are left out because they need checking by eye.
   const bulkApprove = async () => {
@@ -68,6 +82,8 @@ export default function AiApprovals() {
                 <button style={btn('ghost')} onClick={() => { const next: Record<string, boolean> = {}; shown.filter(r => r.action_type !== 'rate_change' && r.action_type !== 'lease_update' && r.action_type !== 'import_records').forEach(r => { next[r.id] = !Object.values(picked).some(Boolean) }); setPicked(next) }}>
                   {Object.values(picked).some(Boolean) ? 'Clear selection' : 'Select all'}
                 </button>
+                <button style={btn('ghost')} disabled={!!busy} onClick={askGhost}>{busy === 'ghost' ? 'Deciding…' : 'Ask the Holy Ghost to decide'}</button>
+                <button style={btn('gold')} disabled={!!busy || !ghostPick.length} onClick={applyGhost}>{busy === 'ghostapply' ? 'Working…' : `Do what the Holy Ghost recommends (${ghostPick.length})`}</button>
                 <button style={btn('gold')} disabled={busy === 'bulk' || !Object.values(picked).some(Boolean)} onClick={bulkApprove}>
                   {busy === 'bulk' ? 'Sending…' : `Approve selected (${Object.values(picked).filter(Boolean).length})`}
                 </button>
@@ -89,6 +105,7 @@ export default function AiApprovals() {
                     </div>
                     <span style={{ alignSelf: 'flex-start', padding: '3px 10px', borderRadius: 12, fontSize: 12, fontWeight: 600, background: st.bg, color: st.c }}>{st.l}</span>
                   </div>
+                  {open && r.ghost_call && <div style={{ fontSize: 13, borderRadius: 4, padding: '8px 10px', marginBottom: 10, border: '1px solid ' + (r.ghost_call === 'approve' ? '#ABEFC6' : r.ghost_call === 'reject' ? '#FDA29B' : C.border), background: r.ghost_call === 'approve' ? '#ECFDF3' : r.ghost_call === 'reject' ? '#FEF3F2' : C.hover }}><b>The Holy Ghost: {r.ghost_call === 'approve' ? 'would approve' : r.ghost_call === 'reject' ? 'would reject' : 'unsure, your call'}.</b> {r.ghost_reason}</div>}
                   {r.context?.summary && <div style={{ fontSize: 13, color: C.muted, background: C.hover, borderRadius: 4, padding: '8px 10px', marginBottom: 10 }}><b>Based on:</b> {r.context.summary}{r.payload?.to ? ` · will be emailed to ${r.payload.to}` : ''}</div>}
                   {r.context?.market && <div style={{ fontSize: 13, color: C.muted, background: C.hover, borderRadius: 4, padding: '8px 10px', marginBottom: 10 }}><b>Market (live web search, {r.context.market.confidence} confidence):</b> {r.context.market.symbol}{r.context.market.low} to {r.context.market.symbol}{r.context.market.high}, typical {r.context.market.symbol}{r.context.market.typical}. {r.context.market.basis}{(r.context.market.comparables ?? []).filter((c: any) => c.url).length > 0 && <div style={{ marginTop: 4 }}>{(r.context.market.comparables as any[]).filter(c => c.url).map((c, i) => <a key={i} href={c.url} target="_blank" rel="noreferrer" style={{ marginRight: 10, color: '#1B2F6E' }}>{c.source || 'Listing'} {c.price_text}</a>)}</div>}</div>}
                   {r.context?.guest_message && <div style={{ fontSize: 13, color: C.muted, background: C.hover, borderRadius: 4, padding: '8px 10px', marginBottom: 10, whiteSpace: 'pre-wrap' }}><b>Guest wrote:</b> {r.context.guest_message}</div>}

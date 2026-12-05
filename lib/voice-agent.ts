@@ -73,6 +73,9 @@ const TOOLS = [
   { name: 'cash_safety', description: 'Platform owner only. Say whether cash is safe for the next 13 weeks, when it would dip below the safety buffer, and the ways out ranked fastest first. It never moves money.', input_schema: { type: 'object', properties: {} } },
   { name: 'group_performance', description: 'Admins only. Say how the divisions are doing (Vacation Rentals, Management for Fee, Master Leasing, Estate Agency, Property Development) for the last 90 days, where to look first, and the group finance picture: money recorded in, out and owed.', input_schema: { type: 'object', properties: {} } },
   { name: 'trinity_status', description: 'Say what The Holy Trinity is doing: whether it is running or paused, the patterns it found in the records, open cases, what it learned and advice on autonomy.', input_schema: { type: 'object', properties: {} } },
+  { name: 'tell_father', description: 'Give The Father (the Chief of Staff) an instruction in plain English. He turns it into tasks for the team and email drafts that wait in Approvals. He cannot spend money, change a contract or send anything himself.', input_schema: { type: 'object', properties: { instruction: { type: 'string' } }, required: ['instruction'] } },
+  { name: 'run_divisions', description: 'Admins only. The Son runs the divisions now (the same run as the daily one). Everything still waits for approval where the limits say so.', input_schema: { type: 'object', properties: {} } },
+  { name: 'read_patterns_now', description: 'Admins only. The Holy Ghost reads the patterns in the records now instead of waiting for the hourly sweep.', input_schema: { type: 'object', properties: {} } },
   { name: 'pause_trinity', description: 'Admins only. Pause All: stop The Holy Trinity doing anything on its own (paused true), or resume it (paused false).', input_schema: { type: 'object', properties: { paused: { type: 'boolean' } }, required: ['paused'] } },
   { name: 'lead_scores', description: 'Say which open CRM leads are hottest (score 0 to 100, 70 and above is hot) and why, so the team knows who to call first.', input_schema: { type: 'object', properties: {} } },
   { name: 'draft_social_post', description: 'Queue a Facebook, Instagram or LinkedIn post for approval in AI Approvals. It never publishes by itself; a person approves it first.', input_schema: { type: 'object', properties: { platform: { type: 'string', description: 'Facebook, Instagram or LinkedIn' }, text: { type: 'string', description: 'The caption' } }, required: ['text'] } },
@@ -269,6 +272,25 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
     if (name === 'trinity_status') {
       const { trinitySummary } = await import('@/lib/trinity')
       return await trinitySummary(c.businessId)
+    }
+    if (name === 'tell_father') {
+      const { fatherInstruct } = await import('@/lib/trinity-agents')
+      const r = await fatherInstruct(c.businessId, String(i.instruction ?? ''), `${c.name || 'Staff'} (${c.email}) by voice`)
+      if ('error' in r) return `The Father could not take that: ${r.error}`
+      ctx.jobs++
+      return `The Father has it: ${r.reply} ${r.tasks} task(s) and ${r.drafts} draft(s) waiting in Approvals.`
+    }
+    if (name === 'run_divisions') {
+      if (!c.isAdmin) return 'Only an admin can run the divisions.'
+      const { sonRunDivisions } = await import('@/lib/trinity-agents')
+      const r = await sonRunDivisions(c.businessId, `${c.name || 'Admin'} (${c.email}) by voice`)
+      return r.ok ? 'The Son has started a run of the divisions. New drafts will appear in Approvals.' : (r.error ?? 'Could not start the run.')
+    }
+    if (name === 'read_patterns_now') {
+      if (!c.isAdmin) return 'Only an admin can do that.'
+      const { ghostReadNow } = await import('@/lib/trinity-agents')
+      await ghostReadNow(c.businessId, `${c.name || 'Admin'} (${c.email}) by voice`)
+      return 'The Holy Ghost has read the patterns. Ask me what it found.'
     }
     if (name === 'pause_trinity') {
       if (!c.isAdmin) return 'Only an admin can pause or resume The Holy Trinity.'

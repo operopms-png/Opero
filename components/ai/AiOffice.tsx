@@ -9,6 +9,7 @@ import { staffApi } from '../../lib/staff-api'
 const BASE = '/staff-centre/ai-command-centre'
 type Item = { at: string; agent: string; text: string }
 type Data = { items: Item[]; waiting: Item[]; done30: number; agentsOn: number; agentsTotal: number }
+type Ro = { key: string; workersOn: number; workersTotal: number; waiting: number; done30: number; actions30: number }
 type Tri = { paused: boolean; autoToday: number; signals: { id: string; title: string; detail: string; severity: string }[]; cases: { id: string; title: string; status: string }[]; lessons: { id: string }[] }
 // The three tiers: the Father (executive, raised desk at the back), the Son (the eight division desks) and the Holy Ghost (the monitor wall).
 const OVERLAYS = [
@@ -35,11 +36,14 @@ const initials = (n: string) => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('
 
 export default function AiOffice() {
   const [tri, setTri] = useState<Tri | null>(null)
+  const [ro, setRo] = useState<Ro[]>([])
+  const roOf = (k: string) => ro.find(x => x.key === k)
+  const roLine = (k: string) => { const e = roOf(k); return e ? `${e.workersOn} of ${e.workersTotal} workers on · ${e.done30} done in 30 days · ${e.waiting} waiting for you` : '' }
   const triRef = useRef<Tri | null>(null)
   const [data, setData] = useState<Data | null>(null), [err, setErr] = useState(''), [sel, setSel] = useState<string | null>(null), [noGl, setNoGl] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
   const tagRefs = useRef<Record<string, HTMLButtonElement | null>>({})
-  useEffect(() => { const load = () => { staffApi<Data>('/api/ai-office').then(setData).catch(e => setErr(e.message)); staffApi<Tri>('/api/trinity').then(setTri).catch(() => {}) }; load(); const t = setInterval(load, 60000); return () => clearInterval(t) }, [])
+  useEffect(() => { const load = () => { staffApi<Data>('/api/ai-office').then(setData).catch(e => setErr(e.message)); staffApi<Tri>('/api/trinity').then(setTri).catch(() => {}); staffApi<{ entries: Ro[] }>('/api/trinity/agents').then(d => setRo(d.entries || [])).catch(() => {}) }; load(); const t = setInterval(load, 60000); return () => clearInterval(t) }, [])
 
   const byDesk = useMemo(() => {
     const m: Record<string, { log: Item[]; waiting: Item[] }> = {}
@@ -238,6 +242,7 @@ export default function AiOffice() {
     <div className="aio-who"><span className="aio-av">F</span><div><b>The Father</b><span>Executive Intelligence</span></div></div>
     <ul className="aio-feed">
       <li className={waitingTotal ? 'w' : ''}><b>Chief of Staff:</b> {waitingTotal ? `${waitingTotal} waiting for your yes` : 'nothing waiting for you'}{data?.waiting[0] && <time>Oldest first: {data.waiting[0].text}</time>}</li>
+      {roLine('father') && <li><b>Workers:</b> {roLine('father')}</li>}
       <li><b>Portfolio:</b> {byDesk.inv.log[0]?.text ?? byDesk.dev.log[0]?.text ?? 'Nothing logged for Investments or Developments yet.'}</li>
       <li><b>Priorities:</b> {trSig.length ? trSig.slice(0, 4).map(x => x.title).join(' · ') : 'No unusual patterns right now.'}</li>
     </ul>
@@ -247,6 +252,7 @@ export default function AiOffice() {
   const sonPanel = <>
     <div className="aio-who"><span className="aio-av">S</span><div><b>The Son</b><span>Runs the floor: eight divisions</span></div></div>
     <ul className="aio-feed">
+      {roLine('son') && <li><b>Workers:</b> {roLine('son')}</li>}
       {DESKS.map(x => <li key={x.k} className={byDesk[x.k].waiting.length ? 'w' : ''}><b>{x.n}:</b> {x.r}{byDesk[x.k].waiting.length ? ` · ${byDesk[x.k].waiting.length} waiting for you` : ''}</li>)}
     </ul>
     <p className="aio-note">Pick a division in the list on the right to see what it last did.</p>
@@ -255,6 +261,7 @@ export default function AiOffice() {
   const ghostPanel = <>
     <div className="aio-who"><span className="aio-av">HG</span><div><b>The Holy Ghost</b><span>{tri ? (tri.paused ? 'Paused: nothing runs on its own' : 'Running around the clock') : 'Loading…'}</span></div></div>
     <ul className="aio-feed">
+      {roLine('ghost') && <li><b>Workers:</b> {roLine('ghost')}</li>}
       {trSig.slice(0, 5).map(x => <li key={x.id}>{x.title}<time>{x.severity}</time></li>)}
       {!trSig.length && <li>No unusual patterns right now.</li>}
       <li>{trOpen.length} open case{trOpen.length === 1 ? '' : 's'} · {tri?.lessons.length ?? 0} lessons learned · {tri?.autoToday ?? 0} automatic actions today</li>
@@ -344,7 +351,7 @@ export default function AiOffice() {
             <p className="aio-note">Refreshes every minute from your own AI activity log and approvals. Desks only show work your own company AI has actually done.</p>
             <details className="aio-note"><summary style={{ cursor: 'pointer', fontWeight: 600, color: 'var(--fg)' }}>Who is who</summary>
               <p style={{ margin: '6px 0' }}><b>The Father</b> reads across everything and advises: chief of staff, portfolio, priorities.</p>
-              <p style={{ margin: '6px 0' }}><b>The Holy Ghost</b> watches around the clock, finds patterns, opens cases, checks its own work and learns. Pause All stops it.</p>
+              <p style={{ margin: '6px 0' }}><b>The Holy Ghost</b> is you in AI form. It decides waiting drafts the way you would and you tap to confirm, and it watches around the clock, finds patterns, opens cases, checks its own work and learns. Pause All stops it.</p>
               <p style={{ margin: '6px 0' }}><b>The Son</b> runs the floor. Operations: onboarding, goals, meetings, templates. Property management: rent matching, documents, maintenance, tenants. Vacation rentals: guests, cleaning, revenue, owner reports, leads. Estate agency and sales. Investments: market, portfolio, deals. Finance: accounting, unusual activity, cash flow. Marketing: social posts. Developments: feasibility and investor updates.</p>
             </details>
           </aside>

@@ -86,6 +86,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await creatorDealFromReply(c, r.text)
     r.text = await socialPostFromReply(c, r.text)
     r.text = await trinityPauseFromReply(c, r.text)
+    r.text = await commanderFromReply(c, r.text)
     messages.push({ role: 'assistant', content: r.text, at: new Date().toISOString(), web })
     const title = chat?.title && chat.title !== 'New chat' ? chat.title : message.replace(/\s+/g, ' ').slice(0, 70)
     if (chat) {
@@ -196,6 +197,18 @@ async function queueNoticeFromReply(c: NonNullable<Awaited<ReturnType<typeof get
     if (!r.ok) return clean + `\n\n(I could not queue the notice: ${r.error})`
     return clean + `\n\nQueued: ${r.summary}. It is waiting in Staff Centre → AI Approvals and goes out when you approve it.`
   } catch (e: any) { return clean + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added [[TELL_FATHER "…"]] or [[SON_RUN]], the Father takes the instruction (tasks and approval drafts only) or the Son runs the divisions (admins only).
+async function commanderFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  const f = text.match(/\[\[TELL_FATHER\s+"([^"]{1,2000})"\s*\]\]/i), s = /\[\[SON_RUN\s*\]\]/i.test(text)
+  if (!f && !s) return text
+  let out = text.replace(/\s*\[\[(TELL_FATHER|SON_RUN)[^\]]*\]\]\s*/gi, '\n').trim()
+  const who = `${c.name || 'Staff'} (${c.email}) via Ask AI`
+  const { fatherInstruct, sonRunDivisions } = await import('@/lib/trinity-agents')
+  if (f) { const r = await fatherInstruct(c.businessId, f[1], who); out += 'error' in r ? `\n\n(The Father could not take that: ${r.error})` : `\n\nThe Father has it: ${r.tasks} task(s) and ${r.drafts} draft(s) waiting in Approvals.` }
+  if (s) { if (!c.isAdmin) out += '\n\n(Only an account admin can run the divisions.)'; else { const r = await sonRunDivisions(c.businessId, who); out += r.ok ? '\n\nThe Son has started a run of the divisions.' : `\n\n(${r.error})` } }
+  return out
 }
 
 // If the AI added the [[TRINITY_PAUSE on|off]] line, switch Pause All (admins only).

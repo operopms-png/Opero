@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { staffApi } from '../../../../lib/staff-api'
 import TrinityShield from '../../../../components/ai/TrinityShield'
 import TrinityControls from '../../../../components/ai/TrinityControls'
+import TrinityAgents from '../../../../components/ai/TrinityAgents'
+import { commanderOf, COMMANDERS } from '../../../../lib/trinity-commanders'
 
 const BASE = '/staff-centre/ai-command-centre'
 const NAVY = '#14264A', INK = '#101828', MUTED = '#667085', LINE = '#E4E9F2'
@@ -13,12 +15,14 @@ const when = (d: string) => new Date(d).toLocaleString('en-GB', { day: 'numeric'
 const NAME: Record<string, string> = { marketing_posts: 'Marketing', sales_followup: 'Sales', guest: 'Guest agent', cleaning: 'Cleaning', maintenance: 'Maintenance', revenue: 'Pricing', owner: 'Owner' }
 
 export default function Trinity() {
-  const [o, setO] = useState<any>(null); const [cn, setCn] = useState<{ approvals: number; alerts: number } | null>(null); const [act, setAct] = useState<any[]>([]); const [err, setErr] = useState('')
+  const [ro, setRo] = useState<any[]>([]); const [o, setO] = useState<any>(null); const [cn, setCn] = useState<{ approvals: number; alerts: number } | null>(null); const [act, setAct] = useState<any[]>([]); const [err, setErr] = useState('')
+  useEffect(() => { const rl = () => staffApi<{ entries: any[] }>('/api/trinity/agents').then(d => setRo(d.entries || [])).catch(() => {}); rl(); const ti = setInterval(rl, 30000); return () => clearInterval(ti) }, [])
   useEffect(() => { staffApi('/api/ai-overview').then(setO).catch(e => setErr(e.message)); staffApi<{ approvals: number; alerts: number }>('/api/ai-overview?counts=1').then(setCn).catch(() => {}); staffApi<{ items: any[] }>('/api/ai-activity').then(d => setAct(d.items || [])).catch(() => {}) }, [])
+  const rs = (k: string) => { const e = ro.find(x => x.key === k); return e ? `${e.workersOn} of ${e.workersTotal} workers on · ${e.waiting} waiting` : '' }
   const parts = [
-    { k: 'Father', role: 'Strategy', text: 'Understands the whole business and ranks what matters today.', stat: 'Business view', links: [[BASE + '/chief', 'Chief of Staff'], [BASE + '/portfolio', 'Portfolio'], [BASE + '/snapshot', 'Snapshot']] },
-    { k: 'Son', role: 'Operations', text: 'Runs the work: maintenance, guests, cleaning, invoices and matching.', stat: o ? `${o.agentsOn} of ${o.agentsTotal} skills on` : '…', links: [[BASE + '/agent-pool', 'Agent Pool'], [BASE + '/workflows', 'Workflows'], [BASE + '/agents', 'Skills']] },
-    { k: 'Holy Ghost', role: 'Autonomy', text: 'Watches in the background and alerts a person before problems grow. Also the voice button at the bottom right.', stat: cn ? `${cn.alerts} unread alert${cn.alerts === 1 ? '' : 's'}` : '…', links: [[BASE + '/alerts', 'Alerts'], [BASE + '/escalation', 'Escalation rules'], [BASE + '/morning', 'Morning brief']] },
+    { k: 'Father', role: 'Strategy', text: 'Understands the whole business and ranks what matters today.', stat: rs('father') || 'Business view', links: [[BASE + '/chief', 'Chief of Staff'], [BASE + '/portfolio', 'Portfolio'], [BASE + '/snapshot', 'Snapshot']] },
+    { k: 'Son', role: 'Operations', text: 'Runs the work: maintenance, guests, cleaning, invoices and matching.', stat: rs('son') || (o ? `${o.agentsOn} of ${o.agentsTotal} skills on` : '…'), links: [[BASE + '/agent-pool', 'Agent Pool'], [BASE + '/workflows', 'Workflows'], [BASE + '/agents', 'Skills']] },
+    { k: 'Holy Ghost', role: 'Autonomy', text: 'You in AI form. Decides waiting drafts the way you would, watches in the background and alerts you before problems grow. Also the voice button at the bottom right.', stat: cn ? `${cn.alerts} unread alert${cn.alerts === 1 ? '' : 's'}${rs('ghost') ? ' · ' + rs('ghost') : ''}` : '…', links: [[BASE + '/alerts', 'Alerts'], [BASE + '/escalation', 'Escalation rules'], [BASE + '/morning', 'Morning brief']] },
   ]
   return (
     <div style={{ padding: '28px 30px 40px', maxWidth: 1000 }}>
@@ -39,6 +43,7 @@ export default function Trinity() {
         </div>
         <Link href={BASE + '/ask-grok'} style={{ display: 'block', background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.2)', borderRadius: 10, padding: '12px 14px', color: '#D6E0F5', fontSize: 14, textDecoration: 'none' }}>Ask The Holy Trinity to analyse the property portfolio…</Link>
       </div>
+      <TrinityAgents />
       <TrinityControls />
       <div style={{ background: '#fff', border: `1px solid ${LINE}`, borderRadius: 12, padding: '18px 14px', margin: '16px 0 0' }}>
         <div style={{ maxWidth: 520, margin: '0 auto' }}><TrinityShield /></div>
@@ -48,7 +53,7 @@ export default function Trinity() {
       <div style={{ background: '#fff', border: `1px solid ${LINE}`, borderRadius: 12 }}>
         {act.length === 0 ? <div style={{ padding: 16, fontSize: 13.5, color: MUTED }}>No activity yet. When an agent drafts something and a person decides, it shows here in order.</div> : act.slice(0, 8).map((i, n) =>
           <div key={n} style={{ display: 'flex', gap: 14, padding: '10px 14px', borderTop: n ? `1px solid ${LINE}` : 0, fontSize: 13.5, flexWrap: 'wrap' }}>
-            <span style={{ color: MUTED, minWidth: 118 }}>{when(i.at)}</span><b style={{ minWidth: 100 }}>{NAME[i.agent] ?? i.agent}</b><span style={{ flex: 1, minWidth: 160 }}>{i.text}</span></div>)}
+            <span style={{ color: MUTED, minWidth: 118 }}>{when(i.at)}</span><b style={{ minWidth: 100 }}>{NAME[i.agent] ?? i.agent}<span style={{ display: 'block', fontSize: 11, fontWeight: 500, color: MUTED }}>{COMMANDERS[commanderOf(i.agent)].name}</span></b><span style={{ flex: 1, minWidth: 160 }}>{i.text}</span></div>)}
       </div>
       <p style={{ fontSize: 12.5, color: MUTED, marginTop: 10 }}>Full detail and who decided is in Activity log. Anything that spends money, changes a contract or sends a message waits in Approvals.</p>
     </div>

@@ -4,6 +4,9 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-05', title: 'The Holy Ghost decides as you', text: 'Approvals now shows what the Holy Ghost would approve or reject and why, learned from your own past decisions, with one button to do what it recommends; it never sends anything itself.' },
+  { date: '2026-12-05', title: 'Commanders linked across the AI pages', text: 'The AI Office panels and the Trinity Command page now show the same worker counts for the Father, the Son and the Holy Ghost, and recent activity is tagged with its commander.' },
+  { date: '2026-12-05', title: 'The three commanders', text: 'Staff Centre, The Holy Trinity, Command now shows the Father, the Son and the Holy Ghost as three commanders over all the workers, each with a command: tell the Father, run the divisions, read the patterns.' },
   { date: '2026-12-05', title: 'One desk for the Son', text: 'The AI Office floor now has a single desk for the Son; the eight divisions are listed on the right instead of having a desk each.' },
   { date: '2026-12-05', title: 'No individual agents in the AI Office', text: 'The AI Office no longer shows named characters or name tags at the desks; the desks are divisions of the Son, with the waiting-for-you badge on the Son and each division one tap away in the list.' },
   { date: '2026-12-05', title: 'The Son is named in the AI Office', text: 'The floor of desks is now labelled as the Son, with its own tag and a summary of the eight divisions, so the desks read as divisions of the Son rather than separate characters.' },
