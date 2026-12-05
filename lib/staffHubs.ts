@@ -18,7 +18,7 @@ export const STAFF_HUBS: Hub[] = [
   { label: 'Data Hub', icon: 'folder', tabs: [{ href: '/staff-centre/data-hub', label: 'Data Hub', scTab: 'datahub' }] },
   { label: 'Company Documents', icon: 'file', tabs: [{ href: '/staff-centre/company-documents', label: 'Company Documents', scTab: 'companydocs' }] },
   { label: 'Company Setup', icon: 'file', tabs: [{ href: '/staff-centre/company-setup', label: 'Company Setup', scTab: 'companysetup' }] },
-  { label: 'The Holy Trinity', icon: 'sparkles', tabs: [
+  { label: 'The Holy Trinity', icon: 'trinity', tabs: [
     { href: '/staff-centre/ai-command-centre', label: 'The Holy Trinity', scTab: 'ai', hidden: true },
     { href: '/staff-centre/ai-command-centre/office', label: 'AI Office', scTab: 'ai', hidden: true },
     { href: '/staff-centre/ai-command-centre/agent-pool', label: 'Agent Pool', scTab: 'ai', hidden: true },

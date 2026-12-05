@@ -18,7 +18,7 @@ const NAV: { heading: string; items: { href: string; label: string; badge?: 'app
   { heading: 'Skills', items: [
     { href: BASE + '/agents', label: 'Skills' },
     { href: BASE + '/agent-pool', label: 'Agent Pool' },
-    { href: BASE + '/ask-grok', label: 'The Holy Trinity' },
+    { href: BASE + '/ask-grok', label: 'Ask The Holy Trinity' },
   ] },
   { heading: 'Automation', items: [
     { href: BASE + '/workflows', label: 'Workflows' },

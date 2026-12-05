@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { staffApi } from '../../../../lib/staff-api'
+import TrinityShield from '../../../../components/ai/TrinityShield'
 
 const BASE = '/staff-centre/ai-command-centre'
 const NAVY = '#14264A', INK = '#101828', MUTED = '#667085', LINE = '#E4E9F2'
@@ -36,6 +37,10 @@ export default function Trinity() {
           </div>)}
         </div>
         <Link href={BASE + '/ask-grok'} style={{ display: 'block', background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.2)', borderRadius: 10, padding: '12px 14px', color: '#D6E0F5', fontSize: 14, textDecoration: 'none' }}>Ask The Holy Trinity to analyse the property portfolio…</Link>
+      </div>
+      <div style={{ background: '#fff', border: `1px solid ${LINE}`, borderRadius: 12, padding: '18px 14px', margin: '16px 0 0' }}>
+        <div style={{ maxWidth: 520, margin: '0 auto' }}><TrinityShield /></div>
+        <p style={{ fontSize: 12.5, color: MUTED, textAlign: 'center', margin: '8px 0 0' }}>The Shield of the Trinity: Father, Son and Holy Ghost are each God, and none is another.</p>
       </div>
       <h2 style={{ fontSize: 17, margin: '24px 0 8px', color: INK }}>What happened lately</h2>
       <div style={{ background: '#fff', border: `1px solid ${LINE}`, borderRadius: 12 }}>
