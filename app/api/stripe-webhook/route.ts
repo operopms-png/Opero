@@ -233,6 +233,7 @@ export async function POST(request: NextRequest) {
               modules: newModules,
               stripe_customer_id: fullSession.customer as string,
               stripe_subscription_id: null,
+              currency: String(fullSession.currency || 'gbp').toUpperCase(),
               trial_end: null,
               updated_at: new Date().toISOString(),
             }, { onConflict: 'user_id' })
@@ -248,6 +249,7 @@ export async function POST(request: NextRequest) {
               modules: newModules,
               stripe_customer_id: fullSession.customer as string,
               stripe_subscription_id: fullSession.subscription as string,
+              currency: String(fullSession.currency || 'gbp').toUpperCase(),
               trial_end: trialEnd,
               updated_at: new Date().toISOString(),
             }, { onConflict: 'user_id' })

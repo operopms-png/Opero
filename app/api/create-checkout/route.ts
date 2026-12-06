@@ -1,12 +1,15 @@
 export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { SITE_URL } from '@/lib/brand'
+import { isCurrency, priceAmounts } from '@/lib/plan-currency'
 
 // Novourq sells one thing: all-modules access, billed monthly or annually. The two Stripe price IDs live in Netlify env vars so the
 // price can change in Stripe without a code change:
 //   STRIPE_PRICE_NOVOURQ_MONTHLY   (recurring, £49 / month)
 //   STRIPE_PRICE_NOVOURQ_LIFETIME  (one-off, £175.50, limited to the first 10 clients)
 //   STRIPE_PRICE_NOVOURQ_ONETIME   (£470.40 = £588 less 20%, billed annually)
+// Each price can also carry US dollar and Jamaican dollar amounts (Stripe, Product catalogue, the price, Add currency). The sign-up page sends
+// the client's chosen currency and checkout uses it only when the price has an amount for it.
 // The webhook (app/api/stripe-webhook/route.ts) reads the same price vars.
 // Sign-up billing uses STRIPE_NOVOURQ_SECRET_KEY when set (Novourq's own Stripe account), otherwise STRIPE_SECRET_KEY.
 const PRICE_IDS: Record<string, string | undefined> = {
@@ -33,7 +36,7 @@ export async function POST(request: NextRequest) {
     const Stripe = (await import('stripe')).default
     const stripe = new Stripe((process.env.STRIPE_NOVOURQ_SECRET_KEY || process.env.STRIPE_SECRET_KEY)!, { apiVersion: '2026-05-27.dahlia' })
     const body = await request.json()
-    const { plan, priceId, email, returnTo, cancelUrl } = body
+    const { plan, priceId, email, returnTo, cancelUrl, currency } = body
     const finalPriceId = priceId || PRICE_IDS[plan]
     if (!finalPriceId) {
       const known = plan === 'monthly' || plan === 'onetime' || plan === 'lifetime'
@@ -45,13 +48,17 @@ export async function POST(request: NextRequest) {
       if (left <= 0) return NextResponse.json({ error: 'All 10 lifetime places have been taken. Please choose the monthly or annual plan.' }, { status: 400, headers: CORS })
     }
     // The Stripe price decides the mode, so the annual price can be a one-off or a yearly subscription without a code change
-    const price = await stripe.prices.retrieve(finalPriceId)
+    const price = await stripe.prices.retrieve(finalPriceId, { expand: ['currency_options'] })
+    // Charge in the currency the client chose, but only if Stripe really has an amount for it on this price; otherwise the price's own currency
+    const chosen = isCurrency(currency) ? currency.toUpperCase() : ''
+    const payIn = chosen && (priceAmounts(price) as any)[chosen] != null && chosen !== price.currency.toUpperCase() ? chosen.toLowerCase() : null
     const isOneTime = price.type !== 'recurring'
     const successPath = returnTo || `/login?plan=${plan}&success=true`
     const cleanEmail = typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? email.trim().slice(0, 200) : ''
     const back = typeof cancelUrl === 'string' && WEBSITE.test(cancelUrl) ? cancelUrl : `${SITE_URL}/settings`
     const session = await stripe.checkout.sessions.create({
       mode: isOneTime ? 'payment' : 'subscription',
+      ...(payIn ? { currency: payIn } : {}),
       payment_method_types: ['card'],
       line_items: [{ price: finalPriceId, quantity: 1 }],
       // One-off payments get a proper Stripe invoice too (subscriptions already do), so every client receives an invoice

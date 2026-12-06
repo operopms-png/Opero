@@ -13,7 +13,7 @@ type Kind = 'monthly' | 'yearly' | 'trial' | 'onetime' | 'complimentary' | 'canc
 
 export async function GET(req: NextRequest) {
   if (!(await requireOwner(req))) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
-  const { data } = await db.from('subscriptions').select('user_id, plan, billing_period, status, stripe_customer_id, stripe_subscription_id, trial_end, created_at, updated_at').order('created_at', { ascending: false })
+  const { data } = await db.from('subscriptions').select('user_id, plan, billing_period, status, stripe_customer_id, stripe_subscription_id, trial_end, created_at, updated_at, currency').order('created_at', { ascending: false })
   const rows = data ?? []
   const labels = await clientLabels(rows.map((r: any) => r.user_id))
   const now = Date.now()
@@ -32,21 +32,26 @@ export async function GET(req: NextRequest) {
     else kind = 'monthly'
     return {
       id: r.user_id, name: labels[r.user_id]?.name, email: labels[r.user_id]?.email, kind, plan: r.plan, period: r.billing_period,
-      status: r.status, trial_end: r.trial_end, since: r.created_at, changed: r.updated_at,
+      currency: String(r.currency || 'GBP').toUpperCase(), status: r.status, trial_end: r.trial_end, since: r.created_at, changed: r.updated_at,
     }
   })
 
+  // The money figures below are pounds. Clients who pay in US or Jamaican dollars are counted separately, never added in at a guessed rate.
   const count = (k: Kind) => customers.filter(c => c.kind === k).length
+  const countGbp = (k: Kind) => customers.filter(c => c.kind === k && c.currency === 'GBP').length
+  const other: Record<string, number> = {}
+  for (const c of customers) if (c.currency !== 'GBP' && ['monthly', 'yearly', 'onetime'].includes(c.kind)) other[c.currency] = (other[c.currency] ?? 0) + 1
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0)
   const d30 = now - 30 * 864e5
   const summary = {
-    mrr: count('monthly') * MONTHLY_PRICE + count('yearly') * ONETIME_PRICE / 12,
+    mrr: countGbp('monthly') * MONTHLY_PRICE + countGbp('yearly') * ONETIME_PRICE / 12,
     yearly: count('yearly'),
     monthly: count('monthly'), trial: count('trial'), onetime: count('onetime'), complimentary: count('complimentary'),
     failing: count('failing'), cancelled: count('cancelled'),
-    oneTimeRevenue: count('onetime') * LIFETIME_PRICE,
+    oneTimeRevenue: countGbp('onetime') * LIFETIME_PRICE,
     newThisMonth: customers.filter(c => new Date(c.since).getTime() >= monthStart.getTime() && c.kind !== 'complimentary').length,
     cancelledLast30: customers.filter(c => c.kind === 'cancelled' && new Date(c.changed).getTime() >= d30).length,
+    otherCurrencyPaying: other,
     prices: { monthly: MONTHLY_PRICE, onetime: LIFETIME_PRICE },
   }
   return NextResponse.json({ summary, customers })

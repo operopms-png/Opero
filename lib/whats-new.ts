@@ -4,6 +4,9 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-06', title: 'Fleet and Rides and Creators moved', text: 'Fleet and Rides and Creators now sit in the Platform Owner section of the left menu, below Notes, instead of the NOVOURQ Ecosystem list.' },
+  { date: '2026-12-06', title: 'Pay in USD or JMD', text: 'The sign-up page now has a GBP, USD and JMD switch, starting on the visitor\'s own currency, and checkout charges in the chosen currency once its price is added in Stripe.' },
+  { date: '2026-12-06', title: 'Dashboard card counts jobs, not skills', text: 'The blue card at the top of The Holy Trinity at work now says how many jobs the Father, Son and Holy Ghost have switched on, instead of counting skills.' },
   { date: '2026-12-06', title: 'Dashboard shows the three agents', text: 'On the Dashboard, The Holy Trinity box keeps its size and now shows the spinning shield with a short description of the Father, the Son and the Holy Ghost in place of the skills line, and the floating Holy Ghost button has the same small spinning shield.' },
   { date: '2026-12-06', title: 'Shield of the Trinity lit up', text: 'The Shield of the Trinity on the Command page and the Agent Pool is now lit from within, with glowing circles and slow moving light, and the Father, Son and Holy Ghost slowly orbit God, and on the Agent Pool you can tap the Father, the Son or the Holy Ghost to open it.' },
   { date: '2026-12-06', title: 'Agent Pool is the three Trinity agents', text: 'Staff Centre, The Holy Trinity, Agent Pool now shows the Father, the Son and the Holy Ghost as your three agents; ask any of them a question and they answer from the live Trinity figures, and the earlier agents are paused (press Show paused to see them).' },

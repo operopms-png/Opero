@@ -46,6 +46,8 @@ function SettingsInner() {
   const [loading, setLoading] = useState(true)
   const [user, setUser] = useState<any>(null)
   const [mySub, setMySub] = useState<any>(null)
+  const [planAmts, setPlanAmts] = useState<Record<string, Record<string, number>>>({})   // Stripe amounts per plan and currency, for clients billed in US or Jamaican dollars
+  useEffect(() => { fetch('/api/public/pricing').then(r => r.json()).then(d => { const m: Record<string, Record<string, number>> = {}; for (const pl of d.plans ?? []) m[pl.key] = pl.options ?? {}; setPlanAmts(m) }).catch(() => {}) }, [])
   const [openingBilling, setOpeningBilling] = useState(false)
   const [team, setTeam] = useState<any[]>([])
   const [allProperties, setAllProperties] = useState<any[]>([])
@@ -532,7 +534,12 @@ function SettingsInner() {
               const lifetime = mySub.billing_period === 'lifetime'
               const yearly = mySub.billing_period === 'yearly'
               const planName = lifetime ? 'Lifetime access' : yearly ? 'NOVOURQ Annual' : 'NOVOURQ Monthly'
-              const price = lifetime ? '£175.50 one-time' : yearly ? '£470.40 a year' : '£49 a month'
+              const subCur = String(mySub.currency || 'GBP').toUpperCase()
+              const planKey = lifetime ? 'lifetime' : yearly ? 'onetime' : 'monthly'
+              const gbp = lifetime ? '£175.50 one-time' : yearly ? '£470.40 a year' : '£49 a month'
+              const tail = lifetime ? ' one-time' : yearly ? ' a year' : ' a month'
+              const other = planAmts[planKey]?.[subCur]
+              const price = subCur === 'GBP' ? gbp : other != null ? `${subCur === 'USD' ? 'US$' : subCur === 'JMD' ? 'J$' : subCur + ' '}${other.toLocaleString('en-GB', { maximumFractionDigits: 2 })}${tail}` : `billed in ${subCur}`
               const trialing = mySub.status === 'trialing' && mySub.trial_end
               const daysLeft = trialing ? Math.max(0, Math.ceil((new Date(mySub.trial_end).getTime() - Date.now()) / 86400000)) : 0
               const when = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })

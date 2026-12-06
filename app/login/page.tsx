@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
 import { normalizeRole, ROLE_MODULES } from '../../lib/useRole'
 import { BRAND_NAME } from '@/lib/brand'
+import { CURRENCIES, guessCurrency, money, type Currency } from '@/lib/plan-currency'
 
 
 // Baby blue used for both plans -- the owner asked for the plan cards to be
@@ -88,6 +89,21 @@ function LoginForm() {
   const [lifetimeLeft, setLifetimeLeft] = useState<number | null>(null)
   useEffect(() => { fetch('/api/lifetime-spots').then(r => r.json()).then(d => { if (typeof d.left === 'number') setLifetimeLeft(d.left) }).catch(() => {}) }, [])
   const [selectedPlan, setSelectedPlan] = useState(fromPricing ? initialPlan : '')
+  // Prices in pounds, US dollars and Jamaican dollars come straight from Stripe, so a currency is offered only when Stripe has an amount for every plan in it.
+  const [cur, setCur] = useState<Currency>('GBP')
+  const [stripeAmounts, setStripeAmounts] = useState<Record<string, Record<string, number>>>({})
+  useEffect(() => { setCur(guessCurrency()) }, [])
+  useEffect(() => {
+    fetch('/api/public/pricing').then(r => r.json()).then(d => {
+      const m: Record<string, Record<string, number>> = {}
+      for (const pl of d.plans ?? []) m[pl.key] = pl.options ?? {}
+      setStripeAmounts(m)
+    }).catch(() => {})
+  }, [])
+  const offered: Currency[] = CURRENCIES.filter(c => c === 'GBP' || (['monthly', 'onetime'].every(k => stripeAmounts[k]?.[c] != null)))
+  const payCur: Currency = offered.includes(cur) ? cur : 'GBP'
+  const priceOf = (id: string, fallback: string) => payCur === 'GBP' ? fallback : (stripeAmounts[id]?.[payCur] != null ? money(stripeAmounts[id][payCur], payCur) : fallback)
+  const extra = payCur === 'GBP' ? '£12 a month' : 'a monthly fee'
   const [checkingSession, setCheckingSession] = useState(true)
 
   useEffect(() => {
@@ -181,7 +197,7 @@ function LoginForm() {
         fetch('/api/public/join-list', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, consent: newsOk, signup: true, interest: 'platform', source: 'Portal sign-up' }) }).catch(() => {})
         // Go to Stripe checkout
         const priceId = searchParams.get('priceId')
-        const body = priceId && selectedPlan === initialPlan ? { plan: selectedPlan, priceId, email } : { plan: selectedPlan, email }
+        const body = priceId && selectedPlan === initialPlan ? { plan: selectedPlan, priceId, email, currency: payCur } : { plan: selectedPlan, email, currency: payCur }
         try {
           const res = await fetch('/api/create-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
           const data = await res.json()
@@ -227,6 +243,14 @@ function LoginForm() {
           <div style={{ fontSize: 18, fontWeight: 700, color: '#323338', marginBottom: 4 }}>Choose your plan</div>
           <div style={{ fontSize: 13, color: '#667085', marginBottom: 24 }}>{selectedPlan === 'lifetime' ? 'One payment today, no further bills' : '14-day free trial · Card required, you are not charged until the trial ends, cancel anytime'}</div>
 
+          {offered.length > 1 && (
+            <div style={{ display: 'flex', gap: 6, marginBottom: 12 }} role="group" aria-label="Currency">
+              {offered.map(c => (
+                <button key={c} type="button" onClick={() => setCur(c)} style={{ flex: 1, padding: '6px 8px', borderRadius: 8, border: `1px solid ${payCur === c ? '#89CFF0' : '#E4E7EC'}`, background: payCur === c ? '#89CFF014' : '#fff', cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, fontWeight: 600, color: '#323338' }}>{c}</button>
+              ))}
+            </div>
+          )}
+
           <div style={{ display: 'flex', background: '#F2F4F7', borderRadius: 10, padding: 4, marginBottom: 16 }}>
             {PLANS.map(plan => (
               <button
@@ -247,18 +271,18 @@ function LoginForm() {
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
                   <span style={{ fontSize: 14, fontWeight: 600, color: '#323338' }}>{plan.label}</span>
                   <div>
-                    <span style={{ fontSize: 22, fontWeight: 700, color: '#323338' }}>{plan.price}</span>
+                    <span style={{ fontSize: 22, fontWeight: 700, color: '#323338' }}>{priceOf(plan.id, plan.price)}</span>
                     <span style={{ fontSize: 12, color: '#98A2B3' }}>{plan.period}</span>
                   </div>
                 </div>
-                {plan.id === 'onetime' && <div style={{ fontSize: 12, color: '#667085', marginBottom: 10 }}>£588 a year paid monthly, less 20%</div>}
+                {plan.id === 'onetime' && <div style={{ fontSize: 12, color: '#667085', marginBottom: 10 }}>{payCur === 'GBP' ? '£588' : (stripeAmounts.monthly?.[payCur] != null ? money(stripeAmounts.monthly[payCur] * 12, payCur) : '12 months')} a year paid monthly, less 20%</div>}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {plan.features.map(f => (
+                  {plan.features.map(f0 => { const f = f0.replace('£12 a month', extra); return (
                     <div key={f} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 12, color: '#667085' }}>
                       <svg style={{ flexShrink: 0, marginTop: 2 }} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#12B76A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                       {f}
                     </div>
-                  ))}
+                  ) })}
                 </div>
               </div>
             )
@@ -271,7 +295,7 @@ function LoginForm() {
             >
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: 14, fontWeight: 700, color: '#323338' }}>Lifetime access</span>
-                <span><span style={{ fontSize: 18, fontWeight: 700, color: '#323338' }}>£175.50</span><span style={{ fontSize: 12, color: '#98A2B3' }}> one-time</span></span>
+                <span><span style={{ fontSize: 18, fontWeight: 700, color: '#323338' }}>{priceOf('lifetime', '£175.50')}</span><span style={{ fontSize: 12, color: '#98A2B3' }}> one-time</span></span>
               </div>
               <div style={{ fontSize: 12, color: '#667085', marginTop: 4 }}>Pay once, use it for life. First 10 clients only{lifetimeLeft !== null ? `, ${lifetimeLeft} left` : ''}.</div>
               {selectedPlan === 'lifetime' && <div style={{ fontSize: 12, color: '#667085', marginTop: 8 }}>Everything in the monthly and annual plans. No monthly or yearly bill, ever. No free trial, you pay today.</div>}
@@ -279,7 +303,7 @@ function LoginForm() {
           )}
 
           <div style={{ marginTop: 'auto', paddingTop: 24, fontSize: 12, color: '#98A2B3', textAlign: 'center' }}>
-            Switch between monthly (£49) and annual (£470.40, £588 less 20%) at any time before you pay. Cancel anytime.</div>
+            Switch between monthly ({priceOf('monthly', '£49')}) and annual ({priceOf('onetime', '£470.40')}, 20% off) at any time before you pay. Cancel anytime.</div>
         </div>
       )}
 
@@ -302,7 +326,7 @@ function LoginForm() {
             </div>
             {mode === 'signup' && selectedPlan && (
               <div style={{ fontSize: 13, color: '#667085', marginTop: 4 }}>
-                {(selectedPlan === 'lifetime' ? LIFETIME : PLANS.find(p => p.id === selectedPlan))?.label} plan · {(selectedPlan === 'lifetime' ? LIFETIME : PLANS.find(p => p.id === selectedPlan))?.price}{(selectedPlan === 'lifetime' ? LIFETIME : PLANS.find(p => p.id === selectedPlan))?.period}
+                {(selectedPlan === 'lifetime' ? LIFETIME : PLANS.find(p => p.id === selectedPlan))?.label} plan · {priceOf(selectedPlan, (selectedPlan === 'lifetime' ? LIFETIME : PLANS.find(p => p.id === selectedPlan))?.price ?? '')}{(selectedPlan === 'lifetime' ? LIFETIME : PLANS.find(p => p.id === selectedPlan))?.period}
               </div>
             )}
           </div>

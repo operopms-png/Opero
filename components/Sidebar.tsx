@@ -238,26 +238,6 @@ export default function Sidebar() {
             </div>
           )
         })}
-        {(fleetAccess === 'view' || fleetAccess === 'full') && (() => {
-          const on = pathname === '/fleet' || pathname.startsWith('/fleet/')
-          return (
-            <Link href="/fleet" data-active={on ? '1' : undefined} title={isCollapsed ? 'Fleet and Rides' : undefined} onClick={() => setOpen(false)}
-              style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: isCollapsed ? '9px 0' : '7px 10px', justifyContent: isCollapsed ? 'center' : 'flex-start', borderRadius: 7, marginBottom: 1, textDecoration: 'none', fontSize: 13.5, fontWeight: on ? 600 : 400, background: on ? '#B9D6F2' : 'transparent', color: on ? '#1D4E89' : '#1B2F4B' }}>
-              <Icon name="car" size={16} color={on ? '#1D4E89' : '#2F6DB5'} />
-              {!isCollapsed && <span style={{ flex: 1, lineHeight: 1 }}>Fleet and Rides</span>}
-            </Link>
-          )
-        })()}
-        {role !== 'Partner' && getScTabs(role, teamModules).includes('creators') && (() => {
-          const on = pathname === '/staff-centre/creators' || pathname.startsWith('/staff-centre/creators/')
-          return (
-            <Link href="/staff-centre/creators" data-active={on ? '1' : undefined} title={isCollapsed ? 'Creators' : undefined} onClick={() => setOpen(false)}
-              style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: isCollapsed ? '9px 0' : '7px 10px', justifyContent: isCollapsed ? 'center' : 'flex-start', borderRadius: 7, marginBottom: 1, textDecoration: 'none', fontSize: 13.5, fontWeight: on ? 600 : 400, background: on ? '#B9D6F2' : 'transparent', color: on ? '#1D4E89' : '#1B2F4B' }}>
-              <Icon name="users" size={16} color={on ? '#1D4E89' : '#2F6DB5'} />
-              {!isCollapsed && <span style={{ flex: 1, lineHeight: 1 }}>Creators</span>}
-            </Link>
-          )
-        })()}
         {role !== 'Partner' && (() => {
           const on = pathname === '/help' || pathname.startsWith('/help/')
           return (
@@ -291,6 +271,26 @@ export default function Sidebar() {
                 </Link>
               )
             })}
+            {(fleetAccess === 'view' || fleetAccess === 'full') && (() => {
+              const on = pathname === '/fleet' || pathname.startsWith('/fleet/')
+              return (
+                <Link href="/fleet" data-active={on ? '1' : undefined} title={isCollapsed ? 'Fleet and Rides' : undefined} onClick={() => setOpen(false)}
+                  style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: isCollapsed ? '9px 0' : '7px 10px', justifyContent: isCollapsed ? 'center' : 'flex-start', borderRadius: 7, marginBottom: 1, textDecoration: 'none', fontSize: 13.5, fontWeight: on ? 600 : 400, background: on ? '#B9D6F2' : 'transparent', color: on ? '#1D4E89' : '#1B2F4B' }}>
+                  <Icon name="car" size={16} color={on ? '#1D4E89' : '#2F6DB5'} />
+                  {!isCollapsed && <span style={{ flex: 1, lineHeight: 1 }}>Fleet and Rides</span>}
+                </Link>
+              )
+            })()}
+            {getScTabs(role, teamModules).includes('creators') && (() => {
+              const on = pathname === '/staff-centre/creators' || pathname.startsWith('/staff-centre/creators/')
+              return (
+                <Link href="/staff-centre/creators" data-active={on ? '1' : undefined} title={isCollapsed ? 'Creators' : undefined} onClick={() => setOpen(false)}
+                  style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: isCollapsed ? '9px 0' : '7px 10px', justifyContent: isCollapsed ? 'center' : 'flex-start', borderRadius: 7, marginBottom: 1, textDecoration: 'none', fontSize: 13.5, fontWeight: on ? 600 : 400, background: on ? '#B9D6F2' : 'transparent', color: on ? '#1D4E89' : '#1B2F4B' }}>
+                  <Icon name="users" size={16} color={on ? '#1D4E89' : '#2F6DB5'} />
+                  {!isCollapsed && <span style={{ flex: 1, lineHeight: 1 }}>Creators</span>}
+                </Link>
+              )
+            })()}
           </div>
         )}
       </nav>

@@ -128,10 +128,10 @@ export default function DashboardAiPanel({ mapSlot, portfolioSlot }: { mapSlot?:
       <h2 style={{ ...head, color: '#34508a', fontSize: 13 }}>The Holy Trinity at work</h2>
       <div className="ai-strip">
         <div style={{ background: 'linear-gradient(135deg,#2f5bd6,#4f7fe8)', color: '#fff', borderRadius: 16, padding: 16, boxShadow: '0 10px 28px rgba(47,91,214,.3)' }}>
-          <div style={{ fontSize: 12, color: '#d6e3ff' }}>The Holy Trinity skills on</div>
-          <div style={{ fontSize: 32, fontWeight: 800, margin: '4px 0 8px', letterSpacing: '-.02em' }}>{ov ? `${on} of ${total}` : '…'}</div>
+          <div style={{ fontSize: 12, color: '#d6e3ff' }}>Father, Son and Holy Ghost</div>
+          <div style={{ fontSize: 32, fontWeight: 800, margin: '4px 0 8px', letterSpacing: '-.02em' }}>{ov ? `${on} of ${total} jobs on` : '…'}</div>
           <div style={{ height: 7, borderRadius: 7, background: 'rgba(255,255,255,.28)', overflow: 'hidden' }}><div style={{ width: `${pct}%`, height: '100%', background: '#fff', borderRadius: 7 }} /></div>
-          <div style={{ fontSize: 12, color: '#d6e3ff', marginTop: 8 }}>{ov ? (on < total ? 'skills switched on. Switch on the rest so it works across every area.' : 'skills switched on. The Holy Trinity is working across every area.') : ''}</div>
+          <div style={{ fontSize: 12, color: '#d6e3ff', marginTop: 8 }}>{ov ? (on < total ? 'jobs switched on between the three agents. Switch on the rest so they cover every area.' : 'jobs switched on. The three agents are covering every area.') : ''}</div>
         </div>
         {stat('Waiting for approval', ov ? ov.approvals : '…', ov?.approvals ? 'drafts need a decision' : 'nothing in the queue', '/staff-centre/ai-command-centre/approvals')}
         {stat('Approved and sent', ov ? ov.sent30 : '…', 'in the last 30 days', '/staff-centre/ai-command-centre/results')}
