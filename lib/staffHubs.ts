@@ -12,8 +12,8 @@ export type Hub = { label: string; icon: string; tabs: HubTab[] }
 export const STAFF_HUBS: Hub[] = [
   { label: 'Dashboard', icon: 'trendingup', tabs: [
     { href: '/staff-centre/oversight', label: 'Dashboard', scTab: 'oversight' },
-    { href: '/staff-centre/group-performance', label: 'Group Performance', scTab: 'oversight' },
-    { href: '/staff-centre/group-finance', label: 'Group Finance', scTab: 'oversight' },
+    { href: '/staff-centre/group-performance', label: 'Group Performance', scTab: 'oversight', hidden: true },
+    { href: '/staff-centre/group-finance', label: 'Group Finance', scTab: 'oversight', hidden: true },
   ] },
   { label: 'Scale', icon: 'chart', tabs: [{ href: '/staff-centre/scale', label: 'Scale', scTab: 'companydocs' }] },
   { label: 'KPI Tracker', icon: 'chart', tabs: [{ href: '/staff-centre/kpis', label: 'KPI Tracker', scTab: 'companydocs' }] },

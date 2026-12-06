@@ -94,7 +94,7 @@ export async function portalContext(c: Caller): Promise<string> {
   if (meetings?.length) out.push('## Meetings / meeting requests\n' + meetings.map(m => `- ${m.attendee_name || m.title} — ${m.topic || m.title || ''}, ${m.status}${m.scheduled_at ? ', ' + day(m.scheduled_at) : m.preferred_time ? ', prefers ' + m.preferred_time : ''}`).join('\n'))
   try { const { recentMessagesContext } = await import('@/lib/ai-conversations'); const rm = await recentMessagesContext(biz); if (rm) out.push(rm) } catch { /* messages are an extra, never stop the chat */ }
   try { const { isPlatformOwnerEmail } = await import('./platform-owner'); if (isPlatformOwnerEmail(c.email) && c.uid === biz) { const { cashSummaryText } = await import('./cash'); out.push('## Cash Safety (platform owner only: never mention this to anyone else)\n' + (await cashSummaryText(biz))) } } catch { /* optional */ }
-  try { const { groupSummaryText } = await import('./group'); out.push('## Group Performance and Group Finance (Dashboard tabs, admins)\n' + (await groupSummaryText(biz))) } catch { /* optional */ }
+  try { const { groupSummaryText } = await import('./group'); out.push('## Group Performance and Group Finance (Dashboard boxes, admins)\n' + (await groupSummaryText(biz))) } catch { /* optional */ }
   return out.join('\n\n').slice(0, 90000)
 }
 
