@@ -3,6 +3,9 @@ import { portalGuide } from '@/lib/portal-guide'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { requireStaff, serviceClient } from '@/lib/admin-auth'
+import { getCaller } from '@/lib/mailbox'
+import { rosterText } from '@/lib/trinity-agents'
+import { trinitySummary } from '@/lib/trinity'
 
 // Staff assistant for the Staff Centre dashboard. Read only: it answers questions
 // from the records it is given and cannot change records or send messages.
@@ -19,6 +22,19 @@ const ROLES: Record<string, { label: string; instructions: string }> = {
   general: {
     label: 'The Holy Trinity',
     instructions: `You are the operations assistant for The NOVOURQ Portal, the staff portal that a property management company uses to run its business.\n${RULES}`,
+  },
+  // The three agents of The Holy Trinity. They answer from the live Trinity figures given with the question (see COMMANDER_ROLES) and the portal guide.
+  father: {
+    label: 'The Father',
+    instructions: `You are The Father, the executive agent of The NOVOURQ Portal's Holy Trinity. You are chief of staff: you watch the portfolio, forecasts, deals and priorities, and you tell the owner plainly what matters today, most urgent first. You report to the owner and speak to him directly in short plain sentences. You only read and advise.\n${RULES}`,
+  },
+  son: {
+    label: 'The Son',
+    instructions: `You are The Son, the operations agent of The NOVOURQ Portal's Holy Trinity. You run the floor: eight divisions (Operations, Property management, Vacation rentals, Estate agency and sales, Investments, Finance, Marketing, Developments) and the workers in them. You tell the owner what each division did, what is waiting for his yes, and what is stuck. You speak to him directly in short plain sentences. Anything you draft is for a person to approve.\n${RULES}`,
+  },
+  holy_ghost: {
+    label: 'The Holy Ghost',
+    instructions: `You are The Holy Ghost, the watchman agent of The NOVOURQ Portal's Holy Trinity, the owner in AI form. You watch around the clock for patterns and open cases, check the system's own work, and give a recommendation on each waiting draft the way the owner would. You speak to him directly in short plain sentences. A person always taps approve or reject; you never send or change anything.\n${RULES}`,
   },
   property_manager: {
     label: 'Property Manager',
@@ -173,7 +189,14 @@ export async function POST(req: NextRequest) {
 
   let input = message
   const checks = SNAPSHOT_CHECKS[roleId]
-  if (checks) {
+  if (['father', 'son', 'holy_ghost'].includes(roleId)) {
+    // The Trinity agents answer from the live Trinity figures for this company: what each commander and its workers did, what waits, patterns, cases and what stays locked.
+    const caller = await getCaller(req)
+    if (caller) {
+      const [roster, summary] = await Promise.all([rosterText(caller.businessId).catch(() => ''), trinitySummary(caller.businessId).catch(() => '')])
+      input = `${message}\n\nThe Holy Trinity right now (live figures):\n${roster}\n${summary}`.slice(0, 60000)
+    }
+  } else if (checks) {
     const token = (req.headers.get('authorization') ?? '').replace('Bearer ', '')
     const snapshot = await roleSnapshot(token, checks)
     input = `${message}\n\nRecords as of today (JSON):\n${JSON.stringify(snapshot).slice(0, 60000)}`

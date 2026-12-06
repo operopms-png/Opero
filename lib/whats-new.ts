@@ -4,6 +4,9 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-06', title: 'Dashboard shows the three agents', text: 'On the Dashboard, The Holy Trinity box keeps its size and now shows the spinning shield with a short description of the Father, the Son and the Holy Ghost in place of the skills line, and the floating Holy Ghost button has the same small spinning shield.' },
+  { date: '2026-12-06', title: 'Shield of the Trinity lit up', text: 'The Shield of the Trinity on the Command page and the Agent Pool is now lit from within, with glowing circles and slow moving light, and the Father, Son and Holy Ghost slowly orbit God, and on the Agent Pool you can tap the Father, the Son or the Holy Ghost to open it.' },
+  { date: '2026-12-06', title: 'Agent Pool is the three Trinity agents', text: 'Staff Centre, The Holy Trinity, Agent Pool now shows the Father, the Son and the Holy Ghost as your three agents; ask any of them a question and they answer from the live Trinity figures, and the earlier agents are paused (press Show paused to see them).' },
   { date: '2026-12-05', title: 'The Holy Ghost decides as you', text: 'Approvals now shows what the Holy Ghost would approve or reject and why, learned from your own past decisions, with one button to do what it recommends; it never sends anything itself.' },
   { date: '2026-12-05', title: 'Commanders linked across the AI pages', text: 'The AI Office panels and the Trinity Command page now show the same worker counts for the Father, the Son and the Holy Ghost, and recent activity is tagged with its commander.' },
   { date: '2026-12-05', title: 'The three commanders', text: 'Staff Centre, The Holy Trinity, Command now shows the Father, the Son and the Holy Ghost as three commanders over all the workers, each with a command: tell the Father, run the divisions, read the patterns.' },

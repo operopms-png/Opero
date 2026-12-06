@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { supabase, getAccountId } from '../../../../lib/supabase'
 import { grokRoleForJob } from '../../../../lib/grok-agent-roles'
+import TrinityShield from '../../../../components/ai/TrinityShield'
 
 const NAVY = '#1B2F6E', BLUE = '#2F6DB5', LIGHT = '#89CFF0', INK = '#101828', MUTED = '#667085', LINE = '#D9E2F0', BG = '#F5F7FB'
 const STATUS: Record<string, { label: string; color: string; bg: string }> = {
@@ -77,8 +78,23 @@ function AskAgent({ agent }: { agent: Agent }) {
   )
 }
 
+// The Shield of the Trinity (shared with the Command page). Shown when the pool is exactly the three Trinity agents; tapping a circle opens that agent below.
+const SHIELD_KEYS: Record<'father' | 'son' | 'ghost', string> = { father: 'The Father', son: 'The Son', ghost: 'The Holy Ghost' }
+function ShieldView({ agents, openId, onOpen }: { agents: Agent[]; openId: string | null; onOpen: (id: string) => void }) {
+  const sel = (Object.keys(SHIELD_KEYS) as ('father' | 'son' | 'ghost')[]).find(k => agents.find(a => a.name === SHIELD_KEYS[k])?.id === openId) ?? null
+  return (
+    <div>
+      <TrinityShield width={520} selected={sel} onPick={k => { const a = agents.find(x => x.name === SHIELD_KEYS[k]); if (a) onOpen(a.id) }} />
+      <div style={{ textAlign: 'center', fontSize: 12, color: MUTED, marginTop: 6 }}>Each is God. None is another. Tap one to open it.</div>
+    </div>
+  )
+}
+
 export default function AgentPool() {
-  const [agents, setAgents] = useState<Agent[] | null>(null)
+  const [allAgents, setAgents] = useState<Agent[] | null>(null)
+  const [showPaused, setShowPaused] = useState(false)
+  const agents = allAgents === null ? null : showPaused ? allAgents : allAgents.filter(a => a.status !== 'paused')
+  const pausedCount = (allAgents ?? []).filter(a => a.status === 'paused').length
   const [handoffs, setHandoffs] = useState<Handoff[]>([])
   const [error, setError] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
@@ -105,7 +121,7 @@ export default function AgentPool() {
 
   const open = (agents ?? []).find(a => a.id === openId) ?? null
   const counts = { active: 0, paused: 0, not_set_up: 0 }
-  ;(agents ?? []).forEach(a => { counts[a.status] = (counts[a.status] ?? 0) + 1 })
+  ;(allAgents ?? []).forEach(a => { counts[a.status] = (counts[a.status] ?? 0) + 1 })
   const rows = Math.max(1, Math.ceil((agents?.length ?? 0) / COLS))
   const canvasH = Math.max(380, rows * ROW_H + 60)
   const indexOf = (id: string) => (agents ?? []).findIndex(a => a.id === id)
@@ -147,7 +163,7 @@ export default function AgentPool() {
           ))}
         </div>
         <div style={{ marginLeft: 'auto', fontSize: 13, color: MUTED }}>
-          {counts.active} active · {counts.paused} paused · {counts.not_set_up} not set up
+          {counts.active} active · {counts.paused} paused · {counts.not_set_up} not set up{pausedCount > 0 && <button onClick={() => setShowPaused(v => !v)} style={{ marginLeft: 10, background: 'none', border: 'none', color: BLUE, fontSize: 'inherit', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>{showPaused ? 'Hide paused' : `Show ${pausedCount} paused`}</button>}
         </div>
       </div>
 
@@ -160,7 +176,11 @@ export default function AgentPool() {
             <div style={{ color: MUTED, fontSize: 14, padding: '40px 0', textAlign: 'center' }}>No AI agents in the pool yet. Add them under Settings → Team Management.</div>
           )}
 
-          {agents !== null && agents.length > 0 && (
+          {agents !== null && agents.length === 3 && ['The Father', 'The Son', 'The Holy Ghost'].every(n => agents.some(a => a.name === n)) && (
+            <ShieldView agents={agents} openId={openId} onOpen={id => setOpenId(openId === id ? null : id)} />
+          )}
+
+          {agents !== null && agents.length > 0 && !(agents.length === 3 && ['The Father', 'The Son', 'The Holy Ghost'].every(n => agents.some(a => a.name === n))) && (
             <div ref={canvasRef} style={{ position: 'relative', height: canvasH, borderRadius: 10, background: 'linear-gradient(180deg,#F8FBFF 0%,#EEF5FC 100%)', backgroundImage: `radial-gradient(${LINE} 1px, transparent 1px)`, backgroundSize: '22px 22px', overflow: 'hidden' }}>
               <svg width={width} height={canvasH} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
                 <defs>
@@ -187,7 +207,7 @@ export default function AgentPool() {
                   <button key={a.id} onClick={() => setOpenId(selected ? null : a.id)} title={a.job_role}
                     style={{ position: 'absolute', left, top, transform: 'translateX(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'center', padding: 0 }}>
                     <div style={{ width: 66, height: 66, margin: '0 auto', borderRadius: '50%', background: `radial-gradient(circle at 35% 30%, #FFFFFF 0%, ${LIGHT} 70%, ${BLUE} 100%)`, boxShadow: selected ? `0 0 0 4px ${LIGHT}, 0 6px 18px rgba(27,47,110,.25)` : '0 6px 14px rgba(27,47,110,.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: NAVY, fontWeight: 700, fontSize: 22 }}>
-                      {a.name.slice(0, 1).toUpperCase()}
+                      {a.name === 'The Holy Ghost' ? 'HG' : a.name.replace(/^The\s+/i, '').slice(0, 1).toUpperCase()}
                     </div>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, background: '#fff', border: `1px solid ${LINE}`, borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600, color: INK, whiteSpace: 'nowrap' }}>
                       <span style={{ width: 7, height: 7, borderRadius: '50%', background: s.color }} />{a.name}
