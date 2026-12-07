@@ -54,6 +54,7 @@ export async function portalContext(c: Caller): Promise<string> {
   try { const { intelSummary } = await import('@/lib/intel'); const is = await intelSummary(biz); if (is) out.push(is) } catch { /* Property Intelligence is optional */ }
   try { const { leadSummary } = await import('@/lib/lead-score'); const l = await leadSummary(biz); if (l) out.push(l) } catch { /* lead scores are optional */ }
   try { const { socialSummary } = await import('@/lib/ai-social-loop'); const sc = await socialSummary(biz); if (sc) out.push(sc) } catch { /* Social accounts are optional */ }
+  try { const { commerceSummary } = await import('@/lib/commerce'); const cm = await commerceSummary(c); if (cm) out.push(cm) } catch { /* Commerce is optional */ }
   try { const { fleetChecksSummary } = await import('@/lib/fleet-checks'); const f = await fleetChecksSummary(c); if (f) out.push(f) } catch { /* Fleet and Rides checks are optional */ }
 
   try { const { rosterText } = await import('./trinity-agents'); out.push('## The three commanders over the workers (Staff Centre, The Holy Trinity, Command)\nThe Father (strategy), the Son (operations) and the Holy Ghost (autonomy) run the whole portal between them, each commanding a group of workers.\n' + (await rosterText(biz))) } catch { /* optional */ }

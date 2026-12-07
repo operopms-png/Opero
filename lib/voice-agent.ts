@@ -79,6 +79,8 @@ const TOOLS = [
   { name: 'pause_trinity', description: 'Admins only. Pause All: stop The Holy Trinity doing anything on its own (paused true), or resume it (paused false).', input_schema: { type: 'object', properties: { paused: { type: 'boolean' } }, required: ['paused'] } },
   { name: 'lead_scores', description: 'Say which open CRM leads are hottest (score 0 to 100, 70 and above is hot) and why, so the team knows who to call first.', input_schema: { type: 'object', properties: {} } },
   { name: 'draft_social_post', description: 'Queue a Facebook, Instagram or LinkedIn post for approval in AI Approvals. It never publishes by itself; a person approves it first.', input_schema: { type: 'object', properties: { platform: { type: 'string', description: 'Facebook, Instagram or LinkedIn' }, text: { type: 'string', description: 'The caption' } }, required: ['text'] } },
+  { name: 'commerce_status', description: 'NOVOURQ Commerce (eBay dropshipping), for people with Fleet-level access only. Say how many products are listed, orders waiting to be placed, orders needing review, profit this month and products below the minimum profit.', input_schema: { type: 'object', properties: {} } },
+  { name: 'add_commerce_product', description: 'NOVOURQ Commerce, full access only. Add a product as a Draft with its cost; the price comes from the pricing rules unless one is given. Source is Wholesale or Amazon (Amazon risks an eBay account restriction; mention it). Saves straight away and cannot list on eBay.', input_schema: { type: 'object', properties: { title: { type: 'string' }, source: { type: 'string', enum: ['Wholesale', 'Amazon'] }, cost: { type: 'number', description: 'What it costs delivered' }, ref: { type: 'string', description: 'Supplier SKU or Amazon ASIN' }, sell_price: { type: 'number' } }, required: ['title', 'source', 'cost'] } },
   { name: 'vehicle_checks', description: 'Fleet and Rides, for people with Fleet access only. Say which cars are cleared or still need their five pre-purchase checks (Auto Data Jamaica E-History, police stolen vehicle check, Auto Terminal Japan, Security Interests Registry, mechanic inspection), and which failed.', input_schema: { type: 'object', properties: {} } },
   { name: 'record_vehicle_check', description: 'Fleet and Rides, full Fleet access only. Record the result of one pre-purchase check the person has done on a car. You cannot run the check yourself. Saves straight away.', input_schema: { type: 'object', properties: { vehicle: { type: 'string', description: 'Part of the car name or plate' }, check: { type: 'string', description: 'Part of the check name, for example E-History, police, Auto Terminal, Security Interests or mechanic' }, status: { type: 'string', enum: ['Passed', 'Failed', 'Needs a closer look', 'Not yet checked'] }, reference: { type: 'string' }, notes: { type: 'string' } }, required: ['vehicle', 'check', 'status'] } },
   { name: 'update_road_goal', description: 'Admins and co-founders only. Change the Road to 100 property goal shown on the Dashboard: the target number, the date (YYYY-MM-DD) or extra homes managed outside the portal. Saves straight away. Leave out anything they did not ask to change.', input_schema: { type: 'object', properties: { target: { type: 'number' }, deadline: { type: 'string', description: 'Date as YYYY-MM-DD' }, extra: { type: 'number', description: 'Extra homes outside the portal' } } } },
@@ -309,6 +311,18 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       ctx.jobs++
       await log(c, `Queued social post: ${r.summary}`, 'Asked for by staff by voice')
       return `${r.summary}. It is waiting in AI Approvals; nothing is published until a person approves it.`
+    }
+    if (name === 'commerce_status') {
+      const { commerceSummary } = await import('@/lib/commerce')
+      return (await commerceSummary(c)) || 'There is nothing in Commerce yet, or this person does not have access.'
+    }
+    if (name === 'add_commerce_product') {
+      const { addCommerceProduct } = await import('@/lib/commerce')
+      const r = await addCommerceProduct(c, { title: i.title, source: i.source, cost: Number(i.cost), ref: i.ref, sell_price: i.sell_price })
+      if (!r.ok) return r.error
+      ctx.jobs++
+      await log(c, `Added Commerce product: ${r.summary}`, 'Asked for by staff by voice')
+      return `Saved: ${r.summary}. It shows in Commerce, Products. It is not listed on eBay.`
     }
     if (name === 'vehicle_checks') {
       const { fleetChecksSummary } = await import('@/lib/fleet-checks')
