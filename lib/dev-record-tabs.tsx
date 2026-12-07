@@ -161,12 +161,23 @@ export const DEV_WORK_PACKAGES: RecordTabConfig = {
 const LINE = /^\s*(?:\d+[.)]\s*)?(.+?):\s*(?:(JMD|USD|GBP|EUR|AED|CAD|J\$|US\$|£|\$|€)\s*)?\$?([\d,]+(?:\.\d+)?)\s*(?:\(\s*(?:£|GBP\s*)?([\d,]+(?:\.\d+)?)\s*\)?)?\s*$/
 function tenderDetail(r: any, c: { sym: (r: any) => string }) {
   const items: { name: string; cur: string; amt: number; gbp: number | null }[] = []; let total: { cur: string; amt: number; gbp: number | null } | null = null; const other: string[] = []
-  for (const raw of String(r.notes ?? '').split(/\r?\n/)) {
-    if (!raw.trim()) continue
+  // Notes may be one item per line or one long paragraph ("1. Foundation: JMD 100,000 (£472). 2. Ton steel: ..."), so split both ways.
+  const text = String(r.notes ?? '').replace(/\r/g, '').replace(/\s*(?=\b\d{1,2}[.)]\s+[A-Za-z0-9])/g, '\n').replace(/[.;]?\s+(?=Total:)/gi, '\n').replace(/(\(£[\d,.]+\))\.\s+(?=[A-Za-z])/g, '$1\n')
+  const guessed = new Set<number>()
+  for (const raw0 of text.split('\n')) {
+    const raw = raw0.trim().replace(/[.;,]+$/, '')
+    if (!raw) continue
     const m = raw.match(LINE)
-    if (!m) { other.push(raw.trim()); continue }
-    const row = { cur: (m[2] ?? '').replace('J$', 'JMD').replace('US$', 'USD').replace('£', 'GBP') || '', amt: Number(m[3].replace(/,/g, '')), gbp: m[4] ? Number(m[4].replace(/,/g, '')) : null }
-    if (/^total/i.test(m[1].trim())) total = row; else items.push({ name: m[1].trim(), ...row })
+    if (m) {
+      const row = { cur: (m[2] ?? '').replace('J$', 'JMD').replace('US$', 'USD').replace('£', 'GBP') || '', amt: Number(m[3].replace(/,/g, '')), gbp: m[4] ? Number(m[4].replace(/,/g, '')) : null }
+      if (/^total/i.test(m[1].trim())) total = row; else items.push({ name: m[1].trim().replace(/^\d+[.)]\s*/, ''), ...row })
+      continue
+    }
+    // A numbered line that does not fit the pattern: take the name before the colon, the pounds figure, and the last JMD amount.
+    const n = raw.match(/^\d+[.)]\s*([^:]+):(.*)$/)
+    const jm = n && [...n[2].matchAll(/(?:JMD|J\$)\s*([\d,]+(?:\.\d+)?)/g)].pop()
+    if (n && jm) { const g = n[2].match(/£\s*([\d,]+(?:\.\d+)?)/); guessed.add(items.length); items.push({ name: n[1].trim(), cur: 'JMD', amt: Number(jm[1].replace(/,/g, '')), gbp: g ? Number(g[1].replace(/,/g, '')) : null }); continue }
+    other.push(raw)
   }
   const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
   const sum = items.reduce((a, i) => a + i.amt, 0), sumGbp = items.reduce((a, i) => a + (i.gbp ?? 0), 0)
@@ -190,12 +201,13 @@ function tenderDetail(r: any, c: { sym: (r: any) => string }) {
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 420 }}>
             <thead><tr><th style={th}>#</th><th style={th}>Item</th><th style={{ ...th, textAlign: 'right' }}>Amount{curr ? ` (${curr})` : ''}</th><th style={{ ...th, textAlign: 'right' }}>In pounds</th></tr></thead>
             <tbody>
-              {items.map((i, n) => <tr key={n}><td style={{ ...td, color: '#98A2B3', width: 36 }}>{n + 1}</td><td style={td}>{i.name}</td><td style={{ ...td, textAlign: 'right' }}>{fmt(i.amt)}</td><td style={{ ...td, textAlign: 'right', color: '#667085' }}>{i.gbp != null ? `£${fmt(i.gbp)}` : '—'}</td></tr>)}
+              {items.map((i, n) => <tr key={n}><td style={{ ...td, color: '#98A2B3', width: 36 }}>{n + 1}</td><td style={td}>{i.name}{guessed.has(n) ? <span title="Worked out from the note text. Check it." style={{ color: '#B54708' }}> *</span> : null}</td><td style={{ ...td, textAlign: 'right' }}>{fmt(i.amt)}</td><td style={{ ...td, textAlign: 'right', color: '#667085' }}>{i.gbp != null ? `£${fmt(i.gbp)}` : '—'}</td></tr>)}
               <tr style={{ background: '#F9FAFB' }}><td style={td} /><td style={{ ...td, fontWeight: 700 }}>Total</td><td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>{fmt(total?.amt ?? sum)}</td><td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>{(total?.gbp ?? sumGbp) ? `£${fmt(total?.gbp ?? sumGbp)}` : '—'}</td></tr>
             </tbody>
           </table>
         </div>
       )}
+      {guessed.size > 0 && <div style={{ marginTop: 8, fontSize: 12, color: '#667085' }}>* Worked out from the note text because the line did not follow the usual pattern. Check it against the original.</div>}
       {off && <div style={{ marginTop: 8, fontSize: 12, color: '#B54708', background: '#FFFAEB', border: '1px solid #FEDF89', borderRadius: 8, padding: '6px 10px' }}>The items add up to {fmt(sum)}, but the total in the notes says {fmt(total!.amt)}. Check the figures.</div>}
       {other.length > 0 && <div style={{ marginTop: 14 }}><div style={{ fontSize: 11, color: '#667085', textTransform: 'uppercase', marginBottom: 4 }}>Notes</div><div style={{ fontSize: 13, color: '#344054', whiteSpace: 'pre-wrap' }}>{other.join('\n')}</div></div>}
       {items.length === 0 && other.length === 0 && <div style={{ fontSize: 13, color: '#98A2B3' }}>No notes added. Press Edit to add the item breakdown, one item per line, like Foundation: JMD 100,000 (£472).</div>}
