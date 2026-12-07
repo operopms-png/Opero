@@ -45,6 +45,7 @@ function Icon({ name, size = 16, color = 'currentColor' }: { name: string; size?
   const s = { width: size, height: size, display: 'block', flexShrink: 0 }
   const icons: Record<string, React.ReactElement> = {
     car:      <svg style={s} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 17h14M3 13l2-6h14l2 6v4H3z"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg>,
+    cart:     <svg style={s} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>,
     help:     <svg style={s} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>,
     mail:     <svg style={s} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>,
     home:     <svg style={s} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
@@ -278,6 +279,16 @@ export default function Sidebar() {
                   style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: isCollapsed ? '9px 0' : '7px 10px', justifyContent: isCollapsed ? 'center' : 'flex-start', borderRadius: 7, marginBottom: 1, textDecoration: 'none', fontSize: 13.5, fontWeight: on ? 600 : 400, background: on ? '#B9D6F2' : 'transparent', color: on ? '#1D4E89' : '#1B2F4B' }}>
                   <Icon name="car" size={16} color={on ? '#1D4E89' : '#2F6DB5'} />
                   {!isCollapsed && <span style={{ flex: 1, lineHeight: 1 }}>Fleet and Rides</span>}
+                </Link>
+              )
+            })()}
+            {(fleetAccess === 'view' || fleetAccess === 'full') && (() => {
+              const on = pathname === '/commerce' || pathname.startsWith('/commerce/')
+              return (
+                <Link href="/commerce" data-active={on ? '1' : undefined} title={isCollapsed ? 'Commerce' : undefined} onClick={() => setOpen(false)}
+                  style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: isCollapsed ? '9px 0' : '7px 10px', justifyContent: isCollapsed ? 'center' : 'flex-start', borderRadius: 7, marginBottom: 1, textDecoration: 'none', fontSize: 13.5, fontWeight: on ? 600 : 400, background: on ? '#B9D6F2' : 'transparent', color: on ? '#1D4E89' : '#1B2F4B' }}>
+                  <Icon name="cart" size={16} color={on ? '#1D4E89' : '#2F6DB5'} />
+                  {!isCollapsed && <span style={{ flex: 1, lineHeight: 1 }}>Commerce</span>}
                 </Link>
               )
             })()}
