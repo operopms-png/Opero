@@ -7,12 +7,13 @@ import { supabase, getAccountId } from '../../lib/supabase'
 import { downloadCsv } from '@/lib/export-csv'
 import CompanyDocsPanel from '@/components/CompanyDocsPanel'
 import FeasibilityTab from '@/components/dev/FeasibilityTab'
+import InvestmentLadder from '@/components/dev/InvestmentLadder'
 import ModuleTabStrip from '@/components/ModuleTabStrip'
 import RecordTab from '@/components/pm/RecordTab'
 import { DEV_PIPELINE, DEV_LAND, DEV_PLANNING, DEV_DESIGNS, DEV_WORK_PACKAGES, DEV_TENDERS, DEV_FUNDING, DEV_RISKS, DEV_PROCUREMENT, DEV_TEAM, DEV_HANDOVER, DEV_SITE_ASSESSMENTS, DEV_STOCK, DEV_SCHEDULES, DEV_INSURANCE } from '@/lib/dev-record-tabs'
 import { CashFlowProfit, BuildToRent, DevReports, DevGlance } from '@/components/dev/DevTools'
 
-const TABS = ['Dashboard','Projects','Checklist','Budget','Investors','Documents','Company SOPs','Contract Templates','Expenses','Banking','Reports','Milestones','Feasibility','Pipeline','Land & Sites','Planning & Approvals','Design','Project Team','Construction Schedule','Procurement','Handover','Build-to-Rent','Tenders & Agreements','Risk Register','Project Finance','Cash Flow & Profit','Development Reports','Site Assessments','Stock & Materials','Team Schedule','Insurance & Regulations']
+const TABS = ['Dashboard','Projects','Checklist','Budget','Investors','Documents','Company SOPs','Contract Templates','Expenses','Banking','Reports','Milestones','Feasibility','Investment Ladder','Pipeline','Land & Sites','Planning & Approvals','Design','Project Team','Construction Schedule','Procurement','Handover','Build-to-Rent','Tenders & Agreements','Risk Register','Project Finance','Cash Flow & Profit','Development Reports','Site Assessments','Stock & Materials','Team Schedule','Insurance & Regulations']
 const DEV_SHARED_TOOLS: Record<string,string> = {
   'Tasks':'/staff-centre/tasks','Approvals':'/staff-centre/approvals','Calendar':'/staff-centre/calendar','CRM':'/staff-centre/crm',
   'Inbox':'/staff-centre/inbox','Email':'/staff-centre/email','Workflows':'/staff-centre/ai-command-centre/workflows','AI Assistant':'/staff-centre/ai-command-centre',
@@ -22,7 +23,7 @@ const DEV_SHARED_TOOLS: Record<string,string> = {
 const DEV_NAV_GROUPS = [
   { label: 'OVERVIEW', items: ['Dashboard'] },
   { label: 'PIPELINE', items: ['Pipeline','Land & Sites','Site Assessments'] },
-  { label: 'PROJECTS', items: ['Projects','Units','Checklist','Milestones','Feasibility','Planning & Approvals','Design','Project Team','Team Schedule'] },
+  { label: 'PROJECTS', items: ['Projects','Units','Checklist','Milestones','Feasibility','Investment Ladder','Planning & Approvals','Design','Project Team','Team Schedule'] },
   { label: 'CONSTRUCTION', items: ['Construction Schedule','Procurement','Handover','Build-to-Rent','Stock & Materials'] },
   { label: 'OPERATIONS', items: ['Contractors','Service','Snagging','Tenders & Agreements'] },
   { label: 'COMPLIANCE', items: ['Compliance','Health & Safety','Risk Register','Insurance & Regulations'] },
@@ -1065,6 +1066,7 @@ export default function DevPage() {
         {tab==='Contract Templates' && <CompanyDocsPanel category="contract_template" />}
 
         {tab==='Feasibility' && <FeasibilityTab />}
+        {tab==='Investment Ladder' && <InvestmentLadder />}
 
         {/* MILESTONES */}
         {tab==='Milestones' && (

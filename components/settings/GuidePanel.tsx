@@ -148,6 +148,12 @@ const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: strin
     'Bookings has filter buttons and a History button. Properties has Amenities and an Onboarding checklist in Edit. Reports starts with occupancy, ADR, RevPAR, cancellation rate, channel performance and property profitability. Home starts with Needs attention tiles. Contractors can be rated 1 to 5 stars.',
     'Limits: Pricing Rules record your plan and do not change prices on the booking sites. Channel performance counts your bookings by source, not live site statistics. Profitability only counts expenses where the property is named.',
   ] },
+  { id: 'investment-ladder', title: 'Developments: Investment Ladder', steps: [
+    'Where: Real Estate Intelligence → Developments → Investment Ladder.',
+    'Seven levels from Level 1 (bottom) to Level 7 (top), each with a photo. Tap a level to see its outcome and example values; tap again to close it.',
+    'Levels 4 to 7 also show what to look for, conversion or extension potential, what to check before making an offer and what to avoid. The framework strip below is the same for every level.',
+    'Limits: a reference guide only. The values are examples, not valuations or advice, Levels 1 to 3 have no criteria yet, and nothing is saved.',
+  ] },
   { id: 'feasibility', title: 'Developments: Feasibility', steps: [
     'Where: Real Estate Intelligence → Developments → Feasibility.',
     'It tests a site before you buy: pick Land as is, Paper lots, Pads finished or Homes built, and Downside, Base or Upside, to see profit, cash needed, loan and return a year. Sources and uses lists every cost.',

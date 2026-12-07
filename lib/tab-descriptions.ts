@@ -130,6 +130,7 @@ export const TAB_DESCRIPTIONS: Record<string, string> = {
   'dev:Health & Safety': 'Site safety records, risk assessments and incidents.',
   'dev:Milestones': 'Key dates for each project and whether you are on track.',
   'dev:Feasibility': 'Test a site before you buy: profit, cash needed and soil to move for four ways out, with a 3D site view.',
+  'dev:Investment Ladder': 'The seven-level property investment ladder, from a one-bed flat into a two-bed flat up to a house with development land. Tap a level for its photo, outcome and buying criteria.',
   'str:Properties': 'Your short-stay properties with nightly rate, status and calendar. Open one to edit it.',
   'str:Maintenance': 'Repair jobs between stays, with priority, who it is assigned to and progress.',
   'str:Compliance': 'Safety certificates and licences for each short-stay property and your business, with expiry dates.',

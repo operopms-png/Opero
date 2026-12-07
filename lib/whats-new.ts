@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-07', title: 'Investment Ladder', text: 'A new Investment Ladder tab under Developments shows the seven property investment levels with a photo, outcome and buying criteria for each.' },
   { date: '2026-12-07', title: 'Commerce automation', text: 'Commerce now has automation: it updates supplier prices and stock, pauses and lists eBay products, imports orders, emails suppliers and sends tracking, with Import and Research and Activity tabs.' },
   { date: '2026-12-07', title: 'Commerce', text: 'A new Commerce page under Fleet and Rides in the Platform Owner menu tracks eBay dropshipping: products from wholesale or Amazon, orders and profit after eBay fees.' },
   { date: '2026-12-07', title: 'Holdings email added', text: 'holdings@thenovourq.com is now a department address, used on group and holding company documents and shareholder or investor correspondence.' },
