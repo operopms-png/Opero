@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-07', title: 'Commerce automation', text: 'Commerce now has automation: it updates supplier prices and stock, pauses and lists eBay products, imports orders, emails suppliers and sends tracking, with Import and Research and Activity tabs.' },
   { date: '2026-12-07', title: 'Commerce', text: 'A new Commerce page under Fleet and Rides in the Platform Owner menu tracks eBay dropshipping: products from wholesale or Amazon, orders and profit after eBay fees.' },
   { date: '2026-12-07', title: 'Tender and quotation detail card', text: 'Press View on a row in Tenders & Agreements to see the full card with supplier, dates, a line-items table and a total check.' },
   { date: '2026-12-06', title: 'Group boxes on the Dashboard', text: 'Group Performance and Group Finance are now two boxes on the Dashboard instead of separate tabs, each with a link to the full page.' },

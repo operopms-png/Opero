@@ -4,6 +4,7 @@
 // those connections need keys that live in Netlify environment variables and are added in a later step.
 import { serviceClient as db } from '@/lib/admin-auth'
 import { fleetLevel } from '@/lib/fleet-checks'
+import { ebayConfigured } from '@/lib/commerce-ebay'
 import type { Caller } from '@/lib/mailbox'
 
 import { DEFAULT_RULES, productProfit, SOURCE_KINDS, type Rules } from '@/lib/commerce-pricing'
@@ -17,10 +18,12 @@ export async function commerceRules(businessId: string): Promise<Rules> {
 // What the AI is told about Commerce (empty for anyone without Fleet-level access, which Commerce shares).
 export async function commerceSummary(c: Caller): Promise<string> {
   if ((await fleetLevel(c)) === 'none') return ''
-  const [rules, { data: ps }, { data: os }] = await Promise.all([
+  const since = new Date(Date.now() - 86400000).toISOString()
+  const [rules, { data: ps }, { data: os }, { count: errs }] = await Promise.all([
     commerceRules(c.businessId),
     db.from('commerce_products').select('title,source_kind,cost,sell_price,markup_pct,ebay_fee_pct,status,source_stock').eq('user_id', c.businessId),
     db.from('commerce_orders').select('status,sale_price,profit,needs_review,ordered_on').eq('user_id', c.businessId),
+    db.from('commerce_sync_log').select('id', { count: 'exact', head: true }).eq('user_id', c.businessId).eq('ok', false).gte('created_at', since),
   ])
   const products = ps ?? [], orders = os ?? []
   if (!products.length && !orders.length) return ''
@@ -32,7 +35,7 @@ export async function commerceSummary(c: Caller): Promise<string> {
   return '## NOVOURQ Commerce, eBay dropshipping (left menu, Platform Owner, Commerce; NOVOURQ own company only, never mention to other companies)\n' +
     `- ${products.length} products (${listed.length} listed, ${products.filter((p: any) => p.source_kind === 'Amazon').length} sourced from Amazon, ${products.filter((p: any) => p.source_kind === 'Wholesale').length} wholesale). ${below.length} below the minimum profit of ${rules.min_profit}.\n` +
     `- ${open.length} open orders (${orders.filter((o: any) => o.status === 'To order').length} still to order from the supplier, ${orders.filter((o: any) => o.needs_review).length} need a person to review). Profit this month: ${monthProfit.toFixed(2)}.\n` +
-    '- The portal is not yet connected to eBay or to any supplier, so listings, stock and orders are entered by hand until that is switched on. Amazon as a source is against eBay UK and Amazon rules and can get a seller account restricted; say so if asked.'
+    `- eBay connection: ${ebayConfigured() ? 'connected' : 'NOT connected yet (needs keys in Netlify), so nothing is sent to or read from eBay'}. Automation runs every 30 minutes and its log is in Commerce, Activity. ${errs ? errs + ' automation errors in the last day.' : ''} Amazon as a source is against eBay UK and Amazon rules and can get a seller account restricted; say so if asked. Amazon orders are never placed automatically.`
 }
 
 // Adds one product. Needs full access. Price comes from the markup rules unless one is given.
