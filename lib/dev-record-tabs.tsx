@@ -155,9 +155,58 @@ export const DEV_WORK_PACKAGES: RecordTabConfig = {
   ],
 }
 
+
+// Tender and quotation detail card: header facts, a line-items table read from the Notes (one line per item, for
+// example "Foundation: JMD 100,000 (£472)"), a total check, and any other notes underneath.
+const LINE = /^\s*(?:\d+[.)]\s*)?(.+?):\s*(?:(JMD|USD|GBP|EUR|AED|CAD|J\$|US\$|£|\$|€)\s*)?\$?([\d,]+(?:\.\d+)?)\s*(?:\(\s*(?:£|GBP\s*)?([\d,]+(?:\.\d+)?)\s*\)?)?\s*$/
+function tenderDetail(r: any, c: { sym: (r: any) => string }) {
+  const items: { name: string; cur: string; amt: number; gbp: number | null }[] = []; let total: { cur: string; amt: number; gbp: number | null } | null = null; const other: string[] = []
+  for (const raw of String(r.notes ?? '').split(/\r?\n/)) {
+    if (!raw.trim()) continue
+    const m = raw.match(LINE)
+    if (!m) { other.push(raw.trim()); continue }
+    const row = { cur: (m[2] ?? '').replace('J$', 'JMD').replace('US$', 'USD').replace('£', 'GBP') || '', amt: Number(m[3].replace(/,/g, '')), gbp: m[4] ? Number(m[4].replace(/,/g, '')) : null }
+    if (/^total/i.test(m[1].trim())) total = row; else items.push({ name: m[1].trim(), ...row })
+  }
+  const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
+  const sum = items.reduce((a, i) => a + i.amt, 0), sumGbp = items.reduce((a, i) => a + (i.gbp ?? 0), 0)
+  const curr = total?.cur || items.find(i => i.cur)?.cur || ''
+  const facts: [string, React.ReactNode][] = [
+    ['Supplier', r.supplier ?? '—'], ['Type', r.kind ?? '—'], ['Project', r.dev_projects?.name ?? '—'], ['Status', r.status ?? '—'],
+    ['Amount', money(c.sym(r), r.amount)], ['Issued', r.issued_date ?? '—'], ['Closing date', r.due_date ?? '—'], ['Agreement ends', r.agreement_end ?? '—'],
+  ]
+  if (r.performance_score != null) facts.push(['Performance score', `${r.performance_score} / 5`])
+  const th = { textAlign: 'left' as const, fontSize: 11, color: '#667085', textTransform: 'uppercase' as const, padding: '8px 12px', background: '#F2F4F7' }
+  const td = { padding: '9px 12px', borderTop: '1px solid #EAECF0', fontSize: 13 }
+  const off = total && items.length > 0 && Math.abs(total.amt - sum) > 0.5
+  return (
+    <div style={{ background: '#fff', border: '1px solid #D0D5DD', borderRadius: 12, padding: 18 }}>
+      <div style={{ fontSize: 16, fontWeight: 700, color: '#1D4E89', marginBottom: 12 }}>{r.title}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 16 }}>
+        {facts.map(([k, v]) => <div key={k} style={{ border: '1px solid #EAECF0', borderRadius: 8, padding: '8px 12px' }}><div style={{ fontSize: 11, color: '#667085', textTransform: 'uppercase' }}>{k}</div><div style={{ fontSize: 14, fontWeight: 600, color: '#101828', marginTop: 2 }}>{v}</div></div>)}
+      </div>
+      {items.length > 0 && (
+        <div style={{ overflowX: 'auto', border: '1px solid #EAECF0', borderRadius: 10 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 420 }}>
+            <thead><tr><th style={th}>#</th><th style={th}>Item</th><th style={{ ...th, textAlign: 'right' }}>Amount{curr ? ` (${curr})` : ''}</th><th style={{ ...th, textAlign: 'right' }}>In pounds</th></tr></thead>
+            <tbody>
+              {items.map((i, n) => <tr key={n}><td style={{ ...td, color: '#98A2B3', width: 36 }}>{n + 1}</td><td style={td}>{i.name}</td><td style={{ ...td, textAlign: 'right' }}>{fmt(i.amt)}</td><td style={{ ...td, textAlign: 'right', color: '#667085' }}>{i.gbp != null ? `£${fmt(i.gbp)}` : '—'}</td></tr>)}
+              <tr style={{ background: '#F9FAFB' }}><td style={td} /><td style={{ ...td, fontWeight: 700 }}>Total</td><td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>{fmt(total?.amt ?? sum)}</td><td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>{(total?.gbp ?? sumGbp) ? `£${fmt(total?.gbp ?? sumGbp)}` : '—'}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+      {off && <div style={{ marginTop: 8, fontSize: 12, color: '#B54708', background: '#FFFAEB', border: '1px solid #FEDF89', borderRadius: 8, padding: '6px 10px' }}>The items add up to {fmt(sum)}, but the total in the notes says {fmt(total!.amt)}. Check the figures.</div>}
+      {other.length > 0 && <div style={{ marginTop: 14 }}><div style={{ fontSize: 11, color: '#667085', textTransform: 'uppercase', marginBottom: 4 }}>Notes</div><div style={{ fontSize: 13, color: '#344054', whiteSpace: 'pre-wrap' }}>{other.join('\n')}</div></div>}
+      {items.length === 0 && other.length === 0 && <div style={{ fontSize: 13, color: '#98A2B3' }}>No notes added. Press Edit to add the item breakdown, one item per line, like Foundation: JMD 100,000 (£472).</div>}
+    </div>
+  )
+}
+
 export const DEV_TENDERS: RecordTabConfig = {
   table: 'dev_tenders', noun: 'tender or agreement', empty: 'No tenders, quotations or agreements yet', orderBy: 'created_at', ascending: false, parent: PARENT,
   defaults: { kind: 'Tender', status: 'Open' },
+  detail: (r, c) => tenderDetail(r, c),
   fields: [
     projField,
     { key: 'title', label: 'Title', required: true },

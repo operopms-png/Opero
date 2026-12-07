@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-07', title: 'Tender and quotation detail card', text: 'Press View on a row in Tenders & Agreements to see the full card with supplier, dates, a line-items table and a total check.' },
   { date: '2026-12-06', title: 'Group boxes on the Dashboard', text: 'Group Performance and Group Finance are now two boxes on the Dashboard instead of separate tabs, each with a link to the full page.' },
   { date: '2026-12-06', title: 'Fleet and Rides and Creators moved', text: 'Fleet and Rides and Creators now sit in the Platform Owner section of the left menu, below Notes, instead of the NOVOURQ Ecosystem list.' },
   { date: '2026-12-06', title: 'Pay in USD or JMD', text: 'The sign-up page now has a GBP, USD and JMD switch, starting on the visitor\'s own currency, and checkout charges in the chosen currency once its price is added in Stripe.' },

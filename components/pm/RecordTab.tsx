@@ -17,6 +17,8 @@ export type RecordTabConfig = {
   fields: Field[]; columns: Column[]; defaults?: Record<string, any>; actions?: RowAction[]
   // Optional: use another parent table for the property field (for example dev_projects). Leave out for Property Management.
   parent?: { table: string; cols: string; label: string; all?: string }
+  // Optional: a View button opens this full detail card under the row (used by Tenders & Agreements).
+  detail?: (r: any, ctx: { sym: (r: any) => string; today: string }) => React.ReactNode
   summary?: (rows: any[], today: string) => { label: string; value: string; tone?: 'warn' | 'ok' }[]
 }
 
@@ -28,6 +30,7 @@ export default function RecordTab({ cfg, userId, properties, readOnly }: { cfg: 
   const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
   const [form, setForm] = useState<Record<string, any>>({})
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
@@ -101,15 +104,19 @@ export default function RecordTab({ cfg, userId, properties, readOnly }: { cfg: 
           {loading ? <div style={{ textAlign: 'center', padding: 50, color: '#98A2B3', fontSize: 14 }}>Loading</div>
             : rows.length === 0 ? <div style={{ textAlign: 'center', padding: 60, color: '#98A2B3', fontSize: 14 }}>{cfg.empty}</div>
             : rows.map(r => (
-              <div key={r.id} style={{ display: 'grid', gridTemplateColumns: grid, padding: '13px 20px', borderBottom: '1px solid #F2F4F7', fontSize: 13, color: '#344054', alignItems: 'center' }}>
+              <div key={r.id} style={{ borderBottom: '1px solid #F2F4F7', background: openId === r.id ? '#F8FAFF' : undefined }}>
+              <div style={{ display: 'grid', gridTemplateColumns: grid, padding: '13px 20px', fontSize: 13, color: '#344054', alignItems: 'center' }}>
                 {cfg.columns.map(c => <span key={c.label}>{c.render(r, { sym, today })}</span>)}
                 {readOnly ? <span /> : <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {(cfg.actions ?? []).filter(a => !a.show || a.show(r)).map(a => (
                     <button key={a.label} onClick={() => act(r, a)} style={{ fontSize: 12, color: '#067647', background: 'none', border: '1px solid #067647', borderRadius: 6, padding: '4px 10px', cursor: 'pointer' }}>{a.label}</button>
                   ))}
+                  {cfg.detail && <button onClick={() => setOpenId(openId === r.id ? null : r.id)} style={{ fontSize: 12, color: '#fff', background: '#2F6DB5', border: '1px solid #2F6DB5', borderRadius: 6, padding: '4px 10px', cursor: 'pointer' }}>{openId === r.id ? 'Hide' : 'View'}</button>}
                   <button onClick={() => openEdit(r)} style={{ fontSize: 12, color: '#2F6DB5', background: 'none', border: '1px solid #2F6DB5', borderRadius: 6, padding: '4px 10px', cursor: 'pointer' }}>Edit</button>
                   <button onClick={() => remove(r.id)} style={{ fontSize: 12, color: '#EF4444', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>Delete</button>
                 </div>}
+              </div>
+              {cfg.detail && openId === r.id && <div style={{ padding: '4px 20px 20px' }}>{cfg.detail(r, { sym, today })}</div>}
               </div>
             ))}
         </div>
