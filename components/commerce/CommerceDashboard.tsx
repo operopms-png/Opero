@@ -60,7 +60,7 @@ export default function CommerceDashboard({ userId, rules, go }: { userId: strin
         </div>
       )}
       <div style={{ marginTop: 16, fontSize: 12.5, color: '#667085', lineHeight: 1.5 }}>
-        eBay and supplier connections are not switched on yet, so listings, stock and orders are entered by hand for now.
+        The automation runs every 30 minutes. See Activity for what it has done and any errors.
       </div>
     </div>
   )

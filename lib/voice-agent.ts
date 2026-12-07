@@ -81,6 +81,10 @@ const TOOLS = [
   { name: 'draft_social_post', description: 'Queue a Facebook, Instagram or LinkedIn post for approval in AI Approvals. It never publishes by itself; a person approves it first.', input_schema: { type: 'object', properties: { platform: { type: 'string', description: 'Facebook, Instagram or LinkedIn' }, text: { type: 'string', description: 'The caption' } }, required: ['text'] } },
   { name: 'commerce_status', description: 'NOVOURQ Commerce (eBay dropshipping), for people with Fleet-level access only. Say how many products are listed, orders waiting to be placed, orders needing review, profit this month and products below the minimum profit.', input_schema: { type: 'object', properties: {} } },
   { name: 'add_commerce_product', description: 'NOVOURQ Commerce, full access only. Add a product as a Draft with its cost; the price comes from the pricing rules unless one is given. Source is Wholesale or Amazon (Amazon risks an eBay account restriction; mention it). Saves straight away and cannot list on eBay.', input_schema: { type: 'object', properties: { title: { type: 'string' }, source: { type: 'string', enum: ['Wholesale', 'Amazon'] }, cost: { type: 'number', description: 'What it costs delivered' }, ref: { type: 'string', description: 'Supplier SKU or Amazon ASIN' }, sell_price: { type: 'number' } }, required: ['title', 'source', 'cost'] } },
+  { name: 'commerce_import', description: 'NOVOURQ Commerce, full access only. Import a product as a Draft from a supplier SKU or Amazon ASIN: cost, stock, title and images are read from the source. Does not list it on eBay by itself.', input_schema: { type: 'object', properties: { source: { type: 'string', enum: ['Wholesale', 'Amazon'] }, ref: { type: 'string', description: 'Supplier SKU or Amazon ASIN' }, supplier: { type: 'string', description: 'Part of the supplier name, for Wholesale' } }, required: ['source', 'ref'] } },
+  { name: 'commerce_research', description: 'NOVOURQ Commerce. For supplier SKUs or Amazon ASINs, say what each would earn on eBay UK today and whether it is worth listing. Asking prices, not sold prices.', input_schema: { type: 'object', properties: { source: { type: 'string', enum: ['Wholesale', 'Amazon'] }, items: { type: 'array', items: { type: 'string' } }, supplier: { type: 'string' } }, required: ['source', 'items'] } },
+  { name: 'commerce_tracking', description: 'NOVOURQ Commerce, full access only. Record the tracking number a supplier gave for an eBay order; it is sent to eBay on the next sync.', input_schema: { type: 'object', properties: { order: { type: 'string', description: 'Part of the eBay order number or buyer name' }, tracking: { type: 'string' }, carrier: { type: 'string' } }, required: ['order', 'tracking'] } },
+  { name: 'commerce_sync', description: 'NOVOURQ Commerce, full access only. Run the automation now: refresh prices and stock, publish listings, import orders, send tracking. Says what it did.', input_schema: { type: 'object', properties: {} } },
   { name: 'vehicle_checks', description: 'Fleet and Rides, for people with Fleet access only. Say which cars are cleared or still need their five pre-purchase checks (Auto Data Jamaica E-History, police stolen vehicle check, Auto Terminal Japan, Security Interests Registry, mechanic inspection), and which failed.', input_schema: { type: 'object', properties: {} } },
   { name: 'record_vehicle_check', description: 'Fleet and Rides, full Fleet access only. Record the result of one pre-purchase check the person has done on a car. You cannot run the check yourself. Saves straight away.', input_schema: { type: 'object', properties: { vehicle: { type: 'string', description: 'Part of the car name or plate' }, check: { type: 'string', description: 'Part of the check name, for example E-History, police, Auto Terminal, Security Interests or mechanic' }, status: { type: 'string', enum: ['Passed', 'Failed', 'Needs a closer look', 'Not yet checked'] }, reference: { type: 'string' }, notes: { type: 'string' } }, required: ['vehicle', 'check', 'status'] } },
   { name: 'update_road_goal', description: 'Admins and co-founders only. Change the Road to 100 property goal shown on the Dashboard: the target number, the date (YYYY-MM-DD) or extra homes managed outside the portal. Saves straight away. Leave out anything they did not ask to change.', input_schema: { type: 'object', properties: { target: { type: 'number' }, deadline: { type: 'string', description: 'Date as YYYY-MM-DD' }, extra: { type: 'number', description: 'Extra homes outside the portal' } } } },
@@ -323,6 +327,33 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       ctx.jobs++
       await log(c, `Added Commerce product: ${r.summary}`, 'Asked for by staff by voice')
       return `Saved: ${r.summary}. It shows in Commerce, Products. It is not listed on eBay.`
+    }
+    if (name === 'commerce_import' || name === 'commerce_research' || name === 'commerce_tracking' || name === 'commerce_sync') {
+      const t = await import('@/lib/commerce-tools')
+      const { serviceClient } = await import('@/lib/admin-auth')
+      let supplierId: string | undefined
+      if (i.supplier) { const { data: ss } = await serviceClient.from('commerce_suppliers').select('id,name').eq('user_id', c.businessId).ilike('name', `%${i.supplier}%`); supplierId = ss?.length === 1 ? ss[0].id : undefined }
+      if (name === 'commerce_import') {
+        const r = await t.importProduct(c, { source: i.source, ref: i.ref, supplier_id: supplierId })
+        if (!r.ok) return r.error
+        ctx.jobs++; await log(c, `Imported Commerce product: ${r.summary}`, 'Asked for by staff by voice')
+        return `Saved: ${r.summary}. It is a Draft in Commerce, Products.`
+      }
+      if (name === 'commerce_research') {
+        const r = await t.researchProducts(c, { source: i.source, items: i.items ?? [], supplier_id: supplierId })
+        if (!r.ok) return r.error
+        return r.rows.map((x: any) => `${x.title || x.input}: cost ${x.cost ?? 'n/a'}, eBay typical ${x.ebayMedian ?? 'n/a'}, profit ${x.profit ?? 'n/a'}. ${x.verdict}`).join('\n')
+      }
+      if (name === 'commerce_tracking') {
+        const r = await t.setOrderTracking(c, { order: i.order, tracking: i.tracking, carrier: i.carrier })
+        if (!r.ok) return r.error
+        ctx.jobs++; await log(c, `Commerce tracking: ${r.summary}`, 'Asked for by staff by voice')
+        return `Saved: ${r.summary}.`
+      }
+      const r = await t.syncNow(c)
+      if (!r.ok) return r.error
+      ctx.jobs++; await log(c, `Commerce sync run: ${r.summary}`, 'Asked for by staff by voice')
+      return r.summary
     }
     if (name === 'vehicle_checks') {
       const { fleetChecksSummary } = await import('@/lib/fleet-checks')
