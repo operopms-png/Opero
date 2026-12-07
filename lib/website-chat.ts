@@ -1,3 +1,4 @@
+import { toCloudName } from '@/lib/ai-brand'
 import { serviceClient } from '@/lib/admin-auth'
 import { logAiUsage } from '@/lib/ai-usage'
 import { sendEmail } from '@/lib/send-email'
@@ -169,7 +170,7 @@ export async function callClaudeChat(system: string, messages: any[], businessId
       'x-api-key': process.env.ANTHROPIC_API_KEY!,
       'anthropic-version': '2023-06-01',
     },
-    body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 700, system, tools: TOOLS, messages }),
+    body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 700, system: toCloudName(system), tools: TOOLS, messages }),
   })
   if (!res.ok) throw new Error(`Claude API error ${res.status}: ${await res.text()}`)
   const data = await res.json()

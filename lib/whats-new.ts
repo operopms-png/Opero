@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-07', title: 'AI name by audience', text: 'NOVOURQ staff keep seeing The Holy Trinity, while client companies, partners and everyone else now see the original Novourq Cloud AI name and baby-blue logo.' },
   { date: '2026-12-07', title: 'Investment Ladder', text: 'A new Investment Ladder tab under Developments shows the seven property investment levels with a photo, outcome and buying criteria for each.' },
   { date: '2026-12-07', title: 'Commerce automation', text: 'Commerce now has automation: it updates supplier prices and stock, pauses and lists eBay products, imports orders, emails suppliers and sends tracking, with Import and Research and Activity tabs.' },
   { date: '2026-12-07', title: 'Commerce', text: 'A new Commerce page under Fleet and Rides in the Platform Owner menu tracks eBay dropshipping: products from wholesale or Amazon, orders and profit after eBay fees.' },

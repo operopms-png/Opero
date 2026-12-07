@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient } from '@/lib/admin-auth'
 import { getCaller } from '@/lib/mailbox'
 import { portalContext, systemPrompt, askClaude, type ChatMsg } from '@/lib/ask-ai'
+import { isStaffCaller, cloudSystem, cloudReply } from '@/lib/ai-brand-server'
 
 // Ask AI — chats are saved per person.
 //   GET  ?kind=general|deal&ref=   -> my chats (titles)
@@ -74,8 +75,11 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     const content = photos.length ? `${message}\n\n[[PHOTOS ${photos.join(' ')}]]` : message
     const messages: ChatMsg[] = [...history, { role: 'user', content, at: new Date().toISOString() }]
     const portal = b.use_portal === false ? null : await portalContext(c).catch(() => null)
-    const r = await askClaude(systemPrompt({ c, portal, web, deal: kind === 'deal' ? b.deal : undefined }), messages, web, c.businessId)
+    const staff = await isStaffCaller(c)
+    const sys = systemPrompt({ c, portal, web, deal: kind === 'deal' ? b.deal : undefined })
+    const r = await askClaude(staff ? sys : cloudSystem(sys), messages, web, c.businessId)
     if (!r.text) return { error: r.error || 'The AI couldn’t answer' }
+    if (!staff) r.text = cloudReply(r.text)
     r.text = await queueMarketingFromReply(c, r.text)
     r.text = await queuePartnerFromReply(c, r.text)
     r.text = await queueNoticeFromReply(c, r.text)

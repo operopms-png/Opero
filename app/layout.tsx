@@ -8,6 +8,7 @@ import HubTabs from '@/components/HubTabs'
 import PageBanner from '@/components/PageBanner'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
 import Sidebar from '@/components/Sidebar'
+import BrandSwap from '@/components/BrandSwap'
 import VoiceDictation from '@/components/VoiceDictation'
 import { supabase } from '@/lib/supabase'
 import { OWNER_ONLY_PATHS } from '@/lib/staffHubs'
@@ -157,6 +158,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="description" content="NOVOURQ staff, owner, landlord, tenant and partner portal" />
       </head>
       <body style={{ margin: 0, background: '#F7F8FA', display: 'flex' }}>
+        <BrandSwap />
         {isPublicRoute ? (
           <main style={{ flex: 1, minWidth: 0, minHeight: '100vh' }}>
             {children}

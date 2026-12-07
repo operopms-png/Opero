@@ -2,6 +2,8 @@
 // The Shield of the Trinity in NOVOURQ navy: Father, Son and Holy Ghost are each God, and none is another.
 // `icon` draws the small version (no words, single lines) for the sidebar and tab bars; otherwise the full diagram.
 import React from 'react'
+import AiMark from './AiMark'
+import { useIsCloudBrand } from '@/lib/use-ai-brand'
 
 type P = [number, number]
 const NAVY = '#14264A'
@@ -13,6 +15,8 @@ export function shieldGeometry(w: number, h: number, r: number, F: P, S: P, H: P
 const trim = (a: P, b: P, r: number): [P, P] => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L; return [[a[0] + ux * r, a[1] + uy * r], [b[0] - ux * r, b[1] - uy * r]] }
 
 export function TrinityIcon({ size = 20, color = 'currentColor', strokeWidth = 1.7 }: { size?: number; color?: string; strokeWidth?: number }) {
+  const cloud = useIsCloudBrand()
+  if (cloud) return <AiMark size={Math.max(size, 18)} dot={false} radius={5} animate={false} />
   const g = shieldGeometry(24, 24, 2.3, [3.8, 4.4], [20.2, 4.4], [12, 19.4], [12, 10.4])
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block', flexShrink: 0 }} aria-hidden="true">
     {g.bands.map(([a, b], i) => { const [p, q] = trim(a, b, g.r); return <path key={i} d={`M${p[0]} ${p[1]}L${q[0]} ${q[1]}`} /> })}
@@ -34,7 +38,13 @@ const R = 58
 const BANDS: [Key | 'god', Key | 'god', 'not' | 'is'][] = [['father', 'son', 'not'], ['father', 'ghost', 'not'], ['son', 'ghost', 'not'], ['father', 'god', 'is'], ['son', 'god', 'is'], ['ghost', 'god', 'is']]
 const NAME: Record<Key | 'god', string> = { father: 'Father', son: 'Son', ghost: 'Holy Ghost', god: 'God' }
 
-export default function TrinityShield({ width = 560, onPick, selected, lite = false, period = 14 }: { width?: number | string; color?: string; onPick?: (k: Key) => void; selected?: Key | null; lite?: boolean; period?: number }) {
+type ShieldProps = { width?: number | string; color?: string; onPick?: (k: Key) => void; selected?: Key | null; lite?: boolean; period?: number }
+export default function TrinityShield(p: ShieldProps) {
+  const cloud = useIsCloudBrand()
+  if (cloud) return <div style={{ display: 'flex', justifyContent: 'center' }}><AiMark size={typeof p.width === 'number' ? Math.min(p.width, 220) : 160} bare /></div>
+  return <TrinityShieldFull {...p} />
+}
+function TrinityShieldFull({ width = 560, onPick, selected, lite = false, period = 14 }: ShieldProps) {
   const [th, setTh] = React.useState(0)
   const [still, setStill] = React.useState(false)
   React.useEffect(() => {
@@ -119,5 +129,7 @@ export default function TrinityShield({ width = 560, onPick, selected, lite = fa
 
 // The exact shield as a small spinning logo (Dashboard box, floating Holy Ghost button). `fast` speeds it up while the Holy Ghost is working or speaking.
 export function TrinitySpin({ size = 40, fast = false }: { size?: number; fast?: boolean }) {
+  const cloud = useIsCloudBrand()
+  if (cloud) return <AiMark size={size} bare />
   return <TrinityShield lite width={size} period={fast ? 5 : 16} />
 }

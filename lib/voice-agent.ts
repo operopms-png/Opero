@@ -429,7 +429,9 @@ export async function runAgent(c: Caller, text: string, history: { role: 'user' 
   const key = process.env.ANTHROPIC_API_KEY
   if (!key) return { reply: 'Sorry, the AI is not switched on for this account yet.', jobs: 0, actions: [] }
   const portal = await cachedPortal(c)
-  const system = systemPrompt({ c, portal, web: false }) + RULES + (call ? '\nThis is a live phone call. Talk like a capable colleague, warm and brief, and use what was said earlier in the call.' : '')
+  const staff = await (await import('@/lib/ai-brand-server')).isStaffCaller(c)
+  const baseSystem = systemPrompt({ c, portal, web: false }) + RULES + (call ? '\nThis is a live phone call. Talk like a capable colleague, warm and brief, and use what was said earlier in the call.' : '')
+  const system = staff ? baseSystem : (await import('@/lib/ai-brand-server')).cloudSystem(baseSystem)
   const messages: Msg[] = [...history.slice(-8), { role: 'user', content: text }]
   const ctx: Ctx = { c, actions: [], jobs: 0 }
   let reply = ''
@@ -451,5 +453,6 @@ export async function runAgent(c: Caller, text: string, history: { role: 'user' 
     for (const u of uses) results.push({ type: 'tool_result', tool_use_id: u.id, content: await runTool(ctx, u.name, u.input || {}) })
     messages.push({ role: 'user', content: results })
   }
-  return { reply: reply.replace(/[*_#`]/g, '').trim() || 'Done.', jobs: ctx.jobs, actions: ctx.actions }
+  const clean = reply.replace(/[*_#`]/g, '').trim() || 'Done.'
+  return { reply: staff ? clean : (await import('@/lib/ai-brand-server')).cloudReply(clean), jobs: ctx.jobs, actions: ctx.actions }
 }

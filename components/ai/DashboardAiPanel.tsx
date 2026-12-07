@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { staffApi } from '../../lib/staff-api'
 import { TrinitySpin } from './TrinityShield'
+import { useIsCloudBrand } from '@/lib/use-ai-brand'
 
 const K = { ink: '#0f2150', mid: '#34508a', muted: '#5470a8', soft: '#7a8fbd', line: '#e3ecfa', blue: '#2f5bd6', chip: '#eef4ff', chipLine: '#cfe0f7' }
 const box: React.CSSProperties = { background: 'rgba(255,255,255,.85)', border: '1px solid rgba(47,91,214,.14)', borderRadius: 16, boxShadow: '0 6px 20px rgba(47,91,214,.08)' }
@@ -19,6 +20,7 @@ function ago(iso?: string | null) {
 }
 
 export default function DashboardAiPanel({ mapSlot, portfolioSlot }: { mapSlot?: React.ReactNode; portfolioSlot?: React.ReactNode }) {
+  const cloud = useIsCloudBrand()
   const [ov, setOv] = useState<any>(null)
   const [wf, setWf] = useState<any[] | null>(null)
   const [act, setAct] = useState<any[] | null>(null)
@@ -128,10 +130,10 @@ export default function DashboardAiPanel({ mapSlot, portfolioSlot }: { mapSlot?:
       <h2 style={{ ...head, color: '#34508a', fontSize: 13 }}>The Holy Trinity at work</h2>
       <div className="ai-strip">
         <div style={{ background: 'linear-gradient(135deg,#2f5bd6,#4f7fe8)', color: '#fff', borderRadius: 16, padding: 16, boxShadow: '0 10px 28px rgba(47,91,214,.3)' }}>
-          <div style={{ fontSize: 12, color: '#d6e3ff' }}>Father, Son and Holy Ghost</div>
-          <div style={{ fontSize: 32, fontWeight: 800, margin: '4px 0 8px', letterSpacing: '-.02em' }}>{ov ? `${on} of ${total} jobs on` : '…'}</div>
+          <div style={{ fontSize: 12, color: '#d6e3ff' }}>{cloud ? 'Novourq Cloud AI skills on' : 'Father, Son and Holy Ghost'}</div>
+          <div style={{ fontSize: 32, fontWeight: 800, margin: '4px 0 8px', letterSpacing: '-.02em' }}>{ov ? (cloud ? `${on} of ${total}` : `${on} of ${total} jobs on`) : '…'}</div>
           <div style={{ height: 7, borderRadius: 7, background: 'rgba(255,255,255,.28)', overflow: 'hidden' }}><div style={{ width: `${pct}%`, height: '100%', background: '#fff', borderRadius: 7 }} /></div>
-          <div style={{ fontSize: 12, color: '#d6e3ff', marginTop: 8 }}>{ov ? (on < total ? 'jobs switched on between the three agents. Switch on the rest so they cover every area.' : 'jobs switched on. The three agents are covering every area.') : ''}</div>
+          <div style={{ fontSize: 12, color: '#d6e3ff', marginTop: 8 }}>{ov ? (cloud ? (on < total ? 'skills switched on. Switch on the rest so it works across every area.' : 'skills switched on. Novourq Cloud AI is working across every area.') : (on < total ? 'jobs switched on between the three agents. Switch on the rest so they cover every area.' : 'jobs switched on. The three agents are covering every area.')) : ''}</div>
         </div>
         {stat('Waiting for approval', ov ? ov.approvals : '…', ov?.approvals ? 'drafts need a decision' : 'nothing in the queue', '/staff-centre/ai-command-centre/approvals')}
         {stat('Approved and sent', ov ? ov.sent30 : '…', 'in the last 30 days', '/staff-centre/ai-command-centre/results')}
@@ -143,12 +145,17 @@ export default function DashboardAiPanel({ mapSlot, portfolioSlot }: { mapSlot?:
       <div style={{ ...box, padding: 18, display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
         <span style={{ width: 104, flex: 'none' }}><TrinitySpin size={104} /></span>
         <span style={{ flex: '1 1 260px', minWidth: 0 }}>
+          {cloud ? (<>
+            <b style={{ display: 'block', fontSize: 15, color: K.ink }}>One AI running your whole business</b>
+            <small style={{ display: 'block', fontSize: 12.5, color: K.muted, marginTop: 2 }}>{ov ? `${on} skills switched on` : 'Loading…'}{act && act[0] ? ` · last action ${ago(act[0].at)}` : ''}. Ask it anything about your portfolio, or message it from your phone.</small>
+          </>) : (<>
           <b style={{ display: 'block', fontSize: 15, color: K.ink }}>Three agents running your whole business</b>
           <ul style={{ listStyle: 'none', margin: '6px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
             {[['The Father', 'Reads the business, ranks what matters today, plans and forecasts.'], ['The Son', 'Runs the eight divisions and the workers in them.'], ['The Holy Ghost', 'You in AI form. Watches around the clock and recommends on waiting drafts; you tap.']].map(([n, d]) => (
               <li key={n} style={{ fontSize: 12.5, color: K.muted, lineHeight: 1.4 }}><b style={{ color: K.ink }}>{n}:</b> {d}</li>
             ))}
           </ul>
+          </>)}
         </span>
         <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {[['Ask The Holy Trinity', '/staff-centre/ask-grok'], ['Phone Assistant', '/settings?section=Phone%20Assistant'], ['AI Authority', '/settings?section=AI%20Authority']].map(([l, h]) => (
