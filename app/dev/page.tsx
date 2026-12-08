@@ -918,7 +918,8 @@ export default function DevPage() {
                 const pct = pBudget > 0 ? Math.round((pSpent / pBudget) * 100) : 0
                 const sc = STATUS_COLORS[p.status] ?? STATUS_COLORS.planning
                 return (
-                  <div key={p.id} style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'20px 24px' }}>
+                  <div key={p.id} style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'20px 24px', overflow:'hidden' }}>
+                    {p.image_url && <img src={p.image_url} alt={p.name} style={{ display:'block', width:'calc(100% + 48px)', margin:'-20px -24px 16px', height:190, objectFit:'cover' }} />}
                     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:8 }}>
                       <div style={{ fontWeight:600, fontSize:15, color:'#323338' }}>{p.name}</div>
                       <span style={{ fontSize:11, fontWeight:600, padding:'2px 8px', borderRadius:20, background:sc.bg, color:sc.color, textTransform:'capitalize' }}>{p.status}</span>
@@ -1204,7 +1205,9 @@ export default function DevPage() {
               {units.length===0 ? <div style={{ textAlign:'center' as const, padding:80, color:'#98A2B3', fontSize:14 }}>No units yet — add the individual plots/units that make up a project.</div> :
               units.map((u:any)=>(
                 <div key={u.id} style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'16px 20px', display:'flex', alignItems:'center', gap:16 }}>
-                  <div style={{ width:44, height:44, borderRadius:10, background:'#EDE9FE', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, fontSize:14, color:'#2F6DB5', flexShrink:0 }}>{u.unit_number?.slice(0,3)}</div>
+                  {u.image_url
+                    ? <img src={u.image_url} alt={`Plot ${u.unit_number}`} style={{ width:64, height:48, borderRadius:8, objectFit:'cover', flexShrink:0 }} />
+                    : <div style={{ width:44, height:44, borderRadius:10, background:'#EDE9FE', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, fontSize:14, color:'#2F6DB5', flexShrink:0 }}>{u.unit_number?.slice(0,3)}</div>}
                   <div style={{ flex:1 }}>
                     <div style={{ fontWeight:600, fontSize:14, color:'#323338' }}>Plot {u.unit_number} {u.unit_type?`· ${u.unit_type}`:''}</div>
                     <div style={{ fontSize:12, color:'#667085', marginTop:2 }}>{u.dev_projects?.name??'—'} {u.size_sqft?`· ${u.size_sqft} sqft`:''}</div>
@@ -1547,6 +1550,11 @@ export default function DevPage() {
                 <div><label style={lbl}>Completion Date</label><input type="date" style={inp} value={form.completion_date??''} onChange={e=>setForm({...form,completion_date:e.target.value})}/></div>
               </div>
             </>)}
+            <div>
+              {form.image_url && <img src={form.image_url} alt="Unit photo" style={{ display:'block', width:'100%', height:150, objectFit:'cover', borderRadius:8, marginBottom:8 }} />}
+              <FileUpload label="Photo or render (shown on the unit row)" value={form.image_url??''} onChange={url=>setForm({...form,image_url:url})} folder="dev-units" imageOnly />
+              {form.image_url && <button type="button" onClick={()=>setForm({...form,image_url:null})} style={{ marginTop:6, fontSize:12, color:'#B42318', background:'none', border:'none', cursor:'pointer', padding:0 }}>Remove photo</button>}
+            </div>
             <div><label style={lbl}>Notes</label><textarea style={{...inp,resize:'vertical'}} rows={2} value={form.notes??''} onChange={e=>setForm({...form,notes:e.target.value})}/></div>
           </div>
           <div style={{ display:'flex', gap:10, marginTop:24 }}>
