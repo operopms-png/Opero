@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-08', title: 'Land and building size', text: 'Development projects now have Land size and Building size in square feet, shown on the project card, and each unit has a Unit size.' },
   { date: '2026-12-08', title: 'Photos on development units', text: 'Each development unit can now have a photo or render (Real Estate Intelligence → Developments → Projects → Units → Edit) that shows on its row.' },
   { date: '2026-12-07', title: 'AI name by audience', text: 'NOVOURQ staff keep seeing The Holy Trinity, while client companies, partners and everyone else now see the original Novourq Cloud AI name and baby-blue logo.' },
   { date: '2026-12-07', title: 'Investment Ladder', text: 'A new Investment Ladder tab under Developments shows the seven property investment levels with a photo, outcome and buying criteria for each.' },

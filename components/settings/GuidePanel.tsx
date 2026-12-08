@@ -176,6 +176,7 @@ const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: strin
   ] },
   { id: 'project-image', title: 'Development project main image', steps: [
     'Where: Real Estate Intelligence → Developments → Projects. Press New Project, or Edit on an existing one, and use Main image to upload a JPG, PNG or WebP render or photo.',
+    'Land and building size: Real Estate Intelligence → Developments → Projects. Press New Project, or Edit, and fill in Land size (sq ft) and Building size (sq ft, total of all floors); they show on the project card. Each unit\'s size is Unit size (sq ft) under Units.',
     'Unit photo: Real Estate Intelligence → Developments → Projects → Units. Press Add Unit, or Edit on a unit, and use Photo or render to upload a JPG, PNG or WebP. It shows as a thumbnail on that unit\'s row. One photo per unit; Remove photo takes it off.',
     'The image shows at the top of the project card and in the side panel when you open the project on the Map. Press Remove image to take it off.',
     'Projects with no image look as they did before. Images belong to your company only.',

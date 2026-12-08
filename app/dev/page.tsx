@@ -926,6 +926,7 @@ export default function DevPage() {
                     </div>
                     <div style={{ fontSize:13, color:'#667085', marginBottom:4 }}>{p.location}</div>
                     <div style={{ fontSize:13, color:'#667085', marginBottom:12 }}>{p.description}</div>
+                    {(p.land_size_sqft || p.building_size_sqft) && <div style={{ fontSize:12, color:'#667085', marginBottom:12 }}>{p.land_size_sqft ? `Land ${Number(p.land_size_sqft).toLocaleString()} sq ft` : ''}{p.land_size_sqft && p.building_size_sqft ? ' · ' : ''}{p.building_size_sqft ? `Building ${Number(p.building_size_sqft).toLocaleString()} sq ft` : ''}</div>}
                     <div style={{ display:'flex', justifyContent:'space-between', fontSize:12, color:'#667085', marginBottom:8 }}>
                       <span>Budget: {cur()}{pBudget.toLocaleString()}</span>
                       <span>Spent: {cur()}{pSpent.toLocaleString()} ({pct}%)</span>
@@ -1357,6 +1358,10 @@ export default function DevPage() {
               <div><label style={lbl}>Total Budget ({cur()})</label><input type="number" style={inp} value={form.total_budget??''} onChange={e=>setForm({...form,total_budget:parseFloat(e.target.value)})}/></div>
               <div><label style={lbl}>Spent So Far ({cur()})</label><input type="number" style={inp} value={form.spent??''} onChange={e=>setForm({...form,spent:parseFloat(e.target.value)})}/></div>
             </div>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+              <div><label style={lbl}>Land size (sq ft)</label><input type="number" style={inp} value={form.land_size_sqft??''} onChange={e=>setForm({...form,land_size_sqft:e.target.value?parseFloat(e.target.value):null})} placeholder="e.g. 10890 (quarter acre)"/></div>
+              <div><label style={lbl}>Building size (sq ft, total)</label><input type="number" style={inp} value={form.building_size_sqft??''} onChange={e=>setForm({...form,building_size_sqft:e.target.value?parseFloat(e.target.value):null})} placeholder="All floors together"/></div>
+            </div>
           </div>
           <div style={{ display:'flex', gap:10, marginTop:24 }}>
             <button onClick={()=>{setModal(null);setEditId(null);setForm({})}} style={{ flex:1, padding:'10px', borderRadius:8, border:'1px solid #E5E7EB', background:'#fff', fontSize:14, cursor:'pointer', fontFamily:'inherit' }}>Cancel</button>
@@ -1527,7 +1532,7 @@ export default function DevPage() {
               <div><label style={lbl}>Type</label><input style={inp} value={form.unit_type??''} onChange={e=>setForm({...form,unit_type:e.target.value})} placeholder="e.g. 2-Bed Apartment"/></div>
             </div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
-              <div><label style={lbl}>Size (sqft)</label><input type="number" style={inp} value={form.size_sqft??''} onChange={e=>setForm({...form,size_sqft:e.target.value?parseFloat(e.target.value):null})}/></div>
+              <div><label style={lbl}>Unit size (sq ft)</label><input type="number" style={inp} value={form.size_sqft??''} onChange={e=>setForm({...form,size_sqft:e.target.value?parseFloat(e.target.value):null})}/></div>
               <div><label style={lbl}>Price ({cur()})</label><input type="number" style={inp} value={form.price??''} onChange={e=>setForm({...form,price:e.target.value?parseFloat(e.target.value):null})}/></div>
             </div>
             <div><label style={lbl}>Status</label>
