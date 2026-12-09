@@ -226,6 +226,7 @@ export default function DevPage() {
   const [devExpenses, setDevExpenses] = useState<any[]>([])
   const [savings, setSavings] = useState<any[]>([])
   const [checklistProjectId, setChecklistProjectId] = useState('')
+  const [msProject, setMsProject] = useState('')
   const [expandedPhase, setExpandedPhase] = useState<string|null>(null)
   const [editTaskId, setEditTaskId] = useState<string|null>(null)
   const [editTaskName, setEditTaskName] = useState('')
@@ -1119,16 +1120,33 @@ export default function DevPage() {
         {tab==='Investment Ladder' && <InvestmentLadder />}
 
         {/* MILESTONES */}
-        {tab==='Milestones' && (
+        {tab==='Milestones' && (() => {
+          // One project at a time. Default: the first project that has milestones; "All projects" is still on the list.
+          const withMs = projects.filter(pr => milestones.some(m => m.project_id === pr.id))
+          const sel = msProject || withMs[0]?.id || 'all'
+          const shown = milestones.filter(m => sel === 'all' || m.project_id === sel)
+            .sort((x:any, y:any) => (x.sort_order ?? 1e9) - (y.sort_order ?? 1e9))
+          const doneN = shown.filter(m => m.status === 'completed').length
+          return (
           <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-            {milestones.length===0 ? <div style={{ textAlign:'center', padding:80, color:'#98A2B3', fontSize:14 }}>No milestones yet</div> :
-            milestones.map(m=>{
+            <div style={{ display:'flex', alignItems:'flex-end', justifyContent:'space-between', gap:12, flexWrap:'wrap', marginBottom:6 }}>
+              <div>
+                <label style={lbl}>Project</label>
+                <select value={sel} onChange={e=>setMsProject(e.target.value)} style={{...inp,maxWidth:320,cursor:'pointer'}}>
+                  {projects.map(pr=><option key={pr.id} value={pr.id}>{pr.name} ({milestones.filter(m=>m.project_id===pr.id).length})</option>)}
+                  <option value="all">All projects ({milestones.length})</option>
+                </select>
+              </div>
+              {shown.length>0 && <div style={{ fontSize:13, color:'#667085' }}>{doneN} of {shown.length} complete</div>}
+            </div>
+            {shown.length===0 ? <div style={{ textAlign:'center', padding:80, color:'#98A2B3', fontSize:14 }}>No milestones for this project yet</div> :
+            shown.map(m=>{
               const overdue = m.due_date && m.due_date < today && m.status !== 'completed'
               return (
                 <div key={m.id} style={{ background:'#fff', borderRadius:12, border:`1px solid ${overdue?'#FEE2E2':'#E4E7EC'}`, padding:'16px 20px', display:'grid', gridTemplateColumns:'1fr auto auto auto auto', alignItems:'center', gap:16 }}>
                   <div>
-                    <div style={{ fontWeight:600, fontSize:14, color:'#323338', marginBottom:2 }}>{m.name}</div>
-                    <div style={{ fontSize:12, color:'#667085' }}>{m.dev_projects?.name} · Due: {m.due_date??'—'}{overdue?' · Overdue':''}</div>
+                    <div style={{ fontWeight:600, fontSize:14, color:'#323338', marginBottom:2 }}>{m.step_no ? `${m.step_no}  ` : ''}{m.name}</div>
+                    <div style={{ fontSize:12, color:'#667085' }}>{sel==='all' ? `${m.dev_projects?.name} · ` : ''}{m.phase ? `${m.phase} · ` : ''}Due: {m.due_date??'—'}{overdue?' · Overdue':''}</div>
                   </div>
                   <span style={{ fontSize:11, fontWeight:600, padding:'2px 8px', borderRadius:20, background:overdue?'#FEE2E2':STATUS_COLORS[m.status]?.bg??'#EAF3FC', color:overdue?'#DC2626':STATUS_COLORS[m.status]?.color??'#2F6DB5', textTransform:'capitalize' }}>{m.status}</span>
                   <select value={m.status} onChange={async e=>{await supabase.from('dev_milestones').update({status:e.target.value}).eq('id',m.id);loadAll()}} style={{ padding:'6px 10px', borderRadius:8, border:'1px solid #E4E7EC', fontSize:13, fontFamily:'inherit' }}>
@@ -1142,7 +1160,8 @@ export default function DevPage() {
               )
             })}
           </div>
-        )}
+          )
+        })()}
 
         {tab==='Checklist' && (
           <PhaseTracker projects={projects} projectId={checklistProjectId} setProjectId={setChecklistProjectId}
