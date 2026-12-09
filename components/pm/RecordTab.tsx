@@ -25,7 +25,7 @@ export type RecordTabConfig = {
 const lbl: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: '#344054', marginBottom: 4 }
 const inp: React.CSSProperties = { width: '100%', padding: '9px 11px', border: '1px solid #D0D5DD', borderRadius: 8, fontSize: 14, boxSizing: 'border-box', background: '#fff' }
 
-export default function RecordTab({ cfg, userId, properties, readOnly }: { cfg: RecordTabConfig; userId: string; properties: any[]; readOnly?: boolean }) {
+export default function RecordTab({ cfg, userId, properties, readOnly, projectId, onProjectId }: { cfg: RecordTabConfig; userId: string; properties: any[]; readOnly?: boolean; projectId?: string; onProjectId?: (id: string) => void }) {
   const [rows, setRows] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState(false)
@@ -44,9 +44,13 @@ export default function RecordTab({ cfg, userId, properties, readOnly }: { cfg: 
   useEffect(() => { load() /* eslint-disable-next-line */ }, [userId, cfg.table])
 
   const sym = (r: any) => CUR_SYM[(cfg.parent ? r[cfg.parent.table]?.currency : r.pm_properties?.currency) as string] ?? cur()
-  const summary = useMemo(() => cfg.summary?.(rows, today) ?? [], [rows, cfg, today])
+  // Development tabs: one project at a time, picked from a drop-down that is shared with the other Developments tabs.
+  const projKey = cfg.fields.find(f => f.type === 'property')?.key
+  const byProject = !!(cfg.parent && onProjectId && projKey)
+  const shown = useMemo(() => (byProject && projectId && projectId !== 'all') ? rows.filter(r => r[projKey as string] === projectId) : rows, [rows, byProject, projectId, projKey])
+  const summary = useMemo(() => cfg.summary?.(shown, today) ?? [], [shown, cfg, today])
 
-  function openAdd() { setForm({ ...(cfg.defaults ?? {}) }); setEditId(null); setErr(''); setModal(true) }
+  function openAdd() { setForm({ ...(cfg.defaults ?? {}), ...(byProject && projectId && projectId !== 'all' ? { [projKey as string]: projectId } : {}) }); setEditId(null); setErr(''); setModal(true) }
   function openEdit(r: any) {
     const f: Record<string, any> = {}
     for (const fd of cfg.fields) f[fd.key] = r[fd.key] ?? ''
@@ -84,6 +88,15 @@ export default function RecordTab({ cfg, userId, properties, readOnly }: { cfg: 
 
   return (
     <div>
+      {byProject && (
+        <div style={{ marginBottom: 14 }}>
+          <label style={lbl}>{cfg.parent?.label ? cfg.parent.label.charAt(0).toUpperCase() + cfg.parent.label.slice(1) : 'Project'}</label>
+          <select value={projectId || 'all'} onChange={e => onProjectId!(e.target.value)} style={{ ...inp, maxWidth: 320, cursor: 'pointer' }}>
+            {properties.map((p: any) => <option key={p.id} value={p.id}>{p.name} ({rows.filter(r => r[projKey as string] === p.id).length})</option>)}
+            <option value="all">All projects ({rows.length})</option>
+          </select>
+        </div>
+      )}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           {summary.map(s => (
@@ -102,8 +115,8 @@ export default function RecordTab({ cfg, userId, properties, readOnly }: { cfg: 
             {cfg.columns.map(c => <span key={c.label}>{c.label}</span>)}<span></span>
           </div>
           {loading ? <div style={{ textAlign: 'center', padding: 50, color: '#98A2B3', fontSize: 14 }}>Loading</div>
-            : rows.length === 0 ? <div style={{ textAlign: 'center', padding: 60, color: '#98A2B3', fontSize: 14 }}>{cfg.empty}</div>
-            : rows.map(r => (
+            : shown.length === 0 ? <div style={{ textAlign: 'center', padding: 60, color: '#98A2B3', fontSize: 14 }}>{cfg.empty}</div>
+            : shown.map(r => (
               <div key={r.id} style={{ borderBottom: '1px solid #F2F4F7', background: openId === r.id ? '#F8FAFF' : undefined }}>
               <div style={{ display: 'grid', gridTemplateColumns: grid, padding: '13px 20px', fontSize: 13, color: '#344054', alignItems: 'center' }}>
                 {cfg.columns.map(c => <span key={c.label}>{c.render(r, { sym, today })}</span>)}

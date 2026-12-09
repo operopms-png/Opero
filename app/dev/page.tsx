@@ -230,9 +230,10 @@ export default function DevPage() {
   const [devExpenses, setDevExpenses] = useState<any[]>([])
   const [savings, setSavings] = useState<any[]>([])
   const [approvals, setApprovals] = useState<any[]>([])
-  const [checklistProjectId, setChecklistProjectId] = useState('')
-  const [msProject, setMsProject] = useState('')
-  const [unitProject, setUnitProject] = useState('')
+  // One project picked once and shared by every Developments tab (Checklist, Milestones, Units, Planning & Approvals and the record tabs). Remembered in this browser.
+  const [devProject, setDevProjectRaw] = useState('')
+  const setDevProject = (id: string) => { setDevProjectRaw(id); try { localStorage.setItem('dev-selected-project', id) } catch { /* not kept */ } }
+  useEffect(() => { try { const v = localStorage.getItem('dev-selected-project'); if (v) setDevProjectRaw(v) } catch { /* default */ } }, [])
   const [expandedPhase, setExpandedPhase] = useState<string|null>(null)
   const [editTaskId, setEditTaskId] = useState<string|null>(null)
   const [editTaskName, setEditTaskName] = useState('')
@@ -455,6 +456,10 @@ export default function DevPage() {
     setForm(clean); setEditId(record.id); setModal(modalName)
   }
 
+  const effProject = (devProject === 'all' || projects.some(pr => pr.id === devProject)) ? devProject
+    : (projects.find(pr => milestones.some(m => m.project_id === pr.id))?.id ?? projects[0]?.id ?? '')
+  const checklistProjectId = effProject === 'all' ? '' : effProject
+  const setChecklistProjectId = setDevProject
   const totalBudget = budgetItems.reduce((s, b) => s + (b.budgeted ?? 0), 0)
   // Spent = budget-line actuals + expenses logged against phase steps (one real cost is recorded once, in one place)
   const totalSpent = budgetItems.reduce((s, b) => s + (b.actual ?? 0), 0) + devExpenses.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0)
@@ -691,19 +696,19 @@ export default function DevPage() {
 
         {tab==='Pipeline'&&<RecordTab cfg={DEV_PIPELINE} userId={acctId} properties={projects} />}
         {tab==='Land & Sites'&&<RecordTab cfg={DEV_LAND} userId={acctId} properties={projects} />}
-        {tab==='Planning & Approvals'&&<RecordTab cfg={DEV_PLANNING} userId={acctId} properties={projects} />}
-        {tab==='Design'&&<RecordTab cfg={DEV_DESIGNS} userId={acctId} properties={projects} />}
-        {tab==='Project Team'&&<RecordTab cfg={DEV_TEAM} userId={acctId} properties={projects} />}
-        {tab==='Construction Schedule'&&<RecordTab cfg={DEV_WORK_PACKAGES} userId={acctId} properties={projects} />}
-        {tab==='Procurement'&&<RecordTab cfg={DEV_PROCUREMENT} userId={acctId} properties={projects} />}
-        {tab==='Handover'&&<RecordTab cfg={DEV_HANDOVER} userId={acctId} properties={projects} />}
-        {tab==='Tenders & Agreements'&&<RecordTab cfg={DEV_TENDERS} userId={acctId} properties={projects} />}
-        {tab==='Risk Register'&&<RecordTab cfg={DEV_RISKS} userId={acctId} properties={projects} />}
-        {tab==='Project Finance'&&<RecordTab cfg={DEV_FUNDING} userId={acctId} properties={projects} />}
-        {tab==='Site Assessments'&&<RecordTab cfg={DEV_SITE_ASSESSMENTS} userId={acctId} properties={projects} />}
-        {tab==='Stock & Materials'&&<RecordTab cfg={DEV_STOCK} userId={acctId} properties={projects} />}
-        {tab==='Team Schedule'&&<RecordTab cfg={DEV_SCHEDULES} userId={acctId} properties={projects} />}
-        {tab==='Insurance & Regulations'&&<RecordTab cfg={DEV_INSURANCE} userId={acctId} properties={projects} />}
+        {tab==='Planning & Approvals'&&<RecordTab cfg={DEV_PLANNING} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
+        {tab==='Design'&&<RecordTab cfg={DEV_DESIGNS} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
+        {tab==='Project Team'&&<RecordTab cfg={DEV_TEAM} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
+        {tab==='Construction Schedule'&&<RecordTab cfg={DEV_WORK_PACKAGES} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
+        {tab==='Procurement'&&<RecordTab cfg={DEV_PROCUREMENT} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
+        {tab==='Handover'&&<RecordTab cfg={DEV_HANDOVER} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
+        {tab==='Tenders & Agreements'&&<RecordTab cfg={DEV_TENDERS} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
+        {tab==='Risk Register'&&<RecordTab cfg={DEV_RISKS} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
+        {tab==='Project Finance'&&<RecordTab cfg={DEV_FUNDING} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
+        {tab==='Site Assessments'&&<RecordTab cfg={DEV_SITE_ASSESSMENTS} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
+        {tab==='Stock & Materials'&&<RecordTab cfg={DEV_STOCK} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
+        {tab==='Team Schedule'&&<RecordTab cfg={DEV_SCHEDULES} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
+        {tab==='Insurance & Regulations'&&<RecordTab cfg={DEV_INSURANCE} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
         {tab==='Cash Flow & Profit'&&<CashFlowProfit userId={acctId} />}
         {tab==='Build-to-Rent'&&<BuildToRent userId={acctId} projects={projects} />}
         {tab==='Development Reports'&&<DevReports userId={acctId} />}
@@ -1130,8 +1135,7 @@ export default function DevPage() {
         {/* MILESTONES */}
         {tab==='Milestones' && (() => {
           // One project at a time. Default: the first project that has milestones; "All projects" is still on the list.
-          const withMs = projects.filter(pr => milestones.some(m => m.project_id === pr.id))
-          const sel = msProject || withMs[0]?.id || 'all'
+          const sel = effProject || 'all'
           const shown = milestones.filter(m => sel === 'all' || m.project_id === sel)
             .sort((x:any, y:any) => (x.sort_order ?? 1e9) - (y.sort_order ?? 1e9))
           const doneN = shown.filter(m => m.status === 'completed').length
@@ -1140,7 +1144,7 @@ export default function DevPage() {
             <div style={{ display:'flex', alignItems:'flex-end', justifyContent:'space-between', gap:12, flexWrap:'wrap', marginBottom:6 }}>
               <div>
                 <label style={lbl}>Project</label>
-                <select value={sel} onChange={e=>setMsProject(e.target.value)} style={{...inp,maxWidth:320,cursor:'pointer'}}>
+                <select value={sel} onChange={e=>setDevProject(e.target.value)} style={{...inp,maxWidth:320,cursor:'pointer'}}>
                   {projects.map(pr=><option key={pr.id} value={pr.id}>{pr.name} ({milestones.filter(m=>m.project_id===pr.id).length})</option>)}
                   <option value="all">All projects ({milestones.length})</option>
                 </select>
@@ -1188,8 +1192,7 @@ export default function DevPage() {
             Completed: { bg:'#F3F4F6', color:'#6B7280' },
           }
           // One project at a time. Default: the first project that has units; "All projects" is still on the list.
-          const withUnits = projects.filter(pr => units.some(u => u.project_id === pr.id))
-          const selU = unitProject || withUnits[0]?.id || 'all'
+          const selU = effProject || 'all'
           const shownUnits = units.filter(u => selU === 'all' || u.project_id === selU)
           const soldByCur: Record<string,number> = {}
           shownUnits.filter(u=>u.status==='Completed').forEach(u=>{ const k = priceSymbol(u.price_currency); soldByCur[k] = (soldByCur[k]||0) + (parseFloat(u.price)||0) })
@@ -1199,7 +1202,7 @@ export default function DevPage() {
             <p style={{ fontSize:13.5, color:'#667085', margin:'0 0 14px' }}>Showcase: your projects appear on the <a href="/property/map" style={{ color:'#2F6DB5', fontWeight:600 }}>Map</a> as In development. Select one and press View floors to see these units by floor, add each unit's floor plan, and open it in 3D to walk through before it is built.</p>
             <div style={{ marginBottom:16 }}>
               <label style={lbl}>Project</label>
-              <select value={selU} onChange={e=>setUnitProject(e.target.value)} style={{...inp,maxWidth:320,cursor:'pointer'}}>
+              <select value={selU} onChange={e=>setDevProject(e.target.value)} style={{...inp,maxWidth:320,cursor:'pointer'}}>
                 {projects.map(pr=><option key={pr.id} value={pr.id}>{pr.name} ({units.filter(u=>u.project_id===pr.id).length} units)</option>)}
                 <option value="all">All projects ({units.length} units)</option>
               </select>
