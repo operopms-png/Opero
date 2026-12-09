@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-09', title: 'Units, not plots', text: 'In Developments, Units now says Unit 101 instead of Plot 101, so apartments are named correctly.' },
   { date: '2026-12-09', title: 'Units by project', text: 'In Developments, Units now shows one project at a time from a drop-down, with the counts and sales value for that project only.' },
   { date: '2026-12-09', title: 'Milestones by project', text: 'In Developments, Milestones now shows one project at a time from a drop-down, instead of every project together.' },
   { date: '2026-12-09', title: 'Development phases, savings and expenses', text: 'In Developments, Checklist, each project now has phases with steps, savings towards the build and expenses logged per step, all shown together on the project card and the Developments dashboard.' },

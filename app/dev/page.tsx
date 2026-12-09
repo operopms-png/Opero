@@ -1211,10 +1211,10 @@ export default function DevPage() {
               [...shownUnits].sort((x:any,y:any)=>String(x.unit_number).localeCompare(String(y.unit_number),undefined,{numeric:true})).map((u:any)=>(
                 <div key={u.id} style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'16px 20px', display:'flex', alignItems:'center', gap:16 }}>
                   {u.image_url
-                    ? <img src={u.image_url} alt={`Plot ${u.unit_number}`} style={{ width:64, height:48, borderRadius:8, objectFit:'cover', flexShrink:0 }} />
+                    ? <img src={u.image_url} alt={`Unit ${u.unit_number}`} style={{ width:64, height:48, borderRadius:8, objectFit:'cover', flexShrink:0 }} />
                     : <div style={{ width:44, height:44, borderRadius:10, background:'#EDE9FE', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, fontSize:14, color:'#2F6DB5', flexShrink:0 }}>{u.unit_number?.slice(0,3)}</div>}
                   <div style={{ flex:1 }}>
-                    <div style={{ fontWeight:600, fontSize:14, color:'#323338' }}>Plot {u.unit_number} {u.unit_type?`· ${u.unit_type}`:''}</div>
+                    <div style={{ fontWeight:600, fontSize:14, color:'#323338' }}>Unit {u.unit_number} {u.unit_type?`· ${u.unit_type}`:''}</div>
                     <div style={{ fontSize:12, color:'#667085', marginTop:2 }}>{u.dev_projects?.name??'—'} {u.size_sqft?`· ${u.size_sqft} sqft`:''}</div>
                     {u.buyer_name && <div style={{ fontSize:12, color:'#98A2B3', marginTop:2 }}>Buyer: {u.buyer_name} {u.buyer_solicitor?`· ${u.buyer_solicitor}`:''}</div>}
                   </div>
@@ -1295,7 +1295,7 @@ export default function DevPage() {
                 <div key={s.id} style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'16px 20px', display:'flex', alignItems:'center', gap:16 }}>
                   <div style={{ flex:1 }}>
                     <div style={{ fontWeight:600, fontSize:14, color:'#323338' }}>{s.title} <span style={{ fontSize:11, fontWeight:700, color:PRIORITY_COLORS[s.priority] }}>· {s.priority}</span></div>
-                    <div style={{ fontSize:12, color:'#667085', marginTop:2 }}>{s.dev_projects?.name??'—'} {s.dev_units?.unit_number?`· Plot ${s.dev_units.unit_number}`:''} {s.assigned_to?`· Assigned: ${s.assigned_to}`:''}</div>
+                    <div style={{ fontSize:12, color:'#667085', marginTop:2 }}>{s.dev_projects?.name??'—'} {s.dev_units?.unit_number?`· Unit ${s.dev_units.unit_number}`:''} {s.assigned_to?`· Assigned: ${s.assigned_to}`:''}</div>
                     {s.description && <div style={{ fontSize:12, color:'#98A2B3', marginTop:2 }}>{s.description}</div>}
                   </div>
                   <span style={{ fontSize:11, fontWeight:600, padding:'2px 8px', borderRadius:20, background:SNAG_STATUS_COLORS[s.status]?.bg??'#F3F4F6', color:SNAG_STATUS_COLORS[s.status]?.color??'#6B7280' }}>{s.status}</span>
@@ -1532,7 +1532,7 @@ export default function DevPage() {
               </select>
             </div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
-              <div><label style={lbl}>Plot/Unit Number *</label><input style={inp} value={form.unit_number??''} onChange={e=>setForm({...form,unit_number:e.target.value})} placeholder="e.g. Plot 14"/></div>
+              <div><label style={lbl}>Unit Number *</label><input style={inp} value={form.unit_number??''} onChange={e=>setForm({...form,unit_number:e.target.value})} placeholder="e.g. Unit 14"/></div>
               <div><label style={lbl}>Type</label><input style={inp} value={form.unit_type??''} onChange={e=>setForm({...form,unit_type:e.target.value})} placeholder="e.g. 2-Bed Apartment"/></div>
             </div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
@@ -1620,7 +1620,7 @@ export default function DevPage() {
             <div><label style={lbl}>Unit (optional)</label>
               <select style={{...inp,cursor:'pointer'}} value={form.unit_id??''} onChange={e=>setForm({...form,unit_id:e.target.value})}>
                 <option value="">Whole project / not unit-specific</option>
-                {units.filter((u:any)=>u.project_id===form.project_id).map((u:any)=><option key={u.id} value={u.id}>Plot {u.unit_number}</option>)}
+                {units.filter((u:any)=>u.project_id===form.project_id).map((u:any)=><option key={u.id} value={u.id}>Unit {u.unit_number}</option>)}
               </select>
             </div>
             <div><label style={lbl}>Title *</label><input style={inp} value={form.title??''} onChange={e=>setForm({...form,title:e.target.value})} placeholder="e.g. Cracked tile in bathroom"/></div>
