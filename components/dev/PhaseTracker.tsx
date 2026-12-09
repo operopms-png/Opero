@@ -15,10 +15,10 @@ const eyebrow: React.CSSProperties = { fontSize: 11, fontWeight: 700, letterSpac
 const money = (n: number) => `${cur()}${Math.round(n).toLocaleString()}`
 const num = (v: any) => parseFloat(v) || 0
 
-export default function PhaseTracker({ projects, projectId, setProjectId, milestones, setMilestones, expenses, savings, budgetOf, accountId, reload, seed, seeding }: {
+export default function PhaseTracker({ projects, projectId, setProjectId, milestones, setMilestones, expenses, savings, approvals, budgetOf, accountId, reload, seed, seeding }: {
   projects: any[]; projectId: string; setProjectId: (id: string) => void
   milestones: any[]; setMilestones: (f: (p: any[]) => any[]) => void
-  expenses: any[]; savings: any[]; budgetOf: (id: string) => number
+  expenses: any[]; savings: any[]; approvals: any[]; budgetOf: (id: string) => number
   accountId?: string; reload: () => Promise<void> | void; seed: (id: string) => void; seeding: boolean
 }) {
   const [open, setOpen] = useState<string | null>(null)
@@ -183,7 +183,7 @@ export default function PhaseTracker({ projects, projectId, setProjectId, milest
                         {phase === current && <span style={{ fontSize: 10, fontWeight: 700, color: '#2F6DB5', background: '#E1ECFA', borderRadius: 20, padding: '2px 8px' }}>CURRENT</span>}
                       </div>
                       <div style={{ display: 'flex', gap: 14, fontSize: 12, color: '#667085' }}>
-                        <span>Quoted {pQuoted ? money(pQuoted) : 'to be quoted'}</span>
+                        <span>{pQuoted ? `Quoted ${money(pQuoted)}` : 'To be quoted'}</span>
                         <span>Spent {money(pSpent)}</span>
                         <span>{pd}/{pi.length}</span>
                       </div>
@@ -208,6 +208,9 @@ export default function PhaseTracker({ projects, projectId, setProjectId, milest
                                     <span>
                                       <span style={{ color: item.status === 'completed' ? '#98A2B3' : '#101828', textDecoration: item.status === 'completed' ? 'line-through' : 'none' }}>{item.step_no ? `${item.step_no}  ` : ''}{item.name}</span>
                                       {item.owner && <span style={{ display: 'block', fontSize: 11, color: '#98A2B3' }}>{item.owner}</span>}
+                                      {approvals.filter(a => a.milestone_id === item.id).map(a => (
+                                        <a key={a.id} href="/dev?tab=Planning%20%26%20Approvals" onClick={e => e.stopPropagation()} style={{ display: 'inline-block', marginTop: 3, fontSize: 11, fontWeight: 600, color: String(a.status).startsWith('Approved') ? '#067647' : a.status === 'Refused' ? '#B42318' : '#2F6DB5', textDecoration: 'none' }}>Approval · {a.authority || a.kind}: {a.status}</a>
+                                      ))}
                                     </span>
                                   </label>
                                   <input type="number" defaultValue={item.quoted_cost ?? ''} key={item.id + ':' + (item.quoted_cost ?? '')} onBlur={e => { if (String(item.quoted_cost ?? '') !== e.target.value) saveQuote(item.id, e.target.value) }} placeholder="Quote" title={`Quoted cost (${cur()})`} style={{ ...inp, width: 110 }} />

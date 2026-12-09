@@ -229,6 +229,7 @@ export default function DevPage() {
   const [milestones, setMilestones] = useState<any[]>([])
   const [devExpenses, setDevExpenses] = useState<any[]>([])
   const [savings, setSavings] = useState<any[]>([])
+  const [approvals, setApprovals] = useState<any[]>([])
   const [checklistProjectId, setChecklistProjectId] = useState('')
   const [msProject, setMsProject] = useState('')
   const [unitProject, setUnitProject] = useState('')
@@ -260,7 +261,7 @@ export default function DevPage() {
   async function loadAll(uid?: string) {
     let userId = uid
     if (!userId) { const {data:{user}} = await supabase.auth.getUser(); userId = user ? await getAccountId(user) : undefined }
-    const [p, b, i, ip, d, m, ex, un, cp, sn, hs, ba, dx, sv] = await Promise.all([
+    const [p, b, i, ip, d, m, ex, un, cp, sn, hs, ba, dx, sv, ap] = await Promise.all([
       supabase.from('dev_projects').select('*').eq('user_id',userId).order('created_at', { ascending: false }),
       supabase.from('dev_budget_items').select('*, dev_projects(name)').eq('user_id',userId).order('created_at', { ascending: false }),
       supabase.from('dev_investors').select('*, dev_projects(name)').eq('user_id',userId).order('created_at', { ascending: false }),
@@ -275,7 +276,9 @@ export default function DevPage() {
       supabase.from('dev_bank_accounts').select('*').eq('user_id',userId).order('created_at', { ascending: false }),
       supabase.from('dev_expenses').select('*').eq('user_id',userId).order('spent_on', { ascending: false }),
       supabase.from('dev_savings').select('*').eq('user_id',userId).order('saved_on', { ascending: false }),
+      supabase.from('dev_planning').select('id,project_id,milestone_id,kind,authority,status').eq('user_id',userId),
     ])
+    setApprovals(ap.data ?? [])
     setDevExpenses(dx.data ?? [])
     setSavings(sv.data ?? [])
     setBankAccounts(ba.data ?? [])
@@ -1170,7 +1173,7 @@ export default function DevPage() {
 
         {tab==='Checklist' && (
           <PhaseTracker projects={projects} projectId={checklistProjectId} setProjectId={setChecklistProjectId}
-            milestones={milestones} setMilestones={setMilestones} expenses={devExpenses} savings={savings}
+            milestones={milestones} setMilestones={setMilestones} expenses={devExpenses} savings={savings} approvals={approvals}
             budgetOf={projectBudget} accountId={acctId} reload={() => loadAll()} seed={seedChecklist} seeding={seeding} />
         )}
 

@@ -176,6 +176,7 @@ const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: strin
   ] },
   { id: 'project-image', title: 'Development project main image', steps: [
     'Where: Real Estate Intelligence → Developments → Projects. Press New Project, or Edit on an existing one, and use Main image to upload a JPG, PNG or WebP render or photo.',
+    'Planning & Approvals and the Checklist stay in step: Real Estate Intelligence → Developments → Projects → Planning & Approvals. The Step column shows which checklist step an approval belongs to. Ticking the step marks the approval Approved, and approving it ticks the step. The step in the Checklist shows the approval status as a link.',
     'Unit price and status: Real Estate Intelligence → Developments → Projects → Units, then Add Unit or Edit. Pick the sale price currency (US$ by default) and type the price, or leave it as Price TBC. Statuses now include Planned and Under construction, so an unbuilt unit does not show Available. Units priced in another currency are left out of the profit figures.',
     'Units: Real Estate Intelligence → Developments → Projects → Units. Pick a project from the Project drop-down; the counts at the top are for that project only, or choose All projects.',
     'Milestones: Real Estate Intelligence → Developments → Projects → Milestones. Pick a project from the Project drop-down to see only its milestones, or choose All projects. It is the same list as the Checklist.',

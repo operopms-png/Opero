@@ -91,6 +91,7 @@ export const DEV_PLANNING: RecordTabConfig = {
     { label: 'Type', width: '1fr', render: r => r.kind },
     { label: 'Reference', width: '110px', render: r => r.reference ?? '—' },
     { label: 'Authority', width: '110px', render: r => r.authority ?? '—' },
+    { label: 'Step', width: '60px', render: r => r.step_ref ?? '—' },
     { label: 'Decision due', width: '150px', render: (r, c) => due(r.decision_date, c.today, ['Approved', 'Approved with conditions', 'Refused'].includes(r.status)) },
     { label: 'Status', width: '150px', render: r => r.status },
   ],
