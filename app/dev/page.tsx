@@ -13,6 +13,8 @@ import ModuleTabStrip from '@/components/ModuleTabStrip'
 import RecordTab from '@/components/pm/RecordTab'
 import { DEV_PIPELINE, DEV_LAND, DEV_PLANNING, DEV_DESIGNS, DEV_WORK_PACKAGES, DEV_TENDERS, DEV_FUNDING, DEV_RISKS, DEV_PROCUREMENT, DEV_TEAM, DEV_HANDOVER, DEV_SITE_ASSESSMENTS, DEV_STOCK, DEV_SCHEDULES, DEV_INSURANCE } from '@/lib/dev-record-tabs'
 import { CashFlowProfit, BuildToRent, DevReports, DevGlance } from '@/components/dev/DevTools'
+import VendorsView from '@/components/vendors/VendorsView'
+import ServiceView from '@/components/vendors/ServiceView'
 
 const TABS = ['Dashboard','Projects','Checklist','Budget','Investors','Documents','Company SOPs','Contract Templates','Expenses','Banking','Reports','Milestones','Feasibility','Investment Ladder','Pipeline','Land & Sites','Planning & Approvals','Design','Project Team','Construction Schedule','Procurement','Handover','Build-to-Rent','Tenders & Agreements','Risk Register','Project Finance','Cash Flow & Profit','Development Reports','Site Assessments','Stock & Materials','Team Schedule','Insurance & Regulations']
 const DEV_SHARED_TOOLS: Record<string,string> = {
@@ -493,7 +495,7 @@ export default function DevPage() {
             <div key={group.label}>
               <div style={{ fontSize:10, fontWeight:700, color:'#98A2B3', textTransform:'uppercase', letterSpacing:'0.06em', padding:'10px 10px 4px', marginTop:8 }}>{group.label}</div>
               {group.items.map(t=>(
-                <button key={t} onClick={()=>{if(t==='Contractors'){window.location.href='/dev/vendors';return;} if(t==='Service'){window.location.href='/dev/service';return;} setTab(t)}} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', width:'100%', padding:'8px 12px', borderRadius:6, border:tab===t?'1px solid #2F6DB5':'1px solid transparent',background:tab===t?'#B9D6F2':'transparent', color:tab===t?'#1D4E89':'#344054', fontSize:13, fontWeight:tab===t?600:400, cursor:'pointer', fontFamily:'inherit', textAlign:'left', marginBottom:2 }}>{t}</button>
+                <button key={t} onClick={()=>{setTab(t)}} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', width:'100%', padding:'8px 12px', borderRadius:6, border:tab===t?'1px solid #2F6DB5':'1px solid transparent',background:tab===t?'#B9D6F2':'transparent', color:tab===t?'#1D4E89':'#344054', fontSize:13, fontWeight:tab===t?600:400, cursor:'pointer', fontFamily:'inherit', textAlign:'left', marginBottom:2 }}>{t}</button>
               ))}
             </div>
           ))}
@@ -504,7 +506,7 @@ export default function DevPage() {
       <div style={{ flex:1, display:'flex', flexDirection:'column' }}>
         <div style={{padding:'10px 24px',background:'#F7F8FA',borderBottom:'1px solid #E4E7EC'}}><a href="/property" style={{fontSize:13,fontWeight:600,color:'#2F6DB5',textDecoration:'none'}}>&larr; Real Estate Intelligence</a></div>
         <ModuleTabStrip module="dev" current={tab} groups={DEV_NAV_GROUPS}
-          onSelect={t=>{ if(DEV_SHARED_TOOLS[t]){ window.location.assign(DEV_SHARED_TOOLS[t]); return } if(t==='Contractors'){ window.location.href='/dev/vendors'; return } if(t==='Service'){ window.location.href='/dev/service'; return } setTab(t) }} />
+          onSelect={t=>{ if(DEV_SHARED_TOOLS[t]){ window.location.assign(DEV_SHARED_TOOLS[t]); return } setTab(t) }} />
         <div style={{ background:'#fff', borderBottom:'1px solid #E4E7EC', padding:'0 24px', height:56, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
           <div style={{ display:'flex', alignItems:'center', gap:8 }}>
             <span style={{ fontSize:13, color:'#667085' }}>Dashboard</span>
@@ -1298,6 +1300,9 @@ export default function DevPage() {
         })()}
 
         {/* SNAGGING */}
+        {tab==='Contractors' && <VendorsView embedded module="dev" label="Developments" />}
+        {tab==='Service' && <ServiceView embedded module="dev" label="DEVELOPMENTS" />}
+
         {tab==='Snagging' && (() => {
           const SNAG_STATUS_COLORS: Record<string,{bg:string,color:string}> = {
             Open: { bg:'#FEE2E2', color:'#DC2626' },
