@@ -36,11 +36,10 @@ export const searchQuery = (country: string, sectionKey: string) => {
   return `${country} real estate (${s.terms})`
 }
 // Google's news search feed first, Bing's as the back-up. Both are plain RSS, so a headline, extract and link come back and nothing else.
-export const googleUrl = (country: string, sectionKey: string) => {
-  const gl = editionFor(country)
-  return `https://news.google.com/rss/search?q=${encodeURIComponent(searchQuery(country, sectionKey) + ' when:14d')}&hl=en-${gl}&gl=${gl}&ceid=${gl}:en`
-}
-export const bingUrl = (country: string, sectionKey: string) => `https://www.bing.com/news/search?q=${encodeURIComponent(searchQuery(country, sectionKey))}&format=rss`
+export const googleQueryUrl = (q: string, gl: string, days = 14) => `https://news.google.com/rss/search?q=${encodeURIComponent(q + ` when:${days}d`)}&hl=en-${gl}&gl=${gl}&ceid=${gl}:en`
+export const bingQueryUrl = (q: string) => `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss`
+export const googleUrl = (country: string, sectionKey: string) => googleQueryUrl(searchQuery(country, sectionKey), editionFor(country))
+export const bingUrl = (country: string, sectionKey: string) => bingQueryUrl(searchQuery(country, sectionKey))
 
 const decode = (s: string) => s
   .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&apos;/g, "'")

@@ -2,7 +2,9 @@
 // The four starting countries are built in. A company (owner or client) adds any others, kept in news_locations per company (user_id).
 import { serviceClient as db } from '@/lib/admin-auth'
 import type { Caller } from '@/lib/mailbox'
-import { DEFAULT_COUNTRIES, SECTIONS, googleUrl, bingUrl, parseRss, dedupe, newest, cleanCountry, findOgImage, publicWebUrl, type NewsItem } from '@/lib/news'
+import { norm } from '@/lib/news'
+import { DEFAULT_COUNTRIES, SECTIONS, googleUrl, bingUrl, googleQueryUrl, bingQueryUrl, editionFor, parseRss, dedupe, newest, cleanCountry, findOgImage, publicWebUrl, type NewsItem } from '@/lib/news'
+import { sourcesFor, PROPERTY_WORDS } from '@/lib/news-sources'
 
 const MAX_CUSTOM = 20
 export type Country = { id: string | null; name: string; builtIn: boolean }
@@ -73,11 +75,36 @@ async function addPictures(list: NewsItem[]) {
 }
 
 export type SectionNews = { key: string; title: string; note: string; items: NewsItem[]; ok: boolean }
-export type CountryNews = { country: string; updated: string; lead: (NewsItem & { section: string }) | null; sections: SectionNews[]; total: number }
+export type SourceStatus = { name: string; kind: string; about: string; url: string | null; site: boolean; count: number; ok: boolean }
+export type CountryNews = { country: string; updated: string; lead: (NewsItem & { section: string }) | null; sections: SectionNews[]; total: number; sources: SourceStatus[]; fromSources: NewsItem[] }
+
+// Stories from the publishers and agencies chosen for a country (Jamaica starts with ten). One site search each, plus the agency's own feed
+// where it has one. The publisher's name is put on every story. A source with no website yet is listed but has nothing to search.
+async function sourceNews(country: string) {
+  const list = sourcesFor(country)
+  const gl = editionFor(country)
+  const per = await Promise.all(list.map(async src => {
+    if (!src.site) return { src, items: [] as NewsItem[], ok: true }
+    const q = `site:${src.site} (${src.terms})`
+    const [b, g, f] = await Promise.all([fetchFeed(bingQueryUrl(q)), fetchFeed(googleQueryUrl(q, gl, 30)), src.feed ? fetchFeed(src.feed) : Promise.resolve(null)])
+    // A direct feed carries everything the agency publishes, so keep only what is about property and housing.
+    const direct = (f ?? []).filter(i => PROPERTY_WORDS.test(i.title + ' ' + i.summary))
+    const merged = [...direct, ...(b ?? []), ...(g ?? [])]
+    const ok = b !== null || g !== null || f !== null
+    return { src, items: dedupe(newest(merged)).map(i => ({ ...i, source: src.name })), ok }
+  }))
+  const seenAll = new Set<string>()
+  const status: SourceStatus[] = per.map(p => ({ name: p.src.name, kind: p.src.kind, about: p.src.about, url: p.src.url, site: !!p.src.site, count: p.items.length, ok: p.ok }))
+  const pool = per.flatMap(p => p.items.slice(0, 4))
+  return { status, items: newest(dedupe(pool, seenAll)).slice(0, 24) }
+}
 
 // Every section for one country. A section with no working feed says so (ok false); nothing is ever made up.
 export async function countryNews(country: string): Promise<CountryNews> {
   const seen = new Set<string>()
+  const chosen = await sourceNews(country)
+  // A story shown under your chosen sources is not shown a second time in a section.
+  chosen.items.forEach(i => seen.add(norm(i.title)))
   const raw = await Promise.all(SECTIONS.map(async s => {
     // Bing's feed links straight to the publisher (so a picture can be found); Google's is the second source. Both are used and merged.
     const [b, g] = await Promise.all([fetchFeed(bingUrl(country, s.key)), fetchFeed(googleUrl(country, s.key))])
@@ -87,19 +114,19 @@ export async function countryNews(country: string): Promise<CountryNews> {
   const sections: SectionNews[] = raw.map(({ s, items }) => ({ key: s.key, title: s.title, note: s.note, ok: items !== null, items: [] as NewsItem[], _raw: items ?? [] } as any))
   // Dedupe across sections in order, so the same story does not appear twice on the page.
   sections.forEach((s: any) => { s.items = newest(dedupe(newest(s._raw), seen)).slice(0, 6); delete s._raw })
-  const all = sections.flatMap(s => s.items.map(it => ({ ...it, section: s.title })))
+  const all = [...sections.flatMap(s => s.items.map(it => ({ ...it, section: s.title }))), ...chosen.items.map(it => ({ ...it, section: 'Your chosen sources' }))]
   const lead = newest(all).find(x => x.published) ?? all[0] ?? null
-  // The lead story is shown large, so it is taken out of its section list.
-  if (lead) sections.forEach(s => { s.items = s.items.filter(it => it.url !== lead.url) })
+  // The lead story is shown large, so it is taken out of its section list and out of the chosen-sources list.
+  if (lead) { sections.forEach(s => { s.items = s.items.filter(it => it.url !== lead.url) }); chosen.items = chosen.items.filter(it => it.url !== lead.url) }
   // Pictures for the lead, the first story of each section (shown large) and the next two (shown as thumbnails).
-  await addPictures([...(lead ? [lead] : []), ...sections.flatMap(s => s.items.slice(0, 3))])
-  return { country, updated: new Date().toISOString(), lead, sections, total: all.length }
+  await addPictures([...(lead ? [lead] : []), ...chosen.items.slice(0, 6), ...sections.flatMap(s => s.items.slice(0, 3))])
+  return { country, updated: new Date().toISOString(), lead, sections, total: all.length, sources: chosen.status, fromSources: chosen.items }
 }
 
 // A line for The Holy Trinity's portal context: which countries this company follows (stories themselves are fetched on request).
 export async function newsSummary(biz: string): Promise<string> {
   const cs = await listCountries(biz)
-  return `## Market news (Real Estate Intelligence → Market news)\nCountries followed: ${cs.map(c => c.name).join(', ')}. Each has six sections: property prices and sales, rental market, regulation tax and planning, development and construction, finance and rates, opportunities. A company adds its own countries with [[NEWS_COUNTRY name="..."]].`
+  return `## Market news (Real Estate Intelligence → Market news)\nCountries followed: ${cs.map(c => c.name).join(', ')}. Each has six sections: property prices and sales, rental market, regulation tax and planning, development and construction, finance and rates, opportunities. A company adds its own countries with [[NEWS_COUNTRY name="..."]]. Jamaica also follows ten chosen sources (Jamaica Gleaner, Jamaica Observer, Jamaica Homes, National Housing Trust, Bank of Jamaica, Realtors Association of Jamaica, Real Estate Board, Jamaica Information Service, Jamaica Stock Exchange, Planning Institute of Jamaica).`
 }
 
 // Top headlines for the AI to read out: one country, optionally one section.
@@ -110,6 +137,7 @@ export async function newsHeadlines(biz: string, country: string, section?: stri
   const n = await countryNews(hit.name)
   const secs = section ? n.sections.filter(s => s.key === section || s.title.toLowerCase().includes(String(section).toLowerCase())) : n.sections
   const lines: string[] = []
+  if (!section && n.fromSources.length) lines.push(`From the chosen sources: ` + n.fromSources.slice(0, 4).map(i => `${i.title} (${i.source})`).join('; '))
   if (!section && n.lead) lines.push(`Top story: ${n.lead.title} (${n.lead.source || 'source not given'}${n.lead.published ? ', ' + n.lead.published.slice(0, 10) : ''})`)
   for (const s of secs) lines.push(`${s.title}: ` + (!s.ok ? 'the news source could not be reached just now' : s.items.length ? s.items.slice(0, 3).map(i => `${i.title} (${i.source || 'source not given'})`).join('; ') : 'no stories found'))
   return `Market news for ${hit.name}:\n${lines.join('\n')}\nStories are publisher headlines with links on the Market news page.`

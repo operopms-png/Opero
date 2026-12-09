@@ -88,6 +88,7 @@ export default function MarketNews() {
   const [loading, setLoading] = useState(true)
   const [adding, setAdding] = useState(false); const [name, setName] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [srcFilter, setSrcFilter] = useState('')
   const cur = useRef(country); cur.current = country
 
   const load = useCallback(async (c: string, quiet = false) => {
@@ -99,7 +100,7 @@ export default function MarketNews() {
     } catch (e: any) { if (cur.current === c) setErr(e.message) }
     if (cur.current === c) setLoading(false)
   }, [])
-  useEffect(() => { load(country) }, [country, load])
+  useEffect(() => { setSrcFilter(''); load(country) }, [country, load])
   // Fresh without a reload: the stories are fetched again every ten minutes (the server keeps each feed for up to an hour).
   useEffect(() => { const t = setInterval(() => load(cur.current, true), 600000); return () => clearInterval(t) }, [load])
   useEffect(() => { call('/api/market-rents').then(setRents).catch(() => setRents(null)) }, [])
@@ -165,6 +166,49 @@ export default function MarketNews() {
       {loading && <div style={{ background: '#fff', border: `1px solid ${T.line}`, borderRadius: 14, padding: 24, color: T.muted, fontSize: 14, marginBottom: 16 }}>Loading the latest {country} stories…</div>}
 
       {news?.lead && <Lead it={news.lead} section={news.lead.section} country={country} />}
+      {news?.sources?.length > 0 && (() => {
+        const shown: Item[] = (news.fromSources as Item[]).filter(i => !srcFilter || i.source === srcFilter).slice(0, srcFilter ? 12 : 6)
+        const sel = (news.sources as any[]).find(s => s.name === srcFilter)
+        return (
+          <div style={{ background: '#fff', border: `1px solid ${T.line}`, borderTop: `3px solid ${T.blue}`, borderRadius: 12, padding: '16px 18px 8px', marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'baseline' }}>
+              <div>
+                <div style={{ fontSize: 11.5, letterSpacing: '.14em', textTransform: 'uppercase', color: T.blue, fontWeight: 700 }}>From your chosen sources</div>
+                <div style={{ fontSize: 12.5, color: T.muted, margin: '3px 0 12px' }}>{news.sources.length} publishers and agencies followed for {country}. Press one to see only its stories.</div>
+              </div>
+              {srcFilter && <button onClick={() => setSrcFilter('')} style={{ padding: '4px 12px', fontSize: 12.5, fontWeight: 600, borderRadius: 14, cursor: 'pointer', border: `1px solid ${T.line}`, background: '#fff', color: T.ink }}>Show all</button>}
+            </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+              {(news.sources as any[]).map(s => {
+                const on = srcFilter === s.name
+                return (
+                  <button key={s.name} onClick={() => setSrcFilter(on ? '' : s.name)} title={`${s.kind}: ${s.about}${s.site ? '' : '. Website address to be confirmed.'}`}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 8px 6px 14px', borderRadius: 20, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: `1px solid ${on ? NAVY : T.line}`, background: on ? NAVY : '#fff', color: on ? '#fff' : s.site ? T.ink : T.muted }}>
+                    {s.name}
+                    <span style={{ minWidth: 22, textAlign: 'center', padding: '1px 6px', borderRadius: 10, fontSize: 11.5, background: on ? 'rgba(255,255,255,.2)' : T.soft, color: on ? '#fff' : T.muted }}>{s.site ? s.count : '–'}</span>
+                  </button>
+                )
+              })}
+            </div>
+            {shown.length > 0
+              ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(270px,100%),1fr))', gap: 18, paddingBottom: 10 }}>
+                  {shown.map(it => (
+                    <a key={it.url} className="nv-story" href={it.url} target="_blank" rel="noreferrer" style={{ display: 'block', textDecoration: 'none', color: T.ink }}>
+                      <Pic src={it.image} mono={(it.source || '·').trim().charAt(0).toUpperCase()} h={128} round={8} />
+                      <div style={{ fontSize: 11, letterSpacing: '.12em', textTransform: 'uppercase', color: T.blue, fontWeight: 700, marginTop: 10 }}>{it.source}</div>
+                      <div className="nv-h" style={{ fontFamily: SERIF, fontSize: 16.5, fontWeight: 700, lineHeight: 1.28, marginTop: 4, ...clamp(3) }}>{it.title}</div>
+                      <div style={{ fontSize: 12, color: T.muted, marginTop: 6 }}>{ago(it.published)}</div>
+                    </a>
+                  ))}
+                </div>
+              : <div style={{ fontSize: 13, color: T.muted, padding: '0 0 14px' }}>
+                  {sel && !sel.site ? `${sel.name} has no website address set yet, so nothing can be searched for it. Its news usually appears through the newspapers and the Jamaica Information Service.`
+                    : sel ? `No ${sel.name} stories on property or housing this fortnight${sel.ok ? '' : ', and its source could not be reached just now'}.`
+                    : 'No stories from your chosen sources just now.'}
+                </div>}
+          </div>
+        )
+      })()}
       {news && !news.lead && !loading && (
         <div style={{ background: '#fff', border: `1px solid ${T.line}`, borderRadius: 14, padding: 24, fontSize: 14, color: T.muted, marginBottom: 16 }}>No stories came back for {country} just now. The news sources may be busy, so try again in a few minutes. Nothing here is ever made up.</div>
       )}
