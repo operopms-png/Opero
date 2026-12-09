@@ -66,7 +66,7 @@ export default function MeetingsPage() {
         {store.loading ? <div style={{ padding: 60, color: BRAND.muted, textAlign: 'center' }}>Loading meetings…</div>
           : store.error ? <div style={{ padding: 60, color: '#DF2F4A' }}>Couldn’t load meetings: {store.error}</div>
           : <MkBoardView mk={store} board={MEETINGS_BOARD} onOpen={setOpen}
-              headerRight={<BookingLink />} />}
+              headerRight={<div style={{ display: 'flex', alignItems: 'center' }}><BookingLink /><CalendarLink /></div>} />}
       </main>
       {open && <MkPanel key={open} mk={store} board={MEETINGS_BOARD} id={open} onClose={() => setOpen(null)} onOpenOther={(_b, id) => setOpen(id)} />}
     </div>
@@ -87,6 +87,67 @@ function BookingLink() {
       <button onClick={() => { navigator.clipboard?.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500) }}
         style={{ border: 'none', background: BRAND.goldDark, color: '#fff', borderRadius: 4, padding: '5px 12px', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{copied ? 'Copied ✓' : 'Copy'}</button>
       <a href={path} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, color: BRAND.goldDark, textDecoration: 'none' }}>Open ↗</a>
+    </div>
+  )
+}
+
+// Private calendar link: subscribe to it in Google Calendar or Outlook (or any calendar app) and every booked
+// meeting shows there, then on a calendar display such as the Veidoo that syncs with that account.
+// Read-only; "Reset link" replaces the address so a link that was shared by mistake stops working.
+function CalendarLink() {
+  const [open, setOpen] = useState(false)
+  const [token, setToken] = useState<string | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [tab, setTab] = useState<'google' | 'outlook' | 'display'>('google')
+  const call = useCallback(async (method: 'GET' | 'POST') => {
+    const { data: { session } } = await supabase.auth.getSession()
+    const r = await fetch('/api/calendar/feed-link', { method, headers: { Authorization: `Bearer ${session?.access_token ?? ''}` } })
+    const d = await r.json().catch(() => ({}))
+    if (!r.ok || !d.token) throw new Error(d.error || 'Something went wrong')
+    return d.token as string
+  }, [])
+  useEffect(() => { if (open && !token) call('GET').then(setToken).catch(e => setErr(e.message)) }, [open, token, call])
+  const url = token && typeof window !== 'undefined' ? `${window.location.origin}/api/calendar/feed/${token}.ics` : ''
+  const steps: Record<string, string[]> = {
+    google: ['Copy the link above.', 'Open Google Calendar on a computer. Next to Other calendars press +, then From URL.', 'Paste the link and press Add calendar.', 'Google refreshes subscribed calendars on its own, which can take several hours, so a new meeting may not show straight away.'],
+    outlook: ['Copy the link above.', 'In Outlook on the web open Calendar, then Add calendar, then Subscribe from web.', 'Paste the link, name it and press Import.', 'Outlook refreshes on its own, usually within a few hours.'],
+    display: ['First add the link to Google Calendar or Outlook (the other two tabs).', 'In the calendar display\'s own app, link that same Google or Outlook account.', 'The display shows your meetings the next time it syncs. It is read-only, so meetings added on the display do not come back here.'],
+  }
+  return (
+    <div style={{ position: 'relative', marginRight: 8 }}>
+      <button onClick={() => setOpen(o => !o)} style={{ border: `1px solid ${BRAND.goldDark}`, background: open ? BRAND.goldDark : '#fff', color: open ? '#fff' : BRAND.goldDark, borderRadius: 4, padding: '5px 12px', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Calendar link</button>
+      {open && (
+        <div style={{ position: 'absolute', right: 0, top: 'calc(100% + 8px)', width: 440, maxWidth: '90vw', background: '#fff', border: `1px solid ${BRAND.border}`, borderRadius: 10, boxShadow: '0 8px 28px rgba(15,42,74,.16)', padding: 18, zIndex: 50, textAlign: 'left' }}>
+          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 2 }}>Calendar link</div>
+          <div style={{ fontSize: 12.5, color: BRAND.muted, marginBottom: 10 }}>Show your booked meetings in Google Calendar, Outlook or a calendar display. Read-only.</div>
+          {err ? <div style={{ color: '#DF2F4A', fontSize: 12.5 }}>{err}</div> : !token ? <div style={{ fontSize: 12.5, color: BRAND.muted }}>Creating your link…</div> : (
+            <>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <code style={{ flex: 1, minWidth: 0, fontSize: 11.5, background: '#F6F7FB', border: `1px solid ${BRAND.border}`, borderRadius: 4, padding: '6px 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{url}</code>
+                <button onClick={async () => { try { await navigator.clipboard.writeText(url) } catch {} setCopied(true); setTimeout(() => setCopied(false), 1500) }}
+                  style={{ border: 'none', background: BRAND.goldDark, color: '#fff', borderRadius: 4, padding: '6px 12px', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{copied ? 'Copied' : 'Copy'}</button>
+              </div>
+              <div style={{ display: 'flex', gap: 4, margin: '14px 0 8px' }}>
+                {([['google', 'Google Calendar'], ['outlook', 'Outlook'], ['display', 'Calendar display']] as const).map(([k, l]) => (
+                  <button key={k} onClick={() => setTab(k)} style={{ border: 'none', borderRadius: 4, padding: '4px 10px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', background: tab === k ? BRAND.ink : '#F6F7FB', color: tab === k ? '#fff' : BRAND.muted }}>{l}</button>
+                ))}
+              </div>
+              <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.6, color: BRAND.ink }}>{steps[tab].map((t, i) => <li key={i}>{t}</li>)}</ol>
+              <div style={{ marginTop: 12, fontSize: 11.5, color: BRAND.muted, background: '#F6F7FB', borderRadius: 6, padding: '8px 10px', lineHeight: 1.5 }}>Anyone with this link can see your meeting titles, times, attendee names and topics (never emails, phone numbers or notes). If it is shared by mistake, reset it.</div>
+              <div style={{ marginTop: 10 }}>
+                {!confirmReset
+                  ? <button onClick={() => setConfirmReset(true)} style={{ border: `1px solid ${BRAND.border}`, background: '#fff', color: BRAND.ink, borderRadius: 4, padding: '5px 12px', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Reset link</button>
+                  : <span style={{ fontSize: 12.5 }}>The old link stops working and you will need to add the new one again.{' '}
+                      <button disabled={busy} onClick={async () => { setBusy(true); try { setToken(await call('POST')); setConfirmReset(false) } catch (e: any) { setErr(e.message) } finally { setBusy(false) } }} style={{ border: 'none', background: '#DF2F4A', color: '#fff', borderRadius: 4, padding: '4px 10px', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{busy ? 'Resetting…' : 'Yes, reset'}</button>{' '}
+                      <button onClick={() => setConfirmReset(false)} style={{ border: 'none', background: 'none', color: BRAND.muted, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>Cancel</button></span>}
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </div>
   )
 }
