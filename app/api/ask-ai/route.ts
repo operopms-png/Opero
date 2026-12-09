@@ -89,6 +89,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await roadFromReply(c, r.text)
     r.text = await creatorDealFromReply(c, r.text)
     r.text = await devMoneyFromReply(c, r.text)
+    r.text = await newsCountryFromReply(c, r.text)
     r.text = await socialPostFromReply(c, r.text)
     r.text = await trinityPauseFromReply(c, r.text)
     r.text = await commanderFromReply(c, r.text)
@@ -273,6 +274,19 @@ async function devMoneyFromReply(c: NonNullable<Awaited<ReturnType<typeof getCal
     } catch (e: any) { out += `\n\n(I could not save that: ${e?.message || 'something went wrong'})` }
   }
   return out
+}
+
+// If the AI added a [[NEWS_COUNTRY name="…"]] line, add that country to the company's Market news list straight away. It only adds a name to a list.
+async function newsCountryFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  const m = text.match(/\[\[NEWS_COUNTRY((?:"[^"]*"|[^\]"])*)\]\]/)
+  if (!m) return text
+  const out = text.replace(/\s*\[\[NEWS_COUNTRY(?:"[^"]*"|[^\]"])*\]\]\s*/g, '\n').trim()
+  const name = (m[1].match(/(?:^|\s)name=(?:"([^"]*)"|([^\s\]]+))/) || []).slice(1).find(Boolean) || ''
+  try {
+    const { addCountry } = await import('@/lib/market-news')
+    const r = await addCountry(c, { name })
+    return out + (r.ok ? `\n\nSaved: ${r.summary}. Check it in Real Estate Intelligence → Market news.` : `\n\n(I could not add that: ${r.error})`)
+  } catch (e: any) { return out + `\n\n(I could not add that: ${e?.message || 'something went wrong'})` }
 }
 
 // If the AI added the [[ROAD_GOAL …]] or [[MARK_SIGNED …]] line, save it straight away (admins and co-founders only). Both are easy to undo.

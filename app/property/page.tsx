@@ -46,6 +46,7 @@ const GROUPS: { name: string; note: string; items: Item[] }[] = [
     { name: 'Dashboard', targets: [pm('Dashboard'), ea('Dashboard'), str('Home'), dev('Dashboard'), hotel('Executive Dashboard'), community('Dashboard')] },
     { name: 'Map', targets: [pm('Properties')], href: '/property/map' },
     { name: 'Market rents', targets: [], href: '/property/market-rents' },
+    { name: 'Market news', targets: [], href: '/property/news' },
     { name: 'Areas', targets: [], href: '/property/areas' },
     { name: 'Property Intelligence (Jamaica)', targets: [], href: '/property/intelligence' },
     { name: 'Block availability', targets: [], href: '/property/blocks' },

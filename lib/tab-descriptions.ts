@@ -2,6 +2,7 @@
 // Shown in the blue banner at the top of each tab (components/TabBanner.tsx).
 // A module-specific entry ("dev:Units") wins over the shared one ("Units").
 export const TAB_DESCRIPTIONS: Record<string, string> = {
+  'Market news': 'Property-investing headlines by country (United Kingdom, Jamaica, Dubai and United States, plus any you add) in six sections: prices and sales, rentals, regulation and tax, development, finance and opportunities.',
   'hotel:Executive Dashboard': 'The whole hotel today: rooms, occupancy, who is in house, arrivals and departures, rooms to clean and balances to collect.',
   'hotel:Room Inventory': 'Every room with its type, floor, rate, status and housekeeping state. Press Mark clean when a room is ready.',
   'hotel:Reservations & Bookings': 'Every reservation with its guest, room, dates, status and balance. Press Check in and Check out as guests arrive and leave.',

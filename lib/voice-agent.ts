@@ -69,6 +69,8 @@ const TOOLS = [
   { name: 'suggest_dev_phasing', description: 'Create the suggested phasing plan (Developments, Checklist, Suggested phasing) for a development from its budget: pre-build, three build stages, external works and a contingency. It only creates the plan; nothing is paid.', input_schema: { type: 'object', properties: { project: { type: 'string' } } } },
   { name: 'set_dev_phasing', description: 'Change the planned amount of one stage in a development\'s Suggested phasing (Developments, Checklist). It only changes the plan; nothing is paid.', input_schema: { type: 'object', properties: { project: { type: 'string' }, stage: { type: 'string', description: 'Stage number or part of its name, for example Stage 2' }, amount: { type: 'number', description: 'Planned amount in pounds' } }, required: ['stage', 'amount'] } },
   { name: 'complete_dev_step', description: 'Tick a development phase step as done (or not done) in Developments, Checklist.', input_schema: { type: 'object', properties: { project: { type: 'string' }, step: { type: 'string', description: 'Step number like 4.3 or part of its name' }, done: { type: 'boolean' } }, required: ['step'] } },
+  { name: 'market_news', description: 'Read out the latest property-investing headlines for a country from Real Estate Intelligence, Market news: a top story and the six sections (prices and sales, rental market, regulation and tax, development, finance and rates, opportunities). Headlines come from news feeds with the publisher named; never add anything the feeds did not return.', input_schema: { type: 'object', properties: { country: { type: 'string', description: 'A country the company follows, e.g. Jamaica, Dubai, United Kingdom, United States' }, section: { type: 'string', description: 'Optional: prices, rental, regulation, development, finance or opportunities' } }, required: ['country'] } },
+  { name: 'add_news_country', description: 'Add a country to the company\'s Market news list (Real Estate Intelligence, Market news). The four starting countries are already there. It only adds the country to the list.', input_schema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } },
   { name: 'add_rent_reading', description: 'Record one rent reading in Market Rents (monthly rent for an area). A published average needs a source link.', input_schema: { type: 'object', properties: { country: { type: 'string' }, parish: { type: 'string', description: 'Parish, region or state' }, area: { type: 'string' }, bedrooms: { type: 'number' }, rent: { type: 'number', description: 'Monthly rent' }, source: { type: 'string', description: 'manual, listing or published' }, source_url: { type: 'string' } }, required: ['rent'] } },
   { name: 'block_availability', description: 'Say which whole apartment blocks are in Real Estate Intelligence, Block Availability (Jamaica, UK, USA), their status and which units staff recorded as vacant. Unit status is never live.', input_schema: { type: 'object', properties: {} } },
   { name: 'add_block', description: 'Add a whole apartment block to Block Availability as a master-lease prospect.', input_schema: { type: 'object', properties: { name: { type: 'string' }, country: { type: 'string', description: 'Jamaica, United Kingdom or United States' }, region: { type: 'string' }, address: { type: 'string' }, units: { type: 'number' }, rent_asked: { type: 'number' }, owner_name: { type: 'string' }, owner_contact: { type: 'string' }, notes: { type: 'string' } }, required: ['name'] } },
@@ -241,6 +243,18 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       ctx.jobs++
       await log(c, `Development: ${r.summary}`, 'Asked for by staff by voice')
       return `Saved: ${r.summary}. It shows in Real Estate Intelligence, Developments, Projects, Checklist, Suggested phasing.`
+    }
+    if (name === 'market_news') {
+      const { newsHeadlines } = await import('@/lib/market-news')
+      return await newsHeadlines(c.businessId, i.country, i.section)
+    }
+    if (name === 'add_news_country') {
+      const { addCountry } = await import('@/lib/market-news')
+      const r = await addCountry(c, i)
+      if (!r.ok) return r.error
+      ctx.jobs++
+      await log(c, `Market news: ${r.summary}`, 'Asked for by staff by voice')
+      return `Saved: ${r.summary}. It shows in Real Estate Intelligence, Market news.`
     }
     if (name === 'add_rent_reading') {
       const { addReading } = await import('@/lib/market-rents')
