@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-09', title: 'Cleaner development project cards', text: 'Project cards show a short description with Read more, and a Land, Building and Units summary.' },
   { date: '2026-12-09', title: 'One project drop-down across Developments', text: 'Most Developments tabs now show one project at a time, and the project you pick carries across tabs.' },
   { date: '2026-12-09', title: 'Approvals linked to phases', text: 'In Developments, Planning & Approvals now follows the phase checklist: Renegade Tower approvals match their steps, and ticking a step or approving one updates the other.' },
   { date: '2026-12-09', title: 'Feasibility explained', text: 'The blue box at the top of Developments, Feasibility now explains what the tool is for, its four ways out and that the first site is an example.' },

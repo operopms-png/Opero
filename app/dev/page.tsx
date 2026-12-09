@@ -218,6 +218,7 @@ export default function DevPage() {
   const [acctId, setAcctId] = useState('')
   const [projFilter, setProjFilter] = useState('all')
   const [units, setUnits] = useState<any[]>([])
+  const [openDesc, setOpenDesc] = useState<Record<string, boolean>>({})
   const [compliance, setCompliance] = useState<any[]>([])
   const [snags, setSnags] = useState<any[]>([])
   const [healthSafety, setHealthSafety] = useState<any[]>([])
@@ -981,8 +982,22 @@ export default function DevPage() {
                       <span style={{ fontSize:11, fontWeight:600, padding:'2px 8px', borderRadius:20, background:sc.bg, color:sc.color, textTransform:'capitalize' }}>{p.status}</span>
                     </div>
                     <div style={{ fontSize:13, color:'#667085', marginBottom:4 }}>{p.location}</div>
-                    <div style={{ fontSize:13, color:'#667085', marginBottom:12 }}>{p.description}</div>
-                    {(p.land_size_sqft || p.building_size_sqft) && <div style={{ fontSize:12, color:'#667085', marginBottom:12 }}>{p.land_size_sqft ? `Land ${Number(p.land_size_sqft).toLocaleString()} sq ft` : ''}{p.land_size_sqft && p.building_size_sqft ? ' · ' : ''}{p.building_size_sqft ? `Building ${Number(p.building_size_sqft).toLocaleString()} sq ft` : ''}</div>}
+                    {p.description && (
+                      <div style={{ marginBottom:14 }}>
+                        <div style={{ fontSize:13, lineHeight:1.55, color:'#667085', display:openDesc[p.id]?'block':'-webkit-box', WebkitLineClamp:3, WebkitBoxOrient:'vertical', overflow:'hidden', whiteSpace:'pre-line' }}>{p.description}</div>
+                        {String(p.description).length > 140 && <button onClick={()=>setOpenDesc(o=>({...o,[p.id]:!o[p.id]}))} style={{ marginTop:4, fontSize:12, color:'#2F6DB5', background:'none', border:'none', padding:0, cursor:'pointer', fontFamily:'inherit' }}>{openDesc[p.id]?'Show less':'Read more'}</button>}
+                      </div>
+                    )}
+                    {(p.land_size_sqft || p.building_size_sqft || units.some(u=>u.project_id===p.id)) && (
+                      <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:1, background:'#E4E7EC', border:'1px solid #E4E7EC', borderRadius:8, overflow:'hidden', marginBottom:14 }}>
+                        {[['Land', p.land_size_sqft ? Number(p.land_size_sqft).toLocaleString()+' sq ft' : '—'],['Building', p.building_size_sqft ? Number(p.building_size_sqft).toLocaleString()+' sq ft' : '—'],['Units', String(units.filter(u=>u.project_id===p.id).length)]].map(([l,v])=>(
+                          <div key={l} style={{ background:'#F9FAFB', padding:'8px 10px' }}>
+                            <div style={{ fontSize:10, letterSpacing:'.06em', textTransform:'uppercase', color:'#98A2B3', fontWeight:600 }}>{l}</div>
+                            <div style={{ fontSize:13, fontWeight:600, color:'#323338', marginTop:2 }}>{v}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     <div style={{ display:'flex', justifyContent:'space-between', fontSize:12, color:'#667085', marginBottom:8 }}>
                       <span>Budget: {cur()}{pBudget.toLocaleString()}</span>
                       <span>Spent: {cur()}{pSpent.toLocaleString()} ({pct}%)</span>
