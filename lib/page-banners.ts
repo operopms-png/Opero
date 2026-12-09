@@ -27,7 +27,7 @@ const PAGES: Record<string, B> = {
   '/staff-centre/platform/audit': { title: 'Audit Log', text: 'Every recorded change across every client, newest first. Only the platform owner can see this.' },
   '/staff-centre/platform/notes': { title: 'Notes', text: 'Your private notes in folders, saved automatically. Only the platform owner can see this.' },
   '/commerce': { title: 'Commerce', text: 'NOVOURQ’s own eBay dropshipping: products, orders, suppliers and profit, with automation that updates prices and stock, lists, takes orders and sends tracking. Needs eBay keys to go live.' },
-  '/staff-centre/oversight': { title: 'Dashboard', text: 'Your whole business at a glance, with The Holy Trinity showing what it has done and what is waiting for you. Press play on the NOVOURQ Walk video to see our new AI technology. Further down, Market intelligence shows your best deal, top locations by yield, watchlist and AI insights; press Preview example to see it filled in.' },
+  '/staff-centre/oversight': { title: 'Dashboard', text: 'Your whole business at a glance, with The Holy Trinity showing what it has done and what is waiting for you. Press play on the NOVOURQ Walk video to see our new AI technology. Further down, Market intelligence shows your best deal, top locations by yield, watchlist and AI insights; press Preview example to see it filled in. Under it, Market news shows the latest property headlines for the country you pick.' },
   '/dashboard': { title: 'Dashboard', text: 'Your properties, bookings and jobs at a glance.' },
   '/crm': { title: 'CRM', text: 'Contacts, deals and follow-ups in one place.' },
   '/team': { title: 'Team', text: 'Your team members, their roles and what each person can see.' },

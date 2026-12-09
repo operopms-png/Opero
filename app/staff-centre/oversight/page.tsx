@@ -16,6 +16,7 @@ import GroupBoxes from '../../../components/group/GroupBoxes'
 import PortfolioPerformancePanel from '../../../components/ai/PortfolioPerformancePanel'
 import PropertyMap from '../../../components/PropertyMap'
 import MarketIntelPanels from '../../../components/dashboard/MarketIntelPanels'
+import DashboardNews from '../../../components/dashboard/DashboardNews'
 import DashboardPacks from '../../../components/dashboard/DashboardPacks'
 import DashboardKpis from '../../../components/dashboard/DashboardKpis'
 import DashboardRoad from '../../../components/dashboard/DashboardRoad'
@@ -198,6 +199,7 @@ export default function Dashboard() {
           </div>
         </div>
         <MarketIntelPanels />
+        <DashboardNews />
       </div>
       <DashboardRoad />
       <DashboardKpis />

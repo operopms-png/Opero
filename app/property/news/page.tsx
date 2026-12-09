@@ -7,6 +7,9 @@ import { Page, Msg, Pill, call, inp, T } from '@/components/intel/ui'
 
 const SERIF = "Georgia, 'Times New Roman', serif"
 const NAVY = '#0F2A4A'
+const BABY = 'linear-gradient(135deg,#EAF3FC,#C9DEF3)'  // the page banner's baby blue
+const BABY_DEEP = 'linear-gradient(135deg,#EAF3FC 0%,#CFE3F6 55%,#A9CBEA 125%)'
+const BLUE_INK = '#1D4E89', BLUE_SUB = '#4A6F98', BLUE_LINE = '#C9DEF3'
 const SYM: Record<string, string> = { GBP: '£', JMD: 'J$', USD: '$', EUR: '€' }
 const money = (v: number, c?: string) => `${SYM[c || 'GBP'] ?? ''}${Math.round(v).toLocaleString('en-GB')}`
 const ago = (iso?: string | null) => {
@@ -23,11 +26,11 @@ const clamp = (n: number): React.CSSProperties => ({ display: '-webkit-box', Web
 // The picture area. With no picture (or one that fails to load) it is a navy panel, so the layout never has a hole in it.
 function Tile({ label, sub, mono, h, round }: { label?: string; sub?: string; mono?: string; h: number | string; round?: number }) {
   return (
-    <div style={{ position: h === '100%' ? 'absolute' : 'relative', ...(h === '100%' ? { inset: 0 } : { width: '100%', height: h }), overflow: 'hidden', borderRadius: round ?? 0, background: `linear-gradient(135deg, ${NAVY} 0%, #1b4372 55%, ${T.blue} 125%)` }}>
-      <div style={{ position: 'absolute', inset: 0, backgroundImage: 'repeating-linear-gradient(135deg, rgba(255,255,255,.055) 0 1px, transparent 1px 16px)' }} />
-      {mono && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: SERIF, fontSize: 26, fontWeight: 700, color: 'rgba(255,255,255,.55)' }}>{mono}</div>}
-      {label && <div style={{ position: 'absolute', left: 16, right: 16, bottom: 14, color: '#fff' }}>
-        <div style={{ fontSize: 10.5, letterSpacing: '.16em', textTransform: 'uppercase', opacity: .75 }}>{label}</div>
+    <div style={{ position: h === '100%' ? 'absolute' : 'relative', ...(h === '100%' ? { inset: 0 } : { width: '100%', height: h }), overflow: 'hidden', borderRadius: round ?? 0, background: BABY_DEEP }}>
+      <div style={{ position: 'absolute', inset: 0, backgroundImage: 'repeating-linear-gradient(135deg, rgba(29,78,137,.07) 0 1px, transparent 1px 16px)' }} />
+      {mono && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: SERIF, fontSize: 26, fontWeight: 700, color: 'rgba(29,78,137,.5)' }}>{mono}</div>}
+      {label && <div style={{ position: 'absolute', left: 16, right: 16, bottom: 14, color: BLUE_INK }}>
+        <div style={{ fontSize: 10.5, letterSpacing: '.16em', textTransform: 'uppercase', opacity: .8 }}>{label}</div>
         {sub && <div style={{ fontFamily: SERIF, fontSize: 20, marginTop: 3 }}>{sub}</div>}
       </div>}
     </div>
@@ -81,7 +84,9 @@ function Row({ it }: { it: Item }) {
 
 export default function MarketNews() {
   const [countries, setCountries] = useState<{ id: string | null; name: string; builtIn: boolean }[]>([])
-  const [country, setCountry] = useState('United Kingdom')
+  const [country, setCountry0] = useState('United Kingdom')
+  const setCountry = (c: string) => { setCountry0(c); try { localStorage.setItem('novourq:news-country', c) } catch {} }
+  useEffect(() => { try { const c = localStorage.getItem('novourq:news-country'); if (c) setCountry0(c) } catch {} }, [])
   const [news, setNews] = useState<any>(null)
   const [rents, setRents] = useState<any>(null)
   const [err, setErr] = useState(''); const [note, setNote] = useState('')
@@ -127,7 +132,7 @@ export default function MarketNews() {
     ['Refreshes itself', 'every 10 min'],
   ]
   const custom = countries.filter(c => !c.builtIn)
-  const chip = (on: boolean): React.CSSProperties => ({ padding: '7px 16px', borderRadius: 20, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: `1px solid ${on ? '#fff' : 'rgba(255,255,255,.35)'}`, background: on ? '#fff' : 'transparent', color: on ? NAVY : '#fff' })
+  const chip = (on: boolean): React.CSSProperties => ({ padding: '7px 16px', borderRadius: 20, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: `1px solid ${on ? BLUE_INK : '#B7D1EC'}`, background: on ? BLUE_INK : 'rgba(255,255,255,.7)', color: on ? '#fff' : BLUE_INK })
   const updated = news ? new Date(news.updated).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''
 
   return (
@@ -135,10 +140,10 @@ export default function MarketNews() {
       <style>{'.nv-story:hover .nv-h{color:#2F6DB5}'}</style>
       <Msg err={err} note={note} />
 
-      <div style={{ background: `linear-gradient(120deg, ${NAVY} 0%, #17406b 60%, #2a5f9a 120%)`, borderRadius: 16, padding: '24px 28px 20px', color: '#fff', marginBottom: 16 }}>
+      <div style={{ background: BABY, border: `1px solid ${BLUE_LINE}`, borderRadius: 16, padding: '24px 28px 20px', color: BLUE_INK, marginBottom: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <div>
-            <div style={{ fontSize: 11.5, letterSpacing: '.18em', textTransform: 'uppercase', opacity: .7 }}>Market news{updated ? ` · updated ${updated}` : ''}</div>
+            <div style={{ fontSize: 11.5, letterSpacing: '.18em', textTransform: 'uppercase', color: BLUE_SUB }}>Market news{updated ? ` · updated ${updated}` : ''}</div>
             <div style={{ fontFamily: SERIF, fontSize: 40, fontWeight: 700, lineHeight: 1.1, marginTop: 6 }}>{country}</div>
           </div>
           {adding
@@ -153,10 +158,10 @@ export default function MarketNews() {
           {countries.length === 0 && ['United Kingdom', 'Jamaica', 'Dubai', 'United States'].map(c => <button key={c} onClick={() => setCountry(c)} style={chip(country === c)}>{c}</button>)}
           {countries.map(c => <button key={c.name} onClick={() => setCountry(c.name)} style={chip(country === c.name)}>{c.name}</button>)}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 0, marginTop: 20, borderTop: '1px solid rgba(255,255,255,.18)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 0, marginTop: 20, borderTop: `1px solid ${BLUE_LINE}` }}>
           {figs.map(([k, v], i) => (
-            <div key={k} style={{ padding: '14px 0 0', paddingLeft: i ? 20 : 0, borderLeft: i ? '1px solid rgba(255,255,255,.18)' : 'none' }}>
-              <div style={{ fontSize: 11, letterSpacing: '.12em', textTransform: 'uppercase', opacity: .65 }}>{k}</div>
+            <div key={k} style={{ padding: '14px 0 0', paddingLeft: i ? 20 : 0, borderLeft: i ? `1px solid ${BLUE_LINE}` : 'none' }}>
+              <div style={{ fontSize: 11, letterSpacing: '.12em', textTransform: 'uppercase', color: BLUE_SUB }}>{k}</div>
               <div style={{ fontFamily: SERIF, fontSize: 26, fontWeight: 700, marginTop: 3 }}>{v}</div>
             </div>
           ))}
