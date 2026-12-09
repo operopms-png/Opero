@@ -28,7 +28,26 @@ export async function devMoneySummary(businessId: string): Promise<string> {
     const done = its.filter((m: any) => m.status === 'completed').length
     return `| ${p.name} | ${p.status || '—'} | ${gbp(budget)} | ${gbp(saved)}${budget ? ` (${Math.min(100, Math.round(saved / budget * 100))}%)` : ''} | ${gbp(spent)} | ${gbp(left)} | ${its.length ? `${next ? next.phase : 'All complete'} (${done}/${its.length} steps)` : 'no phases'} | ${next ? `${next.step_no ? next.step_no + ' ' : ''}${next.name}` : '—'} |`
   })
-  return '## Developments — phases, savings and expenses (Real Estate Intelligence → Developments → Projects → Checklist)\n| Project | Status | Budget | Saved | Spent | Savings left | Current phase | Next step |\n|---|---|---|---|---|---|---|---|\n' + rows.join('\n') + (apr?.length ? '\n\nApprovals (Planning & Approvals, linked to the checklist steps; approving one ticks its step and ticking the step approves it): ' + projects.filter((p: any) => apr.some((a: any) => a.project_id === p.id)).map((p: any) => { const a = apr.filter((x: any) => x.project_id === p.id); const ok = a.filter((x: any) => String(x.status).startsWith('Approved')).length; return `${p.name}: ${ok} of ${a.length} approved` + (a.length - ok ? ' (waiting: ' + a.filter((x: any) => !String(x.status).startsWith('Approved')).map((x: any) => `${x.authority || x.kind} ${x.status}`).join(', ') + ')' : '') }).join('; ') : '')
+  const base = '## Developments — phases, savings and expenses (Real Estate Intelligence → Developments → Projects → Checklist)\n| Project | Status | Budget | Saved | Spent | Savings left | Current phase | Next step |\n|---|---|---|---|---|---|---|---|\n' + rows.join('\n') + (apr?.length ? '\n\nApprovals (Planning & Approvals, linked to the checklist steps; approving one ticks its step and ticking the step approves it): ' + projects.filter((p: any) => apr.some((a: any) => a.project_id === p.id)).map((p: any) => { const a = apr.filter((x: any) => x.project_id === p.id); const ok = a.filter((x: any) => String(x.status).startsWith('Approved')).length; return `${p.name}: ${ok} of ${a.length} approved` + (a.length - ok ? ' (waiting: ' + a.filter((x: any) => !String(x.status).startsWith('Approved')).map((x: any) => `${x.authority || x.kind} ${x.status}`).join(', ') + ')' : '') }).join('; ') : '')
+  const [{ data: des }, { data: sit }, { data: ten }, { data: ins }, { data: wps }] = await Promise.all([
+    db.from('dev_designs').select('project_id,status,milestone_id').eq('user_id', businessId).not('milestone_id', 'is', null),
+    db.from('dev_site_assessments').select('project_id,status,milestone_id').eq('user_id', businessId).not('milestone_id', 'is', null),
+    db.from('dev_tenders').select('project_id,status,milestone_id').eq('user_id', businessId).not('milestone_id', 'is', null),
+    db.from('dev_insurance').select('project_id,status,milestone_id').eq('user_id', businessId).not('milestone_id', 'is', null),
+    db.from('dev_work_packages').select('project_id,name,status,percent_complete,phase').eq('user_id', businessId).not('phase', 'is', null),
+  ])
+  const frac = (rowsX: any[] | null, pid: string, ok: string[]) => { const r = (rowsX || []).filter((x: any) => x.project_id === pid); return r.length ? `${r.filter((x: any) => ok.includes(x.status)).length}/${r.length}` : null }
+  const lines = projects.map((p: any) => {
+    const parts = [
+      frac(des, p.id, ['Approved']) && `design items approved ${frac(des, p.id, ['Approved'])}`,
+      frac(sit, p.id, ['Done']) && `site assessments done ${frac(sit, p.id, ['Done'])}`,
+      frac(ten, p.id, ['Awarded', 'Signed']) && `tenders/contracts awarded or signed ${frac(ten, p.id, ['Awarded', 'Signed'])}`,
+      frac(ins, p.id, ['Active']) && `insurance active ${frac(ins, p.id, ['Active'])}`,
+    ].filter(Boolean)
+    const w = (wps || []).filter((x: any) => x.project_id === p.id).map((x: any) => `${x.name} ${Math.round(n(x.percent_complete))}% (${x.status})`)
+    return parts.length || w.length ? `- ${p.name}: ${[...parts, w.length ? 'construction schedule: ' + w.join('; ') : ''].filter(Boolean).join('; ')}` : ''
+  }).filter(Boolean)
+  return base + (lines.length ? '\n\nLinked records (each is tied to a checklist step, so finishing the record ticks the step and ticking the step updates the record; project status moves forward by itself as phases complete):\n' + lines.join('\n') : '')
 }
 
 async function findProject(c: Caller, name?: string) {

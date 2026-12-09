@@ -121,6 +121,7 @@ export const DEV_DESIGNS: RecordTabConfig = {
     { label: 'Project', width: '1fr', render: r => proj(r) },
     { label: 'Type', width: '130px', render: r => r.discipline ?? '—' },
     { label: 'Rev', width: '60px', render: r => r.revision ?? '—' },
+    { label: 'Step', width: '60px', render: r => r.step_ref ?? '—' },
     { label: 'Status', width: '130px', render: r => r.status },
     { label: 'File', width: '70px', render: r => r.file_url ? <a href={r.file_url} target="_blank" rel="noreferrer" style={{ color: '#2F6DB5' }}>Open</a> : '—' },
   ],
@@ -239,6 +240,7 @@ export const DEV_TENDERS: RecordTabConfig = {
     { label: 'Type', width: '100px', render: r => r.kind },
     { label: 'Supplier', width: '1fr', render: r => r.supplier ?? '—' },
     { label: 'Amount', width: '110px', render: (r, c) => money(c.sym(r), r.amount) },
+    { label: 'Step', width: '60px', render: r => r.step_ref ?? '—' },
     { label: 'Status', width: '100px', render: r => r.status },
   ],
 }
@@ -397,6 +399,7 @@ export const DEV_SITE_ASSESSMENTS: RecordTabConfig = {
     { label: 'Project', width: '1fr', render: r => proj(r) },
     { label: 'Type', width: '150px', render: r => r.kind },
     { label: 'Date', width: '110px', render: r => r.assessed_date ?? '—' },
+    { label: 'Step', width: '60px', render: r => r.step_ref ?? '—' },
     { label: 'Status', width: '120px', render: r => r.status },
   ],
 }
@@ -472,6 +475,7 @@ export const DEV_INSURANCE: RecordTabConfig = {
     { label: 'Type', width: '170px', render: r => r.kind },
     { label: 'Cover', width: '110px', render: (r, c) => money(c.sym(r), r.cover_amount) },
     { label: 'Expires', width: '150px', render: (r, c) => due(r.expiry_date, c.today, r.status !== 'Active') },
+    { label: 'Step', width: '60px', render: r => r.step_ref ?? '—' },
     { label: 'Status', width: '90px', render: r => r.status },
   ],
 }

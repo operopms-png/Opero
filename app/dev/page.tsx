@@ -282,7 +282,20 @@ export default function DevPage() {
       supabase.from('dev_savings').select('*').eq('user_id',userId).order('saved_on', { ascending: false }),
       supabase.from('dev_planning').select('id,project_id,milestone_id,kind,authority,status').eq('user_id',userId),
     ])
-    setApprovals(ap.data ?? [])
+    const [lDes, lSite, lTen, lIns] = await Promise.all([
+      supabase.from('dev_designs').select('id,project_id,milestone_id,item,status').eq('user_id',userId).not('milestone_id','is',null),
+      supabase.from('dev_site_assessments').select('id,project_id,milestone_id,kind,status').eq('user_id',userId).not('milestone_id','is',null),
+      supabase.from('dev_tenders').select('id,project_id,milestone_id,title,status').eq('user_id',userId).not('milestone_id','is',null),
+      supabase.from('dev_insurance').select('id,project_id,milestone_id,title,status').eq('user_id',userId).not('milestone_id','is',null),
+    ])
+    const linkedAll = [
+      ...(ap.data ?? []).map((a:any) => ({ id:'p'+a.id, milestone_id:a.milestone_id, project_id:a.project_id, prefix:'Approval', label:a.authority||a.kind, status:a.status, tab:'Planning & Approvals', done:String(a.status).startsWith('Approved'), bad:a.status==='Refused' })),
+      ...(lDes.data ?? []).map((a:any) => ({ id:'d'+a.id, milestone_id:a.milestone_id, project_id:a.project_id, prefix:'Design', label:a.item, status:a.status, tab:'Design', done:a.status==='Approved', bad:false })),
+      ...(lSite.data ?? []).map((a:any) => ({ id:'s'+a.id, milestone_id:a.milestone_id, project_id:a.project_id, prefix:'Assessment', label:a.kind, status:a.status, tab:'Site Assessments', done:a.status==='Done', bad:a.status==='Needs follow-up' })),
+      ...(lTen.data ?? []).map((a:any) => ({ id:'t'+a.id, milestone_id:a.milestone_id, project_id:a.project_id, prefix:'Tender', label:a.title, status:a.status, tab:'Tenders & Agreements', done:a.status==='Awarded'||a.status==='Signed', bad:a.status==='Rejected'||a.status==='Expired' })),
+      ...(lIns.data ?? []).map((a:any) => ({ id:'i'+a.id, milestone_id:a.milestone_id, project_id:a.project_id, prefix:'Insurance', label:a.title, status:a.status, tab:'Insurance & Regulations', done:a.status==='Active', bad:a.status==='Expired'||a.status==='Cancelled' })),
+    ]
+    setApprovals(linkedAll)
     setDevExpenses(dx.data ?? [])
     setSavings(sv.data ?? [])
     setBankAccounts(ba.data ?? [])

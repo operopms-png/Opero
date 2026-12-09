@@ -209,7 +209,7 @@ export default function PhaseTracker({ projects, projectId, setProjectId, milest
                                       <span style={{ color: item.status === 'completed' ? '#98A2B3' : '#101828', textDecoration: item.status === 'completed' ? 'line-through' : 'none' }}>{item.step_no ? `${item.step_no}  ` : ''}{item.name}</span>
                                       {item.owner && <span style={{ display: 'block', fontSize: 11, color: '#98A2B3' }}>{item.owner}</span>}
                                       {approvals.filter(a => a.milestone_id === item.id).map(a => (
-                                        <a key={a.id} href="/dev?tab=Planning%20%26%20Approvals" onClick={e => e.stopPropagation()} style={{ display: 'inline-block', marginTop: 3, fontSize: 11, fontWeight: 600, color: String(a.status).startsWith('Approved') ? '#067647' : a.status === 'Refused' ? '#B42318' : '#2F6DB5', textDecoration: 'none' }}>Approval · {a.authority || a.kind}: {a.status}</a>
+                                        <a key={a.id} href={`/dev?tab=${encodeURIComponent(a.tab)}`} onClick={e => e.stopPropagation()} style={{ display: 'inline-block', marginTop: 3, marginRight: 10, fontSize: 11, fontWeight: 600, color: a.done ? '#067647' : a.bad ? '#B42318' : '#2F6DB5', textDecoration: 'none' }}>{a.prefix} · {a.label}: {a.status}</a>
                                       ))}
                                     </span>
                                   </label>

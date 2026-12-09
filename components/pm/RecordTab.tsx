@@ -42,6 +42,14 @@ export default function RecordTab({ cfg, userId, properties, readOnly, projectId
     setRows(data ?? []); setLoading(false)
   }
   useEffect(() => { load() /* eslint-disable-next-line */ }, [userId, cfg.table])
+  // Keep this list fresh when something else changes it (a ticked checklist step, another tab, a teammate)
+  useEffect(() => {
+    const tick = () => { if (document.visibilityState === 'visible') load() }
+    const t = setInterval(tick, 30000)
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', tick) }
+    // eslint-disable-next-line
+  }, [userId, cfg.table])
 
   const sym = (r: any) => CUR_SYM[(cfg.parent ? r[cfg.parent.table]?.currency : r.pm_properties?.currency) as string] ?? cur()
   // Development tabs: one project at a time, picked from a drop-down that is shared with the other Developments tabs.
