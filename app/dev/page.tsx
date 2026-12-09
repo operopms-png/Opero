@@ -227,6 +227,7 @@ export default function DevPage() {
   const [savings, setSavings] = useState<any[]>([])
   const [checklistProjectId, setChecklistProjectId] = useState('')
   const [msProject, setMsProject] = useState('')
+  const [unitProject, setUnitProject] = useState('')
   const [expandedPhase, setExpandedPhase] = useState<string|null>(null)
   const [editTaskId, setEditTaskId] = useState<string|null>(null)
   const [editTaskName, setEditTaskName] = useState('')
@@ -1177,15 +1178,26 @@ export default function DevPage() {
             Exchanged: { bg:'#EAF3FC', color:'#2F6DB5' },
             Completed: { bg:'#F3F4F6', color:'#6B7280' },
           }
-          const soldValue = units.filter(u=>u.status==='Completed').reduce((s,u)=>s+(parseFloat(u.price)||0),0)
+          // One project at a time. Default: the first project that has units; "All projects" is still on the list.
+          const withUnits = projects.filter(pr => units.some(u => u.project_id === pr.id))
+          const selU = unitProject || withUnits[0]?.id || 'all'
+          const shownUnits = units.filter(u => selU === 'all' || u.project_id === selU)
+          const soldValue = shownUnits.filter(u=>u.status==='Completed').reduce((s,u)=>s+(parseFloat(u.price)||0),0)
           return (
           <div>
             <p style={{ fontSize:13.5, color:'#667085', margin:'0 0 14px' }}>Showcase: your projects appear on the <a href="/property/map" style={{ color:'#2F6DB5', fontWeight:600 }}>Map</a> as In development. Select one and press View floors to see these units by floor, add each unit's floor plan, and open it in 3D to walk through before it is built.</p>
+            <div style={{ marginBottom:16 }}>
+              <label style={lbl}>Project</label>
+              <select value={selU} onChange={e=>setUnitProject(e.target.value)} style={{...inp,maxWidth:320,cursor:'pointer'}}>
+                {projects.map(pr=><option key={pr.id} value={pr.id}>{pr.name} ({units.filter(u=>u.project_id===pr.id).length} units)</option>)}
+                <option value="all">All projects ({units.length} units)</option>
+              </select>
+            </div>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:16, marginBottom:24 }}>
               {[
-                { label:'Total Units', value:units.length },
-                { label:'Available', value:units.filter(u=>u.status==='Available').length, green:true },
-                { label:'Reserved / Exchanged', value:units.filter(u=>['Reserved','Exchanged'].includes(u.status)).length },
+                { label:selU==='all'?'Total Units':'Units in this project', value:shownUnits.length },
+                { label:'Available', value:shownUnits.filter(u=>u.status==='Available').length, green:true },
+                { label:'Reserved / Exchanged', value:shownUnits.filter(u=>['Reserved','Exchanged'].includes(u.status)).length },
                 { label:'Completed Sales Value', value:`${cur()}${soldValue.toLocaleString()}`, green:true },
               ].map((c:any)=>(
                 <div key={c.label} style={{ background:'#fff', border:'1px solid #E4E7EC', borderRadius:12, padding:'20px 24px' }}>
@@ -1195,8 +1207,8 @@ export default function DevPage() {
               ))}
             </div>
             <div style={{ display:'flex', flexDirection:'column' as const, gap:8 }}>
-              {units.length===0 ? <div style={{ textAlign:'center' as const, padding:80, color:'#98A2B3', fontSize:14 }}>No units yet — add the individual plots/units that make up a project.</div> :
-              units.map((u:any)=>(
+              {shownUnits.length===0 ? <div style={{ textAlign:'center' as const, padding:80, color:'#98A2B3', fontSize:14 }}>No units yet — add the individual plots/units that make up a project.</div> :
+              [...shownUnits].sort((x:any,y:any)=>String(x.unit_number).localeCompare(String(y.unit_number),undefined,{numeric:true})).map((u:any)=>(
                 <div key={u.id} style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'16px 20px', display:'flex', alignItems:'center', gap:16 }}>
                   {u.image_url
                     ? <img src={u.image_url} alt={`Plot ${u.unit_number}`} style={{ width:64, height:48, borderRadius:8, objectFit:'cover', flexShrink:0 }} />
