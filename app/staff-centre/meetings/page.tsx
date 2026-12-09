@@ -114,15 +114,23 @@ function CalendarLink() {
   const steps: Record<string, string[]> = {
     google: ['Copy the link above.', 'Open Google Calendar on a computer. Next to Other calendars press +, then From URL.', 'Paste the link and press Add calendar.', 'Google refreshes subscribed calendars on its own, which can take several hours, so a new meeting may not show straight away.'],
     outlook: ['Copy the link above.', 'In Outlook on the web open Calendar, then Add calendar, then Subscribe from web.', 'Paste the link, name it and press Import.', 'Outlook refreshes on its own, usually within a few hours.'],
-    display: ['First add the link to Google Calendar or Outlook (the other two tabs).', 'In the calendar display\'s own app, link that same Google or Outlook account.', 'The display shows your meetings the next time it syncs. It is read-only, so meetings added on the display do not come back here.'],
+    display: [
+      'Set up once: add the link above to Google Calendar or Outlook (the other two tabs), and wait for the Portal meetings calendar to appear there.',
+      'Plug in the digital calendar and connect it to your Wi-Fi. The Veidoo works on a 2.4GHz network only, so if your router has separate 2.4GHz and 5GHz networks, choose the 2.4GHz one.',
+      'On your phone download the display\'s own app (for the Veidoo, the Veidoo app), log in or create an account and add the display to it.',
+      'In that app choose Calendar Sync (on the Veidoo, the Sync More list), pick Google Calendar or Outlook and sign in with the same account you used in step 1. Then start the calendar selection to add it.',
+      'Make sure the Portal meetings calendar is ticked so it is shown. If the app also offers URL Calendar, you can paste the portal link there instead.',
+      'Using it: book meetings in the portal as usual. They show on the display on its next sync, which can be several hours later. Press an event to see who it is with and the topic.',
+      'It is read-only and one-way: meetings added on the display do not come back here, and a cancelled meeting disappears. Menu names can differ between displays, so follow the display\'s own instructions for linking an account.',
+    ],
   }
   return (
     <div style={{ position: 'relative', marginRight: 8 }}>
       <button onClick={() => setOpen(o => !o)} style={{ border: `1px solid ${BRAND.goldDark}`, background: open ? BRAND.goldDark : '#fff', color: open ? '#fff' : BRAND.goldDark, borderRadius: 4, padding: '5px 12px', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Calendar link</button>
       {open && (
-        <div style={{ position: 'absolute', right: 0, top: 'calc(100% + 8px)', width: 440, maxWidth: '90vw', background: '#fff', border: `1px solid ${BRAND.border}`, borderRadius: 10, boxShadow: '0 8px 28px rgba(15,42,74,.16)', padding: 18, zIndex: 50, textAlign: 'left' }}>
+        <div style={{ position: 'absolute', right: 0, top: 'calc(100% + 8px)', width: 460, maxWidth: '90vw', maxHeight: '80vh', overflowY: 'auto', background: '#fff', border: `1px solid ${BRAND.border}`, borderRadius: 10, boxShadow: '0 8px 28px rgba(15,42,74,.16)', padding: 18, zIndex: 50, textAlign: 'left' }}>
           <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 2 }}>Calendar link</div>
-          <div style={{ fontSize: 12.5, color: BRAND.muted, marginBottom: 10 }}>Show your booked meetings in Google Calendar, Outlook or a calendar display. Read-only.</div>
+          <div style={{ fontSize: 12.5, color: BRAND.ink, lineHeight: 1.55, marginBottom: 10 }}>This is a private address for your booked meetings. Add it to Google Calendar or Outlook and every booked meeting shows there, then on a digital calendar such as the Veidoo that syncs with that account. It is read-only: meetings are never changed from the calendar. Cancelled meetings disappear from it.</div>
           {err ? <div style={{ color: '#DF2F4A', fontSize: 12.5 }}>{err}</div> : !token ? <div style={{ fontSize: 12.5, color: BRAND.muted }}>Creating your link…</div> : (
             <>
               <div style={{ display: 'flex', gap: 6 }}>
