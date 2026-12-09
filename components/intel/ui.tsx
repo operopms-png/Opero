@@ -13,10 +13,10 @@ export async function call(url: string, body?: any) {
 }
 export const inp: React.CSSProperties = { padding: '8px 10px', border: `1px solid ${T.line}`, borderRadius: 6, fontSize: 13.5, fontFamily: 'inherit', background: '#fff', minWidth: 0 }
 export const btn = (kind: 'solid' | 'ghost' = 'solid'): React.CSSProperties => ({ padding: '8px 14px', borderRadius: 6, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: kind === 'solid' ? 'none' : `1px solid ${T.line}`, background: kind === 'solid' ? T.blue : '#fff', color: kind === 'solid' ? '#fff' : T.ink })
-export function Page({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {
+export function Page({ title, intro, children, wide }: { title: string; intro?: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <div style={{ background: T.bg, minHeight: '100vh', padding: '24px 20px 56px', fontFamily: "'Figtree', system-ui, sans-serif", color: T.ink }}>
-      <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+      <div style={{ maxWidth: wide ? 'none' : 1200, margin: '0 auto' }}>
         <Link href="/property" style={{ fontSize: 13, fontWeight: 600, color: T.blue, textDecoration: 'none' }}>&larr; Real Estate Intelligence</Link>
         <h1 style={{ fontSize: 26, fontWeight: 700, margin: '8px 0 4px' }}>{title}</h1>
         {intro && <p style={{ color: T.muted, fontSize: 13.5, margin: '0 0 16px', maxWidth: 780 }}>{intro}</p>}

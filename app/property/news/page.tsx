@@ -67,7 +67,7 @@ export default function MarketNews() {
   const custom = countries.filter(c => !c.builtIn)
 
   return (
-    <Page title="Market News" intro="Property-investing headlines for each country you follow, in six sections. Choose a country at the top, or add your own. Each story is the publisher’s headline with a link to read it in full.">
+    <Page wide title="Market News" intro="Property-investing headlines for each country you follow, in six sections. Choose a country at the top, or add your own. Each story is the publisher’s headline with a link to read it in full.">
       <Msg err={err} note={note} />
       <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap', alignItems: 'center' }}>
         {countries.length === 0 && ['United Kingdom', 'Jamaica', 'Dubai', 'United States'].map(c => <button key={c} onClick={() => setCountry(c)} style={btn(country === c ? 'solid' : 'ghost')}>{c}</button>)}
@@ -104,7 +104,7 @@ export default function MarketNews() {
       )}
 
       {news && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(340px,100%),1fr))', gap: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(480px,100%),1fr))', gap: 14 }}>
           {news.sections.map((s: any) => (
             <Card key={s.key} title={s.title}>
               <div style={{ fontSize: 12, color: T.muted, margin: '-4px 0 6px' }}>{s.note}</div>
