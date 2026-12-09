@@ -14,7 +14,7 @@ export async function proposePartnerInvestment(c: Who, input: { partner: string;
   const invested = Math.round(Number(String(input.amount).replace(/[^0-9.]/g, '')) * 100) / 100
   if (!(invested > 0) || invested > 100000000) return { ok: false, error: 'Give the total amount invested as a number above zero.' }
   const { data: found } = await db.from('owner_profiles').select('id, name, invested, currency').eq('business_id', c.businessId).ilike('name', `%${name.replace(/[%_]/g, '')}%`).limit(6)
-  if (!found?.length) return { ok: false, error: `No partner called ${name} on this account. Check Staff Centre → Partners & Investors → Partners.` }
+  if (!found?.length) return { ok: false, error: `No partner called ${name} on this account. Check Human Intelligence Hub → Partners & Investors → Partners.` }
   if (found.length > 1) return { ok: false, error: `More than one match: ${found.map((p: any) => p.name).join(', ')}. Ask which one.` }
   const p: any = found[0]
   const currency = input.currency && CURRENCIES[String(input.currency).toUpperCase()] ? String(input.currency).toUpperCase() : (p.currency || 'JMD')

@@ -42,7 +42,7 @@ export default function GroupView({ mode }: { mode: 'performance' | 'finance' })
               {rows.map(r => <div key={r.label} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '6px 0', borderTop: '1px solid #F2F4F7', fontSize: 13.5 }}><span style={{ color: '#667085' }}>{r.label}</span><b>{fmt(r.value, s, true)}</b></div>)}
             </div>))}
         </>}
-        <div style={{ fontSize: 12.5, color: '#667085', marginTop: 10, lineHeight: 1.5 }}>{g.notes.join(' ')} Where The Holy Trinity looks first is set by the patterns it finds in Staff Centre → The Holy Trinity → Command.</div>
+        <div style={{ fontSize: 12.5, color: '#667085', marginTop: 10, lineHeight: 1.5 }}>{g.notes.join(' ')} Where The Holy Trinity looks first is set by the patterns it finds in The Holy Trinity → Command.</div>
       </Body>
     </CrmPage>
   )

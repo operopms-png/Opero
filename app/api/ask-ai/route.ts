@@ -129,7 +129,7 @@ async function queueMarketingFromReply(c: NonNullable<Awaited<ReturnType<typeof 
       context: { summary: `Will email ${people.length} opted-in ${aud === 'all' ? 'contacts' : aud + ' contacts'}${picked.length ? ' with ' + picked.map(d => d.title).join(', ') : ''}, each with an unsubscribe link. Requested by ${c.name} in Ask AI.` },
     })
     if ('error' in q && q.error) return clean + `\n\n(I could not queue it: ${q.error})`
-    return clean + `\n\nIt is waiting in Staff Centre → AI Command Centre → AI Approvals. Open it, check the wording and the ${people.length} people, then press Approve to send.`
+    return clean + `\n\nIt is waiting in The Holy Trinity → AI Command Centre → AI Approvals. Open it, check the wording and the ${people.length} people, then press Approve to send.`
   } catch (e: any) { return clean + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
 }
 
@@ -143,7 +143,7 @@ async function queuePartnerFromReply(c: NonNullable<Awaited<ReturnType<typeof ge
     const { proposePartnerInvestment } = await import('@/lib/ai-partner-investment')
     const r = await proposePartnerInvestment(c, { partner: arg('partner'), amount: arg('amount'), currency: arg('currency'), agentKey: 'ask_ai', via: 'in Ask AI' })
     if (!r.ok) return clean + `\n\n(I could not update it: ${r.error})`
-    return clean + `\n\nSaved: ${r.summary}. Check it on the partner's card in Staff Centre → Partners & Investors → Partners.`
+    return clean + `\n\nSaved: ${r.summary}. Check it on the partner's card in Human Intelligence Hub → Partners & Investors → Partners.`
   } catch (e: any) { return clean + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
 }
 
@@ -157,8 +157,8 @@ async function queuePackFromReply(c: NonNullable<Awaited<ReturnType<typeof getCa
     const { proposeInvestorPack } = await import('@/lib/ai-investor-pack')
     const r = await proposeInvestorPack(c, { investor: arg('investor'), investors: arg('investors'), kind: arg('kind'), agentKey: 'ask_ai', via: 'in Ask AI' })
     if (!r.ok) return clean + `\n\n(I could not queue the pack: ${r.error})`
-    if (r.already) return clean + `\n\n${r.summary}: Staff Centre → Human Intelligence Hub → Clients and sales → Marketing → Pack Builder.`
-    return clean + `\n\nQueued: ${r.summary}. It is waiting in Staff Centre → AI Approvals. When you approve it the link goes live in Pack Builder (Staff Centre → Human Intelligence Hub → Clients and sales → Marketing → Pack Builder), where you copy the link or the WhatsApp message and send it yourself.`
+    if (r.already) return clean + `\n\n${r.summary}: Human Intelligence Hub → Clients and sales → Marketing → Pack Builder.`
+    return clean + `\n\nQueued: ${r.summary}. It is waiting in The Holy Trinity → AI Approvals. When you approve it the link goes live in Pack Builder (Human Intelligence Hub → Clients and sales → Marketing → Pack Builder), where you copy the link or the WhatsApp message and send it yourself.`
   } catch (e: any) { return clean + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
 }
 
@@ -172,7 +172,7 @@ async function addPackPhotosFromReply(c: NonNullable<Awaited<ReturnType<typeof g
     const { addPackPhotos } = await import('@/lib/ai-pack-photos')
     const r = await addPackPhotos(c, { investors: arg('investors'), section: arg('section'), urls: arg('urls') })
     if (!r.ok) return clean + `\n\n(I could not add the photos: ${r.error})`
-    return clean + `\n\nAdded ${r.summary}. Check them in Staff Centre → Human Intelligence Hub → Clients and sales → Marketing → Pack Builder, where you can remove any photo with the cross.`
+    return clean + `\n\nAdded ${r.summary}. Check them in Human Intelligence Hub → Clients and sales → Marketing → Pack Builder, where you can remove any photo with the cross.`
   } catch (e: any) { return clean + `\n\n(I could not add the photos: ${e?.message || 'something went wrong'})` }
 }
 
@@ -186,7 +186,7 @@ async function queueWhatsAppFromReply(c: NonNullable<Awaited<ReturnType<typeof g
     const { proposeWhatsApp } = await import('@/lib/ai-whatsapp')
     const r = await proposeWhatsApp(c, { to: arg('to'), text: arg('text'), agentKey: 'ask_ai', via: 'in Ask AI' })
     if (!r.ok) return clean + `\n\n(I could not queue the WhatsApp message: ${r.error})`
-    return clean + `\n\nQueued: ${r.summary}. It is waiting in Staff Centre → AI Approvals, where you can edit the wording. It is only sent when you press Approve & send.`
+    return clean + `\n\nQueued: ${r.summary}. It is waiting in The Holy Trinity → AI Approvals, where you can edit the wording. It is only sent when you press Approve & send.`
   } catch (e: any) { return clean + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
 }
 
@@ -200,7 +200,7 @@ async function queueNoticeFromReply(c: NonNullable<Awaited<ReturnType<typeof get
     const { proposeBuildingNotice } = await import('@/lib/ai-building-notice')
     const r = await proposeBuildingNotice(c, { title: arg('title'), body: arg('body'), homes: arg('homes'), building: arg('building'), who: arg('who'), email: arg('email') || 'yes', agentKey: 'ask_ai', via: 'in Ask AI' })
     if (!r.ok) return clean + `\n\n(I could not queue the notice: ${r.error})`
-    return clean + `\n\nQueued: ${r.summary}. It is waiting in Staff Centre → AI Approvals and goes out when you approve it.`
+    return clean + `\n\nQueued: ${r.summary}. It is waiting in The Holy Trinity → AI Approvals and goes out when you approve it.`
   } catch (e: any) { return clean + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
 }
 
@@ -237,7 +237,7 @@ async function socialPostFromReply(c: NonNullable<Awaited<ReturnType<typeof getC
   try {
     const { queueSocialPost } = await import('@/lib/ai-social-loop')
     const r = await queueSocialPost(c.businessId, { platform: arg('platform'), text: arg('text') })
-    return out + (r.ok ? `\n\nQueued: ${r.summary}. It is waiting in Staff Centre → AI Approvals.` : `\n\n(I could not queue it: ${r.error})`)
+    return out + (r.ok ? `\n\nQueued: ${r.summary}. It is waiting in The Holy Trinity → AI Approvals.` : `\n\n(I could not queue it: ${r.error})`)
   } catch (e: any) { return out + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
 }
 
@@ -283,7 +283,7 @@ async function roadFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>
     try {
       const { updateRoadGoal } = await import('@/lib/ai-road')
       const r = await updateRoadGoal(c, { target: arg(goal, 'target'), deadline: arg(goal, 'deadline'), extra: arg(goal, 'extra') })
-      out += r.ok ? `\n\nSaved: ${r.summary}. Check it in Staff Centre → Dashboard → Road to 100.` : `\n\n(I could not change the goal: ${r.error})`
+      out += r.ok ? `\n\nSaved: ${r.summary}. Check it in Dashboard → Road to 100.` : `\n\n(I could not change the goal: ${r.error})`
     } catch (e: any) { out += `\n\n(I could not change the goal: ${e?.message || 'something went wrong'})` }
   }
   const sign = out.match(/\[\[MARK_SIGNED((?:"[^"]*"|[^\]"])*)\]\]/)
@@ -292,7 +292,7 @@ async function roadFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>
     try {
       const { markPropertySigned } = await import('@/lib/ai-road')
       const r = await markPropertySigned(c, arg(sign, 'property'))
-      out += r.ok ? `\n\nSaved: ${r.summary}. Check it in Staff Centre → Client Properties; it counts towards the Road to 100.` : `\n\n(I could not mark it signed: ${r.error})`
+      out += r.ok ? `\n\nSaved: ${r.summary}. Check it in Human Intelligence Hub → Client Properties; it counts towards the Road to 100.` : `\n\n(I could not mark it signed: ${r.error})`
     } catch (e: any) { out += `\n\n(I could not mark it signed: ${e?.message || 'something went wrong'})` }
   }
   return out

@@ -34,7 +34,7 @@ export default function SocialPanel() {
   return (
     <div style={{ flex: 1, overflow: 'auto', padding: '18px 24px 40px', background: '#F6F7FB' }}>
       <h1 style={{ fontSize: 26, fontWeight: 500, margin: '0 0 6px' }}>Social accounts</h1>
-      <p style={{ color: C.muted, fontSize: 13, margin: '0 0 14px', maxWidth: 720 }}>Connect your own accounts. Draft posts and replies wait in Staff Centre, AI Approvals until a person approves them. Instagram posts need a picture; LinkedIn is text only and its comments and numbers are not read.</p>
+      <p style={{ color: C.muted, fontSize: 13, margin: '0 0 14px', maxWidth: 720 }}>Connect your own accounts. Draft posts and replies wait in The Holy Trinity, AI Approvals until a person approves them. Instagram posts need a picture; LinkedIn is text only and its comments and numbers are not read.</p>
       {err && <div style={{ background: '#FEE4E2', color: '#B42318', padding: '8px 12px', borderRadius: 6, marginBottom: 12, fontSize: 13 }}>{err}</div>}
       {note && <div style={{ background: '#D1FADF', color: '#05603A', padding: '8px 12px', borderRadius: 6, marginBottom: 12, fontSize: 13 }}>{note}</div>}
 

@@ -77,7 +77,7 @@ export async function cashSafety(biz: string) {
   const headMonthly = heads.reduce((t, h) => t + n(h.rent_payable), 0)
   const recMonthly = recurring.reduce((t, r) => t + r.monthly, 0)
   const levers = [
-    { key: 'invoices', speed: 'Days', title: 'Collect overdue invoices', amount: r0(overdueInv.reduce((t, i) => t + n(i.total), 0)), detail: `${overdueInv.length} invoice${overdueInv.length === 1 ? '' : 's'} past due. Chase drafts appear in Staff Centre → The Holy Trinity → Approvals.` },
+    { key: 'invoices', speed: 'Days', title: 'Collect overdue invoices', amount: r0(overdueInv.reduce((t, i) => t + n(i.total), 0)), detail: `${overdueInv.length} invoice${overdueInv.length === 1 ? '' : 's'} past due. Chase drafts appear in The Holy Trinity → Approvals.` },
     { key: 'arrears', speed: 'Days', title: 'Collect rent arrears on master-leased homes', amount: r0(arrears.reduce((t, p) => t + n(p.amount), 0)), detail: `${arrears.length} unpaid payment${arrears.length === 1 ? '' : 's'}. A person calls the tenant.` },
     { key: 'recurring', speed: 'Weeks', title: 'Trim or pause recurring office costs', amount: r0(recMonthly), detail: recurring.length ? `A month of: ${recurring.slice(0, 5).map(r => `${r.name} ${symbol}${r0(r.monthly)}`).join(', ')}.` : 'No recurring costs are recorded.' },
     { key: 'dev', speed: 'Weeks', title: 'Pause or phase uncommitted development spend', amount: r0(devLeft), detail: `Budget not yet spent on ${live.length} live project${live.length === 1 ? '' : 's'}. Check what is already contracted before pausing.` },

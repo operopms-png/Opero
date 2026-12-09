@@ -350,7 +350,7 @@ export async function verifyCases(biz: string) {
     if (done && cleared) await c.from('trinity_cases').update({ status: 'closed', closed_at: new Date().toISOString(), outcome: 'Verified: task done and the pattern has cleared', steps: add('Verified', 'Task done and the pattern has cleared') }).eq('id', k.id)
     else if ((done && !cleared) || (!done && ageDays >= 3)) {
       const why = done ? 'The task is marked done but the pattern is still showing in your records.' : 'The task is still open after 3 days.'
-      await c.from('notifications').insert({ user_id: biz, title: `The Holy Trinity: ${k.title}`.slice(0, 300), message: `${why} Open Staff Centre, The Holy Trinity, Command.`, type: 'ai', module: 'staffcentre', link: '/staff-centre/ai-command-centre/trinity', read: false })
+      await c.from('notifications').insert({ user_id: biz, title: `The Holy Trinity: ${k.title}`.slice(0, 300), message: `${why} Open The Holy Trinity, Command.`, type: 'ai', module: 'staffcentre', link: '/staff-centre/ai-command-centre/trinity', read: false })
       await c.from('trinity_cases').update({ escalated_at: new Date().toISOString(), steps: add('Escalated', why) }).eq('id', k.id)
     }
   }
@@ -369,7 +369,7 @@ export async function healthCheck() {
     const evidence = { last_sweep: r.last_sweep_at, hours_since: Math.round(hrs) }
     if (prev) await c.from('trinity_signals').update({ status: 'open', last_seen: new Date().toISOString(), evidence }).eq('id', prev.id)
     else await c.from('trinity_signals').insert({ business_id: key, kind: 'health_sweep_stale', subject_key: 'sweep', title: `The hourly sweep has not run for ${Math.round(hrs)} hours`, detail: 'The Holy Trinity is not checking your records. This is a platform fault, not something you did.', severity: 'act', evidence })
-    await c.from('notifications').insert({ user_id: key, title: 'The Holy Trinity: hourly sweep has stopped', message: `No sweep for ${Math.round(hrs)} hours. Open Staff Centre, The Holy Trinity, Command.`, type: 'ai', module: 'staffcentre', link: '/staff-centre/ai-command-centre/trinity', read: false })
+    await c.from('notifications').insert({ user_id: key, title: 'The Holy Trinity: hourly sweep has stopped', message: `No sweep for ${Math.round(hrs)} hours. Open The Holy Trinity, Command.`, type: 'ai', module: 'staffcentre', link: '/staff-centre/ai-command-centre/trinity', read: false })
     out.push(key)
   }
   // Sweep is healthy again: clear the stale signal.

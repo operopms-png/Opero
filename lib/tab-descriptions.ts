@@ -78,7 +78,7 @@ export const TAB_DESCRIPTIONS: Record<string, string> = {
   'Sellers': 'People selling a property through you, linked to the property.',
   'Applicants': 'People applying to rent, with their budget and where they are in the process.',
   'Landlords': 'The owners you manage for: contact details, bank details and their properties. Press Documents on an owner to store their ID, proof of ownership and management agreement; they see them in their portal and can upload their own, which you approve or reject. Email secure link sends them one private page to sign, upload and pay.',
-  'Tenants': 'Everyone renting from you, with contact details, tenancy and referencing status. Press Documents for the tenancy agreement, ID, right to rent and references; tenants see them in their portal and can upload their own, which you approve or reject. Staff Centre, Documents has the review list and Chase. Email secure link sends them one private page to sign, upload and pay.',
+  'Tenants': 'Everyone renting from you, with contact details, tenancy and referencing status. Press Documents for the tenancy agreement, ID, right to rent and references; tenants see them in their portal and can upload their own, which you approve or reject. Human Intelligence Hub, Documents has the review list and Chase. Email secure link sends them one private page to sign, upload and pay.',
   'Tenancies': 'Every tenancy agreement: who lives where, the rent, start and end dates, and whether it is signed.',
   'Leases': 'Every tenancy agreement: who lives where, the rent, start and end dates, and whether it is signed. Open a lease to edit it or send it for signature.',
   'Rent': 'Rent due, paid and overdue for every tenancy.',

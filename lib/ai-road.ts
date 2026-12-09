@@ -14,7 +14,7 @@ export async function roadSummary(biz: string): Promise<string> {
     signedProps(biz), managedHomes(biz), ownerEnquiries30(biz),
   ])
   const r = buildRoad({ title: g?.title || 'Road to 100 properties', target: g?.target ?? 100, deadline: g?.deadline ?? DEFAULT_DEADLINE, baseline: g?.baseline ?? 0 }, await linkLeads(biz, leads || []), { ...sp, managed, enquiries30 })
-  return `## Road to 100 (Staff Centre → Dashboard → Road to 100)\nGoal ${r.goal.target} properties by ${r.goal.deadline}. Now ${r.current} (${r.managed} managed in Property Management/Estate Agency + ${r.goal.baseline} extra + ${r.signed} signed). Still to sign ${r.remaining}; needed per month ${r.neededPerMonth ?? 'n/a'}; signed last 30 days ${r.signedLast30}; owner enquiries last 30 days from all channels (earnings checker, enquiry forms, website chat) ${r.enquiries30}; ${r.pipeline} open in Client Properties. Pace: ${r.state}.`
+  return `## Road to 100 (Dashboard → Road to 100)\nGoal ${r.goal.target} properties by ${r.goal.deadline}. Now ${r.current} (${r.managed} managed in Property Management/Estate Agency + ${r.goal.baseline} extra + ${r.signed} signed). Still to sign ${r.remaining}; needed per month ${r.neededPerMonth ?? 'n/a'}; signed last 30 days ${r.signedLast30}; owner enquiries last 30 days from all channels (earnings checker, enquiry forms, website chat) ${r.enquiries30}; ${r.pipeline} open in Client Properties. Pace: ${r.state}.`
 }
 
 export async function updateRoadGoal(c: Who, i: { target?: unknown; deadline?: unknown; extra?: unknown }): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {

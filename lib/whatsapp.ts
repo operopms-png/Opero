@@ -26,7 +26,7 @@ export async function bridgeCall(b: Bridge, path: string, body?: any, ms = 20000
 // Send one message through the company's bridge and keep a copy. `to` is a phone number with country code, or a chat id from a thread.
 export async function sendWhatsApp(businessId: string, input: { to: string; text: string; by: string }): Promise<{ ok: true } | { ok: false; error: string }> {
   const b = await getBridge(businessId)
-  if (!b) return { ok: false, error: 'WhatsApp is not set up yet. Open Staff Centre → Human Intelligence Hub → Clients and sales → WhatsApp.' }
+  if (!b) return { ok: false, error: 'WhatsApp is not set up yet. Open Human Intelligence Hub → Clients and sales → WhatsApp.' }
   const text = input.text.trim().slice(0, 4000)
   if (!text) return { ok: false, error: 'Type a message first.' }
   const r = await bridgeCall(b, '/send', { to: input.to, text })

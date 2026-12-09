@@ -11,7 +11,7 @@ type Who = { businessId: string; name: string; email: string; isAdmin: boolean; 
 
 export async function proposeWhatsApp(c: Who, input: { to: unknown; text: unknown; agentKey: string; via: string }): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {
   if (!canUseWhatsApp(c)) return { ok: false, error: 'Only admins and co-founders can send WhatsApp messages.' }
-  if (!(await getBridge(c.businessId))) return { ok: false, error: 'WhatsApp is not set up yet. Set it up in Staff Centre → Human Intelligence Hub → Clients and sales → WhatsApp.' }
+  if (!(await getBridge(c.businessId))) return { ok: false, error: 'WhatsApp is not set up yet. Set it up in Human Intelligence Hub → Clients and sales → WhatsApp.' }
   const to = String(input.to || '').trim().slice(0, 80)
   let text = String(input.text || '').trim().slice(0, 4000)
   if (!to || !text) return { ok: false, error: 'I need who to send it to and what to say.' }
