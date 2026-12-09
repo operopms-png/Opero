@@ -70,7 +70,7 @@ export async function groupOverview(biz: string) {
   const un = units.data ?? []
   const dev: Division = { key: 'dev', name: 'Property Development', attention: attn(['dev_delay', 'dev_over_budget']), measures: [
     { label: 'Live projects', value: pr.length }, { label: 'Budget', value: r2(budget), money: true }, { label: 'Spent', value: r2(spent), money: true }, { label: 'Spent of budget', value: budget ? `${Math.round((spent / budget) * 100)}%` : null },
-    { label: 'Units reserved or sold', value: un.filter(u => !/available|^$/i.test(String(u.status ?? ''))).length }, { label: 'Milestones late', value: (milestones.data ?? []).filter(m => m.status !== 'completed' && m.due_date && m.due_date < day(0)).length }] }
+    { label: 'Units reserved or sold', value: un.filter(u => !/available|planned|under construction|^$/i.test(String(u.status ?? ''))).length }, { label: 'Milestones late', value: (milestones.data ?? []).filter(m => m.status !== 'completed' && m.due_date && m.due_date < day(0)).length }] }
 
   const divisions = [vr, mff, ml, ea, dev]
   const first = [...divisions].filter(d => d.attention > 0).sort((a, b) => b.attention - a.attention).map(d => ({ name: d.name, attention: d.attention }))

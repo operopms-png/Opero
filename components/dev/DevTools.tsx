@@ -2,7 +2,7 @@
 // Developments tabs worked out from existing records: Cash Flow & Profit, Build-to-Rent, Development Reports.
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { cur } from '@/lib/company-currency'
+import { cur, codeOf } from '@/lib/company-currency'
 
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #E4E7EC', borderRadius: 12, padding: 16, marginBottom: 12 }
 const h: React.CSSProperties = { fontSize: 12, fontWeight: 700, color: '#667085', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 10px' }
@@ -28,13 +28,16 @@ function useRows(userId: string, tables: string[]) {
 function figures(p: any, units: any[], items: any[], funding: any[]) {
   const u = units.filter(x => x.project_id === p.id)
   const b = items.filter(x => x.project_id === p.id)
-  const gdv = u.reduce((s, x) => s + num(x.price), 0)
-  const soldRev = u.filter(x => x.status === 'Completed').reduce((s, x) => s + num(x.price), 0)
-  const secured = u.filter(x => SOLD.includes(x.status)).reduce((s, x) => s + num(x.price), 0)
+  // Only prices in the company's own currency are added to the profit figures; units priced in another currency (for example US$) are left out until there is an exchange rate.
+  const own = (x: any) => !x.price_currency || x.price_currency === codeOf(cur())
+  const foreign = u.filter(x => num(x.price) > 0 && !own(x)).length
+  const gdv = u.filter(own).reduce((s, x) => s + num(x.price), 0)
+  const soldRev = u.filter(x => x.status === 'Completed' && own(x)).reduce((s, x) => s + num(x.price), 0)
+  const secured = u.filter(x => SOLD.includes(x.status) && own(x)).reduce((s, x) => s + num(x.price), 0)
   const budget = b.length ? b.reduce((s, x) => s + num(x.budgeted), 0) : num(p.total_budget)
   const actual = b.length ? b.reduce((s, x) => s + num(x.actual), 0) : num(p.spent)
   const f = funding.filter(x => x.project_id === p.id)
-  return { gdv, soldRev, secured, budget, actual, units: u.length, sold: u.filter(x => x.status === 'Completed').length,
+  return { foreign, gdv, soldRev, secured, budget, actual, units: u.length, sold: u.filter(x => x.status === 'Completed').length,
     profit: gdv - budget, margin: gdv ? ((gdv - budget) / gdv) * 100 : 0, cashNow: soldRev - actual,
     facilities: f.reduce((s, x) => s + num(x.amount), 0), drawn: f.reduce((s, x) => s + num(x.drawn), 0) }
 }
@@ -57,7 +60,7 @@ export function CashFlowProfit({ userId }: { userId: string }) {
       {all.map(({ p, f }) => (
         <div key={p.id} style={card}>
           <div style={h}>{p.name}</div>
-          {[['Projected sales value (all units)', money(f.gdv)], ['Sales completed', money(f.soldRev)], ['Reserved, exchanged and completed', money(f.secured)], ['Cost budget', money(f.budget)], ['Spent so far', money(f.actual)],
+          {[[`Projected sales value (${f.foreign ? `${f.foreign} units priced in another currency left out` : 'all units'})`, money(f.gdv)], ['Sales completed', money(f.soldRev)], ['Reserved, exchanged and completed', money(f.secured)], ['Cost budget', money(f.budget)], ['Spent so far', money(f.actual)],
             ['Cash position (completed sales minus spent)', money(f.cashNow)], ['Funding facilities / drawn', `${money(f.facilities)} / ${money(f.drawn)}`], ['Projected profit', money(f.profit)], ['Projected margin', `${f.margin.toFixed(1)}%`]].map(([l, v]) => (
             <div key={l} style={row}><span>{l}</span><b>{v}</b></div>))}
         </div>))}

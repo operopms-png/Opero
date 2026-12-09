@@ -113,7 +113,7 @@ export async function loadPropertyMap(businessId: string): Promise<{ items: MapI
 }
 
 // ---------- floor-by-floor view of one building ----------
-export type FloorUnit = { id: string; unit: string; status: 'let' | 'vac' | 'arr' | 'avail' | 'res' | 'sold'; rent: string; tenant: string; detail: string; planUrl?: string | null; layout?: any }
+export type FloorUnit = { id: string; unit: string; status: 'let' | 'vac' | 'arr' | 'avail' | 'res' | 'sold' | 'plan' | 'build'; rent: string; tenant: string; detail: string; planUrl?: string | null; layout?: any }
 export type FloorData = { name: string; address: string; floors: { floor: number | null; units: FloorUnit[] }[]; totals: Record<string, number>; certs: string[] }
 
 // Floor from the saved floor, else from the unit number: "3B" is floor 3, "204" is floor 2.
@@ -141,10 +141,10 @@ export async function loadBuildingFloors(businessId: string, source: 'pm' | 'est
   const units: FloorUnit[] & any[] = []
   let propIds: string[] = []
   if (source === 'dev') {
-    const { data: us } = await db.from('dev_units').select('id,unit_number,unit_type,size_sqft,status,price,buyer_name,floor,plan_url,layout').eq('project_id', buildingId).eq('user_id', businessId).limit(1000)
+    const { data: us } = await db.from('dev_units').select('id,unit_number,unit_type,size_sqft,status,price,price_currency,buyer_name,floor,plan_url,layout').eq('project_id', buildingId).eq('user_id', businessId).limit(1000)
     for (const u of us ?? []) {
-      const st: FloorUnit['status'] = /complet|sold/i.test(u.status || '') ? 'sold' : /reserv|exchang/i.test(u.status || '') ? 'res' : 'avail'
-      units.push({ id: u.id, unit: u.unit_number || '?', _f: floorOf(u.unit_number, u.floor), status: st, rent: u.price ? Number(u.price).toLocaleString('en-GB') : '', tenant: u.buyer_name || '', planUrl: u.plan_url, layout: u.layout, detail: [u.unit_type, u.size_sqft ? `${Number(u.size_sqft).toLocaleString('en-GB')} sq ft` : '', u.status].filter(Boolean).join(', ') })
+      const st: FloorUnit['status'] = /complet|sold/i.test(u.status || '') ? 'sold' : /reserv|exchang/i.test(u.status || '') ? 'res' : /under construction/i.test(u.status || '') ? 'build' : /planned/i.test(u.status || '') ? 'plan' : 'avail'
+      units.push({ id: u.id, unit: u.unit_number || '?', _f: floorOf(u.unit_number, u.floor), status: st, rent: u.price ? (({ USD: 'US$', GBP: '£', JMD: 'J$', EUR: '€', CAD: 'C$', AED: 'AED ' } as Record<string, string>)[u.price_currency as string] ?? '') + Number(u.price).toLocaleString('en-GB') : '', tenant: u.buyer_name || '', planUrl: u.plan_url, layout: u.layout, detail: [u.unit_type, u.size_sqft ? `${Number(u.size_sqft).toLocaleString('en-GB')} sq ft` : '', u.status].filter(Boolean).join(', ') })
     }
     var certs: string[] = []
   } else if (source === 'pm') {
@@ -182,7 +182,7 @@ export async function loadBuildingFloors(businessId: string, source: 'pm' | 'est
     var certs = (c.data ?? []).map((x: any) => `${x.type || 'Certificate'} ${x.expiry_date < today ? 'expired' : 'due'} ${new Date(x.expiry_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`)
   }
   const byFloor = new Map<number | null, FloorUnit[]>()
-  const totals: Record<string, number> = { let: 0, vac: 0, arr: 0, avail: 0, res: 0, sold: 0 }
+  const totals: Record<string, number> = { let: 0, vac: 0, arr: 0, avail: 0, res: 0, sold: 0, plan: 0, build: 0 }
   for (const u of units) {
     const { _f, ...rest } = u as any
     totals[rest.status]++

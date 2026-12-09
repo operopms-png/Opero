@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-09', title: 'Unit sale price and new statuses', text: 'In Developments, Units can be priced in US$ (or another currency), show Price TBC until priced, and have new Planned and Under construction statuses.' },
   { date: '2026-12-09', title: 'Units, not plots', text: 'In Developments, Units now says Unit 101 instead of Plot 101, so apartments are named correctly.' },
   { date: '2026-12-09', title: 'Units by project', text: 'In Developments, Units now shows one project at a time from a drop-down, with the counts and sales value for that project only.' },
   { date: '2026-12-09', title: 'Milestones by project', text: 'In Developments, Milestones now shows one project at a time from a drop-down, instead of every project together.' },

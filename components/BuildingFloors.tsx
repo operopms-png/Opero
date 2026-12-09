@@ -6,10 +6,10 @@ import FlatPlanEditor from '@/components/FlatPlanEditor'
 import FlatViewer3D from '@/components/FlatViewer3D'
 import { sanitizeLayout } from '@/lib/flat-layout'
 
-type U = { id: string; unit: string; status: 'let' | 'vac' | 'arr' | 'avail' | 'res' | 'sold'; rent: string; tenant: string; detail: string; planUrl?: string | null; layout?: any }
+type U = { id: string; unit: string; status: 'let' | 'vac' | 'arr' | 'avail' | 'res' | 'sold' | 'plan' | 'build'; rent: string; tenant: string; detail: string; planUrl?: string | null; layout?: any }
 type D = { name: string; address: string; floors: { floor: number | null; units: U[] }[]; totals: Record<string, number>; certs: string[] }
 const LINE = '#D9E2F0', MUTED = '#667085', TXT = '#101828', NAVY = '#1B2F6E'
-const ST = { let: { label: 'Let', color: '#0E7C55' }, vac: { label: 'Vacant', color: '#2F6DB5' }, arr: { label: 'Rent behind', color: '#B42318' }, avail: { label: 'Available', color: '#2F6DB5' }, res: { label: 'Reserved or exchanged', color: '#C98A00' }, sold: { label: 'Sold', color: '#0E7C55' } } as const
+const ST = { let: { label: 'Let', color: '#0E7C55' }, vac: { label: 'Vacant', color: '#2F6DB5' }, arr: { label: 'Rent behind', color: '#B42318' }, avail: { label: 'Available', color: '#2F6DB5' }, res: { label: 'Reserved or exchanged', color: '#C98A00' }, sold: { label: 'Sold', color: '#0E7C55' }, plan: { label: 'Planned', color: '#667085' }, build: { label: 'Under construction', color: '#C2410C' } } as const
 type K = keyof typeof ST
 
 export default function BuildingFloors({ source, id, onClose }: { source: 'pm' | 'estate' | 'dev'; id: string; onClose: () => void }) {

@@ -387,21 +387,24 @@ const WATCHERS: Watcher[] = [
     const ids = live.map((p: any) => p.id)
     const [{ data: ms }, { data: units }] = await Promise.all([
       db.from('dev_milestones').select('project_id, status').in('project_id', ids),
-      db.from('dev_units').select('project_id, price, status').in('project_id', ids),
+      db.from('dev_units').select('project_id, price, status, price_currency').in('project_id', ids),
     ])
     const lines: string[] = []
+    const { companySymbol } = await import('@/lib/company-currency-server')
+    const ownCode = ({ '£': 'GBP', '$': 'USD', 'J$': 'JMD', '€': 'EUR', 'C$': 'CAD' } as Record<string, string>)[(await companySymbol(biz)).trim()] || 'GBP'
     for (const p of live as any[]) {
       const m = (ms ?? []).filter((x: any) => x.project_id === p.id), u = (units ?? []).filter((x: any) => x.project_id === p.id)
       const progress = m.length ? m.filter((x: any) => done(x.status)).length / m.length : 0
       const budget = Number(p.total_budget), spent = Number(p.spent || 0)
       const projected = progress >= 0.1 ? Math.round(spent / progress) : null
-      const gdv = u.reduce((a: number, x: any) => a + Number(x.price || 0), 0)
+      const gdv = u.filter((x: any) => !x.price_currency || x.price_currency === ownCode).reduce((a: number, x: any) => a + Number(x.price || 0), 0)
+      const otherCur = u.filter((x: any) => Number(x.price) > 0 && x.price_currency && x.price_currency !== ownCode).length
       const sold = u.filter((x: any) => /sold|exchang|complet|reserv/i.test(String(x.status ?? ''))).length
       const cost = Math.max(budget, projected ?? 0)
       const parts = [`${p.name}: ${Math.round(progress * 100)}% of milestones done, ${money(spent)} spent of ${money(budget)} budget`]
       if (projected) parts.push(`at this pace it finishes at about ${money(projected)}${projected > budget * 1.1 ? ' (over budget by ' + Math.round((projected / budget - 1) * 100) + '%)' : ''}`)
       if (gdv > 0) { const margin = ((gdv - cost) / gdv) * 100; parts.push(`sales value ${money(gdv)}, projected margin ${margin.toFixed(0)}%${margin < 15 ? ' (below the 15% a lender usually wants)' : ''}`); parts.push(`${sold} of ${u.length} units reserved or sold`) }
-      else parts.push('no unit prices entered, so margin cannot be worked out')
+      else parts.push(otherCur ? `${otherCur} unit${otherCur === 1 ? ' is' : 's are'} priced in another currency, so margin is not worked out` : 'no unit prices entered, so margin cannot be worked out')
       lines.push(parts.join('. ') + '.')
     }
     return { title: `Development feasibility: ${live.length} project${live.length === 1 ? '' : 's'}`, lines: cap(lines, 8), dueInDays: 2 }

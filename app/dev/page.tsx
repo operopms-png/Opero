@@ -45,6 +45,10 @@ const CHECKLIST_TEMPLATE = [
   { phase: 'Exterior', tasks: ['Windows and doors fitted','Render/cladding complete','Landscaping done'] },
   { phase: 'Final', tasks: ['Snagging list cleared','Certificate of occupancy issued','Handover complete'] },
 ]
+const PRICE_CURRENCIES = [{ code:'USD', symbol:'US$' }, { code:'GBP', symbol:'£' }, { code:'JMD', symbol:'J$' }, { code:'EUR', symbol:'€' }, { code:'CAD', symbol:'C$' }, { code:'AED', symbol:'AED ' }]
+const priceSymbol = (code?: string | null) => code ? (PRICE_CURRENCIES.find(c => c.code === code)?.symbol ?? code + ' ') : cur()
+const fmtPrice = (u: any) => (u.price == null || u.price === '' || Number(u.price) === 0) ? 'Price TBC' : `${priceSymbol(u.price_currency)}${Number(u.price).toLocaleString()}`
+const UNIT_STATUSES = ['Planned','Under construction','Available','Reserved','Exchanged','Completed']
 const lbl: React.CSSProperties = { display:'block', fontSize:13, fontWeight:500, color:'#344054', marginBottom:5 }
 const inp: React.CSSProperties = { width:'100%', padding:'10px 12px', borderRadius:8, border:'1px solid #D0D5DD', fontSize:14, fontFamily:'inherit', boxSizing:'border-box' }
 
@@ -499,7 +503,7 @@ export default function DevPage() {
           </div>
           <div style={{ display:'flex', gap:8 }}>
             {tab==='Projects' && <button onClick={()=>{setModal('project');setForm({});setEditId(null)}} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer' }}>+ New Project</button>}
-            {tab==='Units' && <button onClick={()=>{setModal('unit');setForm({status:'Available'});setEditId(null)}} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer' }}>+ Add Unit</button>}
+            {tab==='Units' && <button onClick={()=>{setModal('unit');setForm({status:'Available',price_currency:'USD'});setEditId(null)}} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer' }}>+ Add Unit</button>}
             {tab==='Compliance' && <button onClick={()=>{setModal('compliance');setForm({status:'Pending'});setEditId(null)}} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer' }}>+ Add Record</button>}
             {tab==='Snagging' && <button onClick={()=>{setModal('snag');setForm({priority:'Medium',status:'Open'});setEditId(null)}} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer' }}>+ Report Snag</button>}
             {tab==='Health & Safety' && <button onClick={()=>{setModal('healthsafety');setForm({record_type:'Site Diary'});setEditId(null)}} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer' }}>+ Add Record</button>}
@@ -1173,6 +1177,8 @@ export default function DevPage() {
         {/* UNITS / PLOTS */}
         {tab==='Units' && (() => {
           const UNIT_STATUS_COLORS: Record<string,{bg:string,color:string}> = {
+            Planned: { bg:'#F3F4F6', color:'#475467' },
+            'Under construction': { bg:'#FFEDD5', color:'#C2410C' },
             Available: { bg:'#D1FAE5', color:'#059669' },
             Reserved: { bg:'#FEF3C7', color:'#D97706' },
             Exchanged: { bg:'#EAF3FC', color:'#2F6DB5' },
@@ -1182,7 +1188,9 @@ export default function DevPage() {
           const withUnits = projects.filter(pr => units.some(u => u.project_id === pr.id))
           const selU = unitProject || withUnits[0]?.id || 'all'
           const shownUnits = units.filter(u => selU === 'all' || u.project_id === selU)
-          const soldValue = shownUnits.filter(u=>u.status==='Completed').reduce((s,u)=>s+(parseFloat(u.price)||0),0)
+          const soldByCur: Record<string,number> = {}
+          shownUnits.filter(u=>u.status==='Completed').forEach(u=>{ const k = priceSymbol(u.price_currency); soldByCur[k] = (soldByCur[k]||0) + (parseFloat(u.price)||0) })
+          const soldValue = Object.keys(soldByCur).length ? Object.entries(soldByCur).map(([k,v])=>`${k}${v.toLocaleString()}`).join(' + ') : `${priceSymbol(shownUnits.find(u=>u.price_currency)?.price_currency)}0`
           return (
           <div>
             <p style={{ fontSize:13.5, color:'#667085', margin:'0 0 14px' }}>Showcase: your projects appear on the <a href="/property/map" style={{ color:'#2F6DB5', fontWeight:600 }}>Map</a> as In development. Select one and press View floors to see these units by floor, add each unit's floor plan, and open it in 3D to walk through before it is built.</p>
@@ -1193,12 +1201,13 @@ export default function DevPage() {
                 <option value="all">All projects ({units.length} units)</option>
               </select>
             </div>
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:16, marginBottom:24 }}>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))', gap:16, marginBottom:24 }}>
               {[
                 { label:selU==='all'?'Total Units':'Units in this project', value:shownUnits.length },
+                { label:'Planned / under construction', value:shownUnits.filter(u=>['Planned','Under construction'].includes(u.status)).length },
                 { label:'Available', value:shownUnits.filter(u=>u.status==='Available').length, green:true },
                 { label:'Reserved / Exchanged', value:shownUnits.filter(u=>['Reserved','Exchanged'].includes(u.status)).length },
-                { label:'Completed Sales Value', value:`${cur()}${soldValue.toLocaleString()}`, green:true },
+                { label:'Completed Sales Value', value:soldValue, green:true },
               ].map((c:any)=>(
                 <div key={c.label} style={{ background:'#fff', border:'1px solid #E4E7EC', borderRadius:12, padding:'20px 24px' }}>
                   <div style={{ fontSize:11, fontWeight:600, color:'#667085', textTransform:'uppercase' as const, letterSpacing:'0.05em', marginBottom:6 }}>{c.label}</div>
@@ -1219,7 +1228,7 @@ export default function DevPage() {
                     {u.buyer_name && <div style={{ fontSize:12, color:'#98A2B3', marginTop:2 }}>Buyer: {u.buyer_name} {u.buyer_solicitor?`· ${u.buyer_solicitor}`:''}</div>}
                   </div>
                   <div style={{ textAlign:'right' as const }}>
-                    <div style={{ fontSize:16, fontWeight:700, color:'#323338' }}>{cur()}{(u.price??0).toLocaleString()}</div>
+                    <div style={{ fontSize:16, fontWeight:700, color:'#323338' }}>{fmtPrice(u)}</div>
                     <span style={{ fontSize:11, fontWeight:600, padding:'2px 8px', borderRadius:20, background:UNIT_STATUS_COLORS[u.status]?.bg??'#F3F4F6', color:UNIT_STATUS_COLORS[u.status]?.color??'#6B7280' }}>{u.status}</span>
                   </div>
                   <button onClick={()=>{const{dev_projects,...clean}=u;setForm(clean);setEditId(u.id);setModal('unit')}} style={{ fontSize:12, color:'#2F6DB5', background:'none', border:'1px solid #2F6DB5', borderRadius:6, padding:'4px 10px', cursor:'pointer' }}>Edit</button>
@@ -1537,14 +1546,20 @@ export default function DevPage() {
             </div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
               <div><label style={lbl}>Unit size (sq ft)</label><input type="number" style={inp} value={form.size_sqft??''} onChange={e=>setForm({...form,size_sqft:e.target.value?parseFloat(e.target.value):null})}/></div>
-              <div><label style={lbl}>Price ({cur()})</label><input type="number" style={inp} value={form.price??''} onChange={e=>setForm({...form,price:e.target.value?parseFloat(e.target.value):null})}/></div>
+              <div><label style={lbl}>Sale price</label>
+                <div style={{ display:'flex', gap:6 }}>
+                  <select style={{...inp,width:96,cursor:'pointer'}} value={form.price_currency??'USD'} onChange={e=>setForm({...form,price_currency:e.target.value})}>
+                    {PRICE_CURRENCIES.map(c=><option key={c.code} value={c.code}>{c.code}</option>)}
+                  </select>
+                  <input type="number" style={inp} value={form.price??''} placeholder="Price TBC" onChange={e=>setForm({...form,price:e.target.value?parseFloat(e.target.value):null})}/>
+                </div></div>
             </div>
             <div><label style={lbl}>Status</label>
               <select style={{...inp,cursor:'pointer'}} value={form.status??'Available'} onChange={e=>setForm({...form,status:e.target.value})}>
-                <option>Available</option><option>Reserved</option><option>Exchanged</option><option>Completed</option>
+                {UNIT_STATUSES.map(st=><option key={st}>{st}</option>)}
               </select>
             </div>
-            {form.status && form.status!=='Available' && (<>
+            {form.status && !['Available','Planned','Under construction'].includes(form.status) && (<>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
                 <div><label style={lbl}>Buyer Name</label><input style={inp} value={form.buyer_name??''} onChange={e=>setForm({...form,buyer_name:e.target.value})}/></div>
                 <div><label style={lbl}>Buyer Email</label><input type="email" style={inp} value={form.buyer_email??''} onChange={e=>setForm({...form,buyer_email:e.target.value})}/></div>
