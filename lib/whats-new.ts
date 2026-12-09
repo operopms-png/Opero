@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-09', title: 'Developments dashboard redesign', text: 'The Developments dashboard now matches the main Dashboard: a portfolio header, a budget card, land, building and unit sizes, and larger project cards with pictures.' },
   { date: '2026-12-08', title: 'Land and building size', text: 'Development projects now have Land size and Building size in square feet, shown on the project card, and each unit has a Unit size.' },
   { date: '2026-12-08', title: 'Photos on development units', text: 'Each development unit can now have a photo or render (Real Estate Intelligence → Developments → Projects → Units → Edit) that shows on its row.' },
   { date: '2026-12-07', title: 'AI name by audience', text: 'NOVOURQ staff keep seeing The Holy Trinity, while client companies, partners and everyone else now see the original Novourq Cloud AI name and baby-blue logo.' },

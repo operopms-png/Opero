@@ -749,26 +749,41 @@ export default function DevPage() {
         {/* DASHBOARD */}
         {tab==='Dashboard' && (
           <div>
+            <div style={{ background:'linear-gradient(135deg,#EAF3FC 0%,#CFE2FA 100%)', border:'1px solid rgba(47,91,214,.14)', borderRadius:16, padding:'26px 30px', marginBottom:18 }}>
+              <div style={{ fontSize:11, fontWeight:700, letterSpacing:'0.14em', textTransform:'uppercase', color:'#2f5bd6' }}>Developments · Portfolio</div>
+              <div style={{ fontSize:28, fontWeight:800, color:'#0f2150', letterSpacing:'-0.02em', marginTop:4 }}>{new Date().toLocaleDateString('en-GB',{ weekday:'long', day:'numeric', month:'long' })}</div>
+              <div style={{ fontSize:13, color:'#5470a8', marginTop:2 }}>{projects.length} project{projects.length===1?'':'s'} · {units.length} unit{units.length===1?'':'s'} · {activeProjects} in construction</div>
+            </div>
             <DevGlance userId={acctId} go={setTab} />
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:14, marginBottom:20 }}>
-              {[
-                { label:'Total Projects', value:projects.length, sub:`${activeProjects} active` },
-                { label:'Total Budget', value:`${cur()}${totalBudget.toLocaleString()}`, sub:'Across all projects', purple:true },
-                { label:'Total Spent', value:`${cur()}${totalSpent.toLocaleString()}`, sub:`${totalBudget>0?Math.round((totalSpent/totalBudget)*100):0}% of budget`, amber:true },
-                { label:'Total Investment', value:`${cur()}${totalInvestment.toLocaleString()}`, sub:`${investors.length} investors`, green:true },
-              ].map((c:any) => (
-                <div key={c.label} style={{ background:'#fff', border:'1px solid #E4E7EC', borderRadius:12, padding:'20px 24px' }}>
-                  <div style={{ fontSize:11, fontWeight:600, color:'#667085', textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:6 }}>{c.label}</div>
-                  <div style={{ fontSize:26, fontWeight:800, color:c.purple?'#2F6DB5':c.amber?'#F59E0B':c.green?'#10B981':'#323338', letterSpacing:'-0.02em' }}>{c.value}</div>
-                  <div style={{ fontSize:12, color:'#98A2B3', marginTop:4 }}>{c.sub}</div>
-                </div>
-              ))}
+            <div style={{ display:'grid', gridTemplateColumns:'minmax(260px,1.1fr) 2fr', gap:14, marginBottom:18 }}>
+              <div style={{ background:'linear-gradient(135deg,#2f5bd6,#4a78e8)', borderRadius:16, boxShadow:'0 10px 28px rgba(47,91,214,.28)', padding:'22px 26px', color:'#fff' }}>
+                <div style={{ fontSize:12, opacity:.85 }}>Total development budget</div>
+                <div style={{ fontSize:36, fontWeight:800, letterSpacing:'-0.02em', margin:'4px 0 10px' }}>{cur()}{totalBudget.toLocaleString()}</div>
+                <div style={{ background:'rgba(255,255,255,.28)', borderRadius:100, height:6 }}><div style={{ background:'#fff', borderRadius:100, height:6, width:`${totalBudget>0?Math.min(100,Math.round((totalSpent/totalBudget)*100)):0}%` }} /></div>
+                <div style={{ fontSize:12, opacity:.85, marginTop:8 }}>{cur()}{totalSpent.toLocaleString()} spent · {cur()}{totalInvestment.toLocaleString()} raised from {investors.length} investor{investors.length===1?'':'s'}</div>
+              </div>
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:14 }}>
+                {[
+                  { l:'Projects', v:String(projects.length), s:`${activeProjects} in construction` },
+                  { l:'Units', v:String(units.length), s:`${units.filter((u:any)=>String(u.status).toLowerCase()==='available').length} available` },
+                  { l:'Land', v:projects.reduce((a:number,p:any)=>a+(Number(p.land_size_sqft)||0),0).toLocaleString(), s:'sq ft, all projects' },
+                  { l:'Building', v:projects.reduce((a:number,p:any)=>a+(Number(p.building_size_sqft)||0),0).toLocaleString(), s:'sq ft, all floors' },
+                  { l:'Average unit', v:units.length?Math.round(units.reduce((a:number,u:any)=>a+(Number(u.size_sqft)||0),0)/units.length).toLocaleString():'0', s:'sq ft per apartment' },
+                ].map((c:any)=>(
+                  <div key={c.l} style={{ background:'rgba(255,255,255,.9)', border:'1px solid rgba(47,91,214,.14)', borderRadius:16, boxShadow:'0 6px 20px rgba(47,91,214,.08)', padding:'18px 22px' }}>
+                    <div style={{ fontSize:11, fontWeight:700, color:'#5470a8', textTransform:'uppercase', letterSpacing:'0.1em', marginBottom:6 }}>{c.l}</div>
+                    <div style={{ fontSize:26, fontWeight:800, color:'#0f2150', letterSpacing:'-0.02em' }}>{c.v}</div>
+                    <div style={{ fontSize:12, color:'#6b7fae', marginTop:4 }}>{c.s}</div>
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* Charts */}
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
-              <div style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'20px 24px' }}>
-                <div style={{ fontSize:14, fontWeight:600, color:'#323338', marginBottom:4 }}>Budget vs Spent</div>
+            <div style={{ display:'grid', gridTemplateColumns:totalSpent>0?'1fr 1fr':'1fr', gap:16, marginBottom:16 }}>
+              {totalSpent>0 && (
+              <div style={{ background:'rgba(255,255,255,.9)', border:'1px solid rgba(47,91,214,.14)', borderRadius:16, boxShadow:'0 6px 20px rgba(47,91,214,.08)', padding:'20px 24px' }}>
+                <div style={{ fontSize:11, fontWeight:700, color:'#2f5bd6', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:8 }}>Budget vs Spent</div>
                 <div style={{ display:'flex', gap:16, fontSize:11, color:'#667085', marginBottom:12 }}>
                   <span style={{ display:'flex', alignItems:'center', gap:4 }}><span style={{ width:12, height:2, background:'#2F6DB5', display:'inline-block', borderRadius:2 }}></span>Budget</span>
                   <span style={{ display:'flex', alignItems:'center', gap:4 }}><span style={{ width:12, height:2, background:'#F59E0B', display:'inline-block', borderRadius:2 }}></span>Spent</span>
@@ -795,8 +810,9 @@ export default function DevPage() {
                   )
                 })()}
               </div>
-              <div style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'20px 24px' }}>
-                <div style={{ fontSize:14, fontWeight:600, color:'#323338', marginBottom:4 }}>Project Status</div>
+              )}
+              <div style={{ background:'rgba(255,255,255,.9)', border:'1px solid rgba(47,91,214,.14)', borderRadius:16, boxShadow:'0 6px 20px rgba(47,91,214,.08)', padding:'20px 24px' }}>
+                <div style={{ fontSize:11, fontWeight:700, color:'#2f5bd6', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:8 }}>Project Status</div>
                 <div style={{ display:'flex', flexDirection:'column', gap:12, marginTop:8 }}>
                   {[
                     { label:'Proposed', count:projects.filter((p:any)=>p.status==='proposed').length, color:'#6D28D9' },
@@ -819,10 +835,10 @@ export default function DevPage() {
               </div>
             </div>
 
-            {/* Milestones + Investors */}
+            {(milestones.some((m:any)=>m.status!=='completed')||investors.length>0) && (
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
-              <div style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'20px 24px' }}>
-                <div style={{ fontSize:14, fontWeight:600, color:'#323338', marginBottom:14 }}>Upcoming Milestones</div>
+              <div style={{ background:'rgba(255,255,255,.9)', border:'1px solid rgba(47,91,214,.14)', borderRadius:16, boxShadow:'0 6px 20px rgba(47,91,214,.08)', padding:'20px 24px' }}>
+                <div style={{ fontSize:11, fontWeight:700, color:'#2f5bd6', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:14 }}>Upcoming Milestones</div>
                 {milestones.filter((m:any)=>m.status!=='completed').slice(0,5).length===0 ? <div style={{ color:'#98A2B3', fontSize:13 }}>No upcoming milestones</div> :
                 milestones.filter((m:any)=>m.status!=='completed').slice(0,5).map((m:any) => {
                   const overdue = m.due_date && m.due_date < today && m.status !== 'completed'
@@ -837,8 +853,8 @@ export default function DevPage() {
                   )
                 })}
               </div>
-              <div style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'20px 24px' }}>
-                <div style={{ fontSize:14, fontWeight:600, color:'#323338', marginBottom:14 }}>Investor Summary</div>
+              <div style={{ background:'rgba(255,255,255,.9)', border:'1px solid rgba(47,91,214,.14)', borderRadius:16, boxShadow:'0 6px 20px rgba(47,91,214,.08)', padding:'20px 24px' }}>
+                <div style={{ fontSize:11, fontWeight:700, color:'#2f5bd6', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:14 }}>Investor Summary</div>
                 {investors.length===0 ? <div style={{ color:'#98A2B3', fontSize:13 }}>No investors yet</div> :
                 investors.slice(0,5).map((i:any) => (
                   <div key={i.id} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 0', borderBottom:'1px solid #F2F4F7', fontSize:13 }}>
@@ -852,25 +868,28 @@ export default function DevPage() {
               </div>
             </div>
 
+            )}
+
             {/* Active project cards */}
             <div>
-              <div style={{ fontSize:14, fontWeight:600, color:'#323338', marginBottom:12 }}>Projects</div>
+              <div style={{ fontSize:11, fontWeight:700, color:'#2f5bd6', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:12 }}>Projects</div>
               {projects.length===0 ? (
                 <div style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:40, textAlign:'center', color:'#98A2B3', fontSize:14 }}>No projects yet — click Projects tab to add one.</div>
               ) : (
-                <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))', gap:16 }}>
+                <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(360px,1fr))', gap:18, alignItems:'start' }}>
                   {projects.map((p:any) => {
                     const pBudget = projectBudget(p.id), pSpent = projectSpent(p.id)
                     const pct = pBudget > 0 ? Math.round((pSpent / pBudget) * 100) : 0
                     const sc = STATUS_COLORS[p.status] ?? STATUS_COLORS.planning
                     return (
                       <div key={p.id} style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'20px 24px', overflow:'hidden' }}>
-                    {p.image_url && <img src={p.image_url} alt={p.name} style={{ display:'block', width:'calc(100% + 48px)', margin:'-20px -24px 16px', height:190, objectFit:'cover' }} />}
+                    {p.image_url && <img src={p.image_url} alt={p.name} style={{ display:'block', width:'calc(100% + 48px)', margin:'-20px -24px 16px', height:230, objectFit:'cover' }} />}
                         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:8 }}>
                           <div style={{ fontWeight:600, fontSize:15, color:'#323338' }}>{p.name}</div>
                           <span style={{ fontSize:11, fontWeight:600, padding:'2px 8px', borderRadius:20, background:sc.bg, color:sc.color, textTransform:'capitalize' }}>{p.status}</span>
                         </div>
-                        <div style={{ fontSize:13, color:'#667085', marginBottom:12 }}>{p.location}</div>
+                        <div style={{ fontSize:13, color:'#667085', marginBottom:6 }}>{p.location}</div>
+                        {(p.land_size_sqft || p.building_size_sqft) && <div style={{ fontSize:12, color:'#5470a8', marginBottom:12 }}>{p.land_size_sqft ? `Land ${Number(p.land_size_sqft).toLocaleString()} sq ft` : ''}{p.land_size_sqft && p.building_size_sqft ? ' · ' : ''}{p.building_size_sqft ? `Building ${Number(p.building_size_sqft).toLocaleString()} sq ft` : ''}</div>}
                         <div style={{ display:'flex', justifyContent:'space-between', fontSize:12, color:'#667085', marginBottom:6 }}>
                           <span>Budget: {cur()}{pBudget.toLocaleString()}</span>
                           <span>Spent: {cur()}{pSpent.toLocaleString()} ({pct}%)</span>
@@ -887,8 +906,8 @@ export default function DevPage() {
             </div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginTop:16 }}>
             <WeatherWidget />
-            <div style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'20px 24px' }}>
-              <div style={{ fontSize:14, fontWeight:600, color:'#323338', marginBottom:14 }}>Quick Stats</div>
+            <div style={{ background:'rgba(255,255,255,.9)', border:'1px solid rgba(47,91,214,.14)', borderRadius:16, boxShadow:'0 6px 20px rgba(47,91,214,.08)', padding:'20px 24px' }}>
+              <div style={{ fontSize:11, fontWeight:700, color:'#2f5bd6', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:14 }}>Quick Stats</div>
               <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
                 <div style={{ display:'flex', justifyContent:'space-between', fontSize:13 }}><span style={{ color:'#667085' }}>Total Projects</span><span style={{ fontWeight:600, color:'#323338' }}>{projects.length}</span></div>
                 <div style={{ display:'flex', justifyContent:'space-between', fontSize:13 }}><span style={{ color:'#667085' }}>Active</span><span style={{ fontWeight:600, color:'#10B981' }}>{projects.filter((p:any)=>p.status==='active').length}</span></div>
