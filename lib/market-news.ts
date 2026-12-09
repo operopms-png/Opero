@@ -2,7 +2,7 @@
 // The four starting countries are built in. A company (owner or client) adds any others, kept in news_locations per company (user_id).
 import { serviceClient as db } from '@/lib/admin-auth'
 import type { Caller } from '@/lib/mailbox'
-import { DEFAULT_COUNTRIES, SECTIONS, googleUrl, bingUrl, parseRss, dedupe, newest, cleanCountry, type NewsItem } from '@/lib/news'
+import { DEFAULT_COUNTRIES, SECTIONS, googleUrl, bingUrl, parseRss, dedupe, newest, cleanCountry, findOgImage, publicWebUrl, type NewsItem } from '@/lib/news'
 
 const MAX_CUSTOM = 20
 export type Country = { id: string | null; name: string; builtIn: boolean }
@@ -41,6 +41,37 @@ async function fetchFeed(url: string): Promise<NewsItem[] | null> {
   } catch { return null }
 }
 
+// The publisher's own preview picture for a story: the first part of the page is read, nothing is stored or copied, and the picture is
+// shown by link. Remembered for six hours so each page is asked once. Google's links need a script to open, so they have no picture.
+const pics = new Map<string, { at: number; url: string | null }>()
+async function storyImage(url: string): Promise<string | null> {
+  const hit = pics.get(url); if (hit && Date.now() - hit.at < 6 * 3600e3) return hit.url
+  let found: string | null = null
+  try {
+    if (publicWebUrl(url)) {
+      const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; NovourqBot/1.0)', Accept: 'text/html' }, signal: AbortSignal.timeout(3500), redirect: 'follow', cache: 'no-store' })
+      if (res.ok && /html/i.test(res.headers.get('content-type') || '') && res.url && publicWebUrl(res.url)) {
+        // Only the top of the page is needed, so stop reading after about 120 KB.
+        const rd = res.body?.getReader(); let html = ''; const dec = new TextDecoder()
+        while (rd && html.length < 120000) { const { done, value } = await rd.read(); if (done) break; html += dec.decode(value, { stream: true }); if (/<\/head>/i.test(html)) break }
+        try { await rd?.cancel() } catch { /* already closed */ }
+        found = findOgImage(html, res.url)
+      }
+    }
+  } catch { /* no picture for this one */ }
+  pics.set(url, { at: Date.now(), url: found })
+  if (pics.size > 2000) pics.delete(pics.keys().next().value as string)
+  return found
+}
+// Add pictures to the stories that show large or with a thumbnail, a few at a time, within a time limit so the page never waits long.
+async function addPictures(list: NewsItem[]) {
+  const todo = list.filter(i => !i.image && !/news\.google\.com/i.test(i.url))
+  const deadline = Date.now() + 4500
+  let next = 0
+  const worker = async () => { while (next < todo.length && Date.now() < deadline) { const it = todo[next++]; const u = await storyImage(it.url); if (u) it.image = u } }
+  await Promise.race([Promise.all(Array.from({ length: 8 }, worker)), new Promise(r => setTimeout(r, 5000))])
+}
+
 export type SectionNews = { key: string; title: string; note: string; items: NewsItem[]; ok: boolean }
 export type CountryNews = { country: string; updated: string; lead: (NewsItem & { section: string }) | null; sections: SectionNews[]; total: number }
 
@@ -48,8 +79,9 @@ export type CountryNews = { country: string; updated: string; lead: (NewsItem & 
 export async function countryNews(country: string): Promise<CountryNews> {
   const seen = new Set<string>()
   const raw = await Promise.all(SECTIONS.map(async s => {
-    let items = await fetchFeed(googleUrl(country, s.key))
-    if (!items || !items.length) { const b = await fetchFeed(bingUrl(country, s.key)); if (b) items = b }
+    // Bing's feed links straight to the publisher (so a picture can be found); Google's is the second source. Both are used and merged.
+    const [b, g] = await Promise.all([fetchFeed(bingUrl(country, s.key)), fetchFeed(googleUrl(country, s.key))])
+    const items = b === null && g === null ? null : [...(b ?? []), ...(g ?? [])]
     return { s, items }
   }))
   const sections: SectionNews[] = raw.map(({ s, items }) => ({ key: s.key, title: s.title, note: s.note, ok: items !== null, items: [] as NewsItem[], _raw: items ?? [] } as any))
@@ -59,6 +91,8 @@ export async function countryNews(country: string): Promise<CountryNews> {
   const lead = newest(all).find(x => x.published) ?? all[0] ?? null
   // The lead story is shown large, so it is taken out of its section list.
   if (lead) sections.forEach(s => { s.items = s.items.filter(it => it.url !== lead.url) })
+  // Pictures for the lead, the first story of each section (shown large) and the next two (shown as thumbnails).
+  await addPictures([...(lead ? [lead] : []), ...sections.flatMap(s => s.items.slice(0, 3))])
   return { country, updated: new Date().toISOString(), lead, sections, total: all.length }
 }
 

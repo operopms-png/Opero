@@ -1,7 +1,7 @@
 // Real Estate Intelligence → Market news. Pure helpers shared by the page, the API route and the AI tools (no database, no network here).
 // A story is only ever a publisher's headline, a short extract and a link to the full story. Nothing is copied or rewritten.
 
-export type NewsItem = { title: string; url: string; source: string; published: string | null; summary: string }
+export type NewsItem = { title: string; url: string; source: string; published: string | null; summary: string; image: string | null }
 
 // The four countries every company starts with. They are built in; a company adds any others for itself (table news_locations).
 export const DEFAULT_COUNTRIES: { name: string; code: string }[] = [
@@ -57,6 +57,34 @@ const realLink = (raw: string) => {
 }
 const safeUrl = (u: string) => /^https?:\/\//i.test(u) ? u : ''
 
+// A picture only if the feed itself carries one (Bing's News:Image, media:content, media:thumbnail or an image enclosure). https only.
+const attr = (xml: string, tagName: string, name: string) => { const m = xml.match(new RegExp(`<${tagName}\\b[^>]*\\s${name}=["']([^"']+)["']`, 'i')); return m ? decode(m[1]) : '' }
+const httpsImage = (u: string) => { const t = decode(u).trim().replace(/^http:\/\/(www\.bing\.com|tse\d*\.mm\.bing\.net)/i, 'https://$1'); return /^https:\/\//i.test(t) ? t : '' }
+function rssImage(m: string): string | null {
+  const cands = [strip(tag(m, 'News:Image')), attr(m, 'media:content', 'url'), attr(m, 'media:thumbnail', 'url'), /type=["']image\//i.test(m) ? attr(m, 'enclosure', 'url') : '']
+  for (const c of cands) { const u = c && httpsImage(c); if (u) return u }
+  return null
+}
+
+// The publisher's own preview picture (og:image or twitter:image) from the head of a story page. Relative addresses are made absolute; https only.
+export function findOgImage(html: string, base: string): string | null {
+  const head = html.slice(0, 120000)
+  for (const re of [/<meta[^>]+(?:property|name)=["']og:image(?::secure_url)?["'][^>]*>/i, /<meta[^>]+(?:property|name)=["']twitter:image(?::src)?["'][^>]*>/i]) {
+    const tagText = head.match(re)?.[0]; if (!tagText) continue
+    const c = tagText.match(/content=["']([^"']+)["']/i)?.[1]; if (!c) continue
+    try { const u = new URL(decode(c).trim(), base); if (u.protocol === 'https:' && !/\.(svg)(\?|$)/i.test(u.pathname)) return u.toString() } catch { /* not a usable address */ }
+  }
+  return null
+}
+// Story pages are fetched by the server, so only ordinary public web addresses are allowed: no IP addresses, no localhost, no internal names.
+export function publicWebUrl(u: string): boolean {
+  try {
+    const x = new URL(u); if (!/^https?:$/.test(x.protocol) || x.port) return false
+    const h = x.hostname.toLowerCase()
+    return h.includes('.') && !/^[\d.]+$/.test(h) && !h.includes(':') && !/(^|\.)(localhost|local|internal|lan|home|corp)$/.test(h)
+  } catch { return false }
+}
+
 export function parseRss(xml: string, limit = 12): NewsItem[] {
   const out: NewsItem[] = []
   for (const m of xml.match(/<item[\s>][\s\S]*?<\/item>/gi) ?? []) {
@@ -71,7 +99,7 @@ export function parseRss(xml: string, limit = 12): NewsItem[] {
     // Google's description is the headline again with the publisher; that is not an extract.
     if (!summary || summary.toLowerCase().startsWith(title.toLowerCase().slice(0, 40))) summary = ''
     if (summary.length > 220) summary = summary.slice(0, 217).replace(/\s+\S*$/, '') + '…'
-    out.push({ title, url, source, published: isNaN(d.getTime()) ? null : d.toISOString(), summary })
+    out.push({ title, url, source, published: isNaN(d.getTime()) ? null : d.toISOString(), summary, image: rssImage(m) })
     if (out.length >= limit) break
   }
   return out
@@ -79,9 +107,15 @@ export function parseRss(xml: string, limit = 12): NewsItem[] {
 
 // One story once: the same headline from two feeds, or in two sections, shows a single time.
 export const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9 ]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 70)
-export function dedupe(items: NewsItem[], seen = new Set<string>()): NewsItem[] {
-  const out: NewsItem[] = []
-  for (const it of items) { const k = norm(it.title); if (!k || seen.has(k)) continue; seen.add(k); out.push(it) }
+export function dedupe<T extends NewsItem>(items: T[], seen = new Set<string>()): T[] {
+  const out: T[] = []; const at = new Map<string, number>()
+  for (const it of items) {
+    const k = norm(it.title); if (!k) continue
+    // The same story from two feeds: keep one, and keep the copy that has a picture.
+    if (at.has(k)) { const i = at.get(k)!; if (!out[i].image && it.image) out[i] = { ...out[i], image: it.image }; continue }
+    if (seen.has(k)) continue
+    seen.add(k); at.set(k, out.length); out.push(it)
+  }
   return out
 }
 export const newest = <T extends NewsItem>(a: T[]): T[] => [...a].sort((x, y) => (y.published ?? '').localeCompare(x.published ?? ''))

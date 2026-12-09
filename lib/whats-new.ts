@@ -4,7 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
-  { date: '2026-12-09', title: 'Market News for property investors', text: 'Real Estate Intelligence now has a Market news page with property-investing headlines in six sections for the United Kingdom, Jamaica, Dubai and the United States, and you can add any other country.' },
+  { date: '2026-12-09', title: 'Market News for property investors', text: 'Real Estate Intelligence now has a Market news page with property-investing headlines in six sections for the United Kingdom, Jamaica, Dubai and the United States, and you can add any other country. Stories show a picture where the publisher has one.' },
   { date: '2026-12-09', title: 'Upload files to Development Documents', text: 'Add Document in Developments now lets you upload a PDF, drawing or image, and Renegade Tower\'s residential design set is filed there.' },
   { date: '2026-12-09', title: 'Suggested phasing for developments', text: 'The Checklist tab now has a Suggested phasing plan that splits a build into stages, with planned amounts, spend, status and how much your savings cover.' },
   { date: '2026-12-09', title: 'Calendar link for meetings', text: 'Press Calendar link on the Meetings page to add your booked meetings to Google Calendar, Outlook or a digital calendar, with step-by-step setup.' },
