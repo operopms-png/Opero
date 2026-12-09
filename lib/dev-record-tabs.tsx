@@ -76,6 +76,7 @@ export const DEV_PLANNING: RecordTabConfig = {
   defaults: { kind: 'Planning application', status: 'Preparing' },
   fields: [
     projField,
+    { key: 'step_ref', label: 'Checklist step (e.g. 5.1)', half: true },
     { key: 'kind', label: 'Type', type: 'select', options: ['Planning application', 'Building permit', 'Zoning', 'Environmental approval', 'Utilities approval', 'Other'], required: true, half: true },
     { key: 'reference', label: 'Reference', half: true },
     { key: 'authority', label: 'Authority', half: true },
@@ -106,6 +107,7 @@ export const DEV_DESIGNS: RecordTabConfig = {
   defaults: { status: 'Draft' },
   fields: [
     projField,
+    { key: 'step_ref', label: 'Checklist step (e.g. 5.1)', half: true },
     { key: 'item', label: 'Drawing / item', required: true },
     { key: 'discipline', label: 'Type', type: 'select', options: ['Architectural drawing', 'Floor plan', '3D render', 'Structural', 'MEP', 'Landscape', 'Interior', 'Other'], half: true },
     { key: 'revision', label: 'Revision', half: true },
@@ -223,6 +225,7 @@ export const DEV_TENDERS: RecordTabConfig = {
   detail: (r, c) => tenderDetail(r, c),
   fields: [
     projField,
+    { key: 'step_ref', label: 'Checklist step (e.g. 5.1)', half: true },
     { key: 'title', label: 'Title', required: true },
     { key: 'kind', label: 'Type', type: 'select', options: ['Tender', 'Quotation', 'Agreement'], required: true, half: true },
     { key: 'supplier', label: 'Contractor / supplier', half: true },
@@ -309,6 +312,7 @@ export const DEV_PROCUREMENT: RecordTabConfig = {
   defaults: { status: 'Requested', approval: 'Pending' },
   fields: [
     projField,
+    { key: 'step_ref', label: 'Checklist step (e.g. 5.1)', half: true },
     { key: 'material', label: 'Material / item', required: true },
     { key: 'supplier', label: 'Supplier', half: true },
     { key: 'po_number', label: 'PO number', half: true },
@@ -326,6 +330,7 @@ export const DEV_PROCUREMENT: RecordTabConfig = {
     { label: 'Supplier', width: '1fr', render: r => r.supplier ?? '—' },
     { label: 'Total', width: '110px', render: (r, c) => money(c.sym(r), Number(r.quantity || 0) * Number(r.unit_cost || 0)) },
     { label: 'Delivery', width: '150px', render: (r, c) => due(r.delivery_date, c.today, r.status === 'Delivered' || r.status === 'Cancelled') },
+    { label: 'Step', width: '60px', render: r => r.step_ref ?? '—' },
     { label: 'Status', width: '100px', render: r => `${r.status}${r.approval === 'Pending' ? ' (approval pending)' : ''}` },
   ],
   actions: [
@@ -364,6 +369,7 @@ export const DEV_HANDOVER: RecordTabConfig = {
   defaults: { kind: 'Handover', status: 'Pending' },
   fields: [
     projField,
+    { key: 'step_ref', label: 'Checklist step (e.g. 5.1)', half: true },
     { key: 'unit', label: 'Unit', half: true },
     { key: 'kind', label: 'Type', type: 'select', options: ['Handover', 'Practical completion', 'Defects liability', 'Warranty', 'Occupancy certificate', 'Keys'], required: true, half: true },
     { key: 'status', label: 'Status', type: 'select', options: ['Pending', 'In progress', 'Done'], required: true, half: true },
@@ -377,6 +383,7 @@ export const DEV_HANDOVER: RecordTabConfig = {
     { label: 'Unit', width: '90px', render: r => r.unit ?? '—' },
     { label: 'Type', width: '1fr', render: r => r.kind },
     { label: 'Due', width: '150px', render: (r, c) => due(r.due_date, c.today, r.status === 'Done') },
+    { label: 'Step', width: '60px', render: r => r.step_ref ?? '—' },
     { label: 'Status', width: '100px', render: r => r.status },
   ],
   actions: [{ label: 'Done', show: r => r.status !== 'Done', patch: () => ({ status: 'Done', done_date: new Date().toISOString().slice(0, 10) }) }],
@@ -408,6 +415,7 @@ export const DEV_STOCK: RecordTabConfig = {
   table: 'dev_stock', noun: 'stock item', empty: 'No stock or materials records yet', orderBy: 'created_at', ascending: false, parent: PARENT,
   fields: [
     projField,
+    { key: 'step_ref', label: 'Checklist step (e.g. 5.1)', half: true },
     { key: 'material', label: 'Material', required: true },
     { key: 'location', label: 'Stored at', half: true },
     { key: 'unit', label: 'Unit (bags, m, tonnes)', half: true },
@@ -459,6 +467,7 @@ export const DEV_INSURANCE: RecordTabConfig = {
   defaults: { kind: 'Construction insurance', status: 'Active' },
   fields: [
     projField,
+    { key: 'step_ref', label: 'Checklist step (e.g. 5.1)', half: true },
     { key: 'title', label: 'Title', required: true },
     { key: 'kind', label: 'Type', type: 'select', options: ['Construction insurance', 'Public liability', 'Employers liability', 'Building regulations', 'Quality assurance', 'Environmental compliance', 'Other'], required: true, half: true },
     { key: 'status', label: 'Status', type: 'select', options: ['Active', 'Pending', 'Expired', 'Cancelled'], required: true, half: true },

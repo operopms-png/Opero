@@ -233,6 +233,7 @@ export default function DevPage() {
   const [devExpenses, setDevExpenses] = useState<any[]>([])
   const [savings, setSavings] = useState<any[]>([])
   const [approvals, setApprovals] = useState<any[]>([])
+  const [teamRows, setTeamRows] = useState<any[]>([])
   // One project picked once and shared by every Developments tab (Checklist, Milestones, Units, Planning & Approvals and the record tabs). Remembered in this browser.
   const [devProject, setDevProjectRaw] = useState('')
   const setDevProject = (id: string) => { setDevProjectRaw(id); try { localStorage.setItem('dev-selected-project', id) } catch { /* not kept */ } }
@@ -282,17 +283,23 @@ export default function DevPage() {
       supabase.from('dev_savings').select('*').eq('user_id',userId).order('saved_on', { ascending: false }),
       supabase.from('dev_planning').select('id,project_id,milestone_id,kind,authority,status').eq('user_id',userId),
     ])
-    const [lDes, lSite, lTen, lIns] = await Promise.all([
+    const [lDes, lSite, lTen, lIns, lHan, lPro, lTeam] = await Promise.all([
       supabase.from('dev_designs').select('id,project_id,milestone_id,item,status').eq('user_id',userId).not('milestone_id','is',null),
       supabase.from('dev_site_assessments').select('id,project_id,milestone_id,kind,status').eq('user_id',userId).not('milestone_id','is',null),
       supabase.from('dev_tenders').select('id,project_id,milestone_id,title,status').eq('user_id',userId).not('milestone_id','is',null),
       supabase.from('dev_insurance').select('id,project_id,milestone_id,title,status').eq('user_id',userId).not('milestone_id','is',null),
+      supabase.from('dev_handover').select('id,project_id,milestone_id,unit,kind,status').eq('user_id',userId).not('milestone_id','is',null),
+      supabase.from('dev_procurement').select('id,project_id,milestone_id,material,status,quantity,unit_cost').eq('user_id',userId).not('milestone_id','is',null),
+      supabase.from('dev_team').select('id,project_id,person_name,role').eq('user_id',userId),
     ])
+    setTeamRows(lTeam.data ?? [])
     const linkedAll = [
       ...(ap.data ?? []).map((a:any) => ({ id:'p'+a.id, milestone_id:a.milestone_id, project_id:a.project_id, prefix:'Approval', label:a.authority||a.kind, status:a.status, tab:'Planning & Approvals', done:String(a.status).startsWith('Approved'), bad:a.status==='Refused' })),
       ...(lDes.data ?? []).map((a:any) => ({ id:'d'+a.id, milestone_id:a.milestone_id, project_id:a.project_id, prefix:'Design', label:a.item, status:a.status, tab:'Design', done:a.status==='Approved', bad:false })),
       ...(lSite.data ?? []).map((a:any) => ({ id:'s'+a.id, milestone_id:a.milestone_id, project_id:a.project_id, prefix:'Assessment', label:a.kind, status:a.status, tab:'Site Assessments', done:a.status==='Done', bad:a.status==='Needs follow-up' })),
       ...(lTen.data ?? []).map((a:any) => ({ id:'t'+a.id, milestone_id:a.milestone_id, project_id:a.project_id, prefix:'Tender', label:a.title, status:a.status, tab:'Tenders & Agreements', done:a.status==='Awarded'||a.status==='Signed', bad:a.status==='Rejected'||a.status==='Expired' })),
+      ...(lHan.data ?? []).map((a:any) => ({ id:'h'+a.id, milestone_id:a.milestone_id, project_id:a.project_id, prefix:'Handover', label:`${a.kind}${a.unit?' ('+a.unit+')':''}`, status:a.status, tab:'Handover', done:a.status==='Done', bad:false })),
+      ...(lPro.data ?? []).map((a:any) => ({ id:'o'+a.id, milestone_id:a.milestone_id, project_id:a.project_id, prefix:'Purchase', label:`${a.material}${(parseFloat(a.quantity)||0)*(parseFloat(a.unit_cost)||0)>0?' · '+cur()+Math.round((parseFloat(a.quantity)||0)*(parseFloat(a.unit_cost)||0)).toLocaleString():''}`, status:a.status, tab:'Procurement', done:a.status==='Delivered', bad:a.status==='Cancelled' })),
       ...(lIns.data ?? []).map((a:any) => ({ id:'i'+a.id, milestone_id:a.milestone_id, project_id:a.project_id, prefix:'Insurance', label:a.title, status:a.status, tab:'Insurance & Regulations', done:a.status==='Active', bad:a.status==='Expired'||a.status==='Cancelled' })),
     ]
     setApprovals(linkedAll)
@@ -478,7 +485,7 @@ export default function DevPage() {
   const setChecklistProjectId = setDevProject
   const totalBudget = budgetItems.reduce((s, b) => s + (b.budgeted ?? 0), 0)
   // Spent = budget-line actuals + expenses logged against phase steps (one real cost is recorded once, in one place)
-  const totalSpent = budgetItems.reduce((s, b) => s + (b.actual ?? 0), 0) + devExpenses.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0)
+  const totalSpent = budgetItems.reduce((s, b) => s + (b.actual ?? 0), 0) + devExpenses.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0) + projects.reduce((s, pr) => s + expenses.filter((e:any) => e.property_name === pr.name).reduce((t:number, e:any) => t + (parseFloat(e.amount) || 0), 0), 0)
   const selProj = effProject || 'all'
   useEffect(() => { const pr = projects.find((x:any) => x.id === effProject); setExpensePropertyFilter(f => pr ? pr.name : (effProject === 'all' ? 'All' : f)) }, [effProject, projects]) // eslint-disable-line react-hooks/exhaustive-deps
   const inProj = (r: any) => selProj === 'all' || r.project_id === selProj
@@ -501,7 +508,8 @@ export default function DevPage() {
   function projectSaved(projectId: string) { return savings.filter(x => x.project_id === projectId).reduce((s, x) => s + (parseFloat(x.amount) || 0), 0) }
   function projectPhase(projectId: string) { const it = milestones.filter(m => m.project_id === projectId && m.phase).sort((a:any,b:any)=>(a.sort_order??1e9)-(b.sort_order??1e9)); const n = it.find(m => m.status !== 'completed'); return it.length ? { name: n ? String(n.phase) : 'All phases complete', done: it.filter(m => m.status === 'completed').length, total: it.length } : null }
   function projectBudget(projectId: string) { return budgetItems.filter(b => b.project_id === projectId).reduce((s, b) => s + (b.budgeted ?? 0), 0) }
-  function projectSpent(projectId: string) { return budgetItems.filter(b => b.project_id === projectId).reduce((s, b) => s + (b.actual ?? 0), 0) + devExpenses.filter(e => e.project_id === projectId).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0) }
+  function taggedSpent(projectId: string) { const nm = projects.find(pr => pr.id === projectId)?.name; return nm ? expenses.filter((e:any) => e.property_name === nm).reduce((s:number, e:any) => s + (parseFloat(e.amount) || 0), 0) : 0 }
+  function projectSpent(projectId: string) { return taggedSpent(projectId) + budgetItems.filter(b => b.project_id === projectId).reduce((s, b) => s + (b.actual ?? 0), 0) + devExpenses.filter(e => e.project_id === projectId).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0) }
   const totalInvestment = investors.reduce((s, i) => s + (i.investment_amount ?? 0), 0)
   const totalPaidBack = investorPayments.reduce((s, p) => s + (p.amount ?? 0), 0)
   function paidBackTo(investorId: string) { return investorPayments.filter(p => p.investor_id === investorId).reduce((s, p) => s + (p.amount ?? 0), 0) }
@@ -1065,7 +1073,8 @@ export default function DevPage() {
           const shownB = selB==='all' ? budgetItems : budgetItems.filter(b=>b.project_id===selB)
           const bBudget = shownB.reduce((s,b)=>s+(b.budgeted??0),0)
           const bExpenses = (selB==='all' ? devExpenses : devExpenses.filter(e=>e.project_id===selB)).reduce((s,e)=>s+(parseFloat(e.amount)||0),0)
-          const bActual = shownB.reduce((s,b)=>s+(b.actual??0),0) + bExpenses
+          const bTagged = selB==='all' ? projects.reduce((s,pr)=>s+taggedSpent(pr.id),0) : taggedSpent(selB)
+          const bActual = shownB.reduce((s,b)=>s+(b.actual??0),0) + bExpenses + bTagged
           return (
           <div>
             <div style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', marginBottom:14 }}>
@@ -1087,7 +1096,7 @@ export default function DevPage() {
                 </div>
               ))}
             </div>
-            {bExpenses > 0 && <div style={{ fontSize:12, color:'#667085', marginBottom:12 }}>Total Actual includes {cur()}{bExpenses.toLocaleString()} of expenses logged against phase steps on the Checklist.</div>}
+            {(bExpenses > 0 || bTagged > 0) && <div style={{ fontSize:12, color:'#667085', marginBottom:12 }}>Total Actual includes {bExpenses > 0 ? `${cur()}${bExpenses.toLocaleString()} logged against phase steps on the Checklist` : ''}{bExpenses > 0 && bTagged > 0 ? ' and ' : ''}{bTagged > 0 ? `${cur()}${bTagged.toLocaleString()} from the Expenses tab tagged to this project` : ''}.</div>}
             <div style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', overflow:'hidden' }}>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 100px 100px 100px 80px', padding:'12px 20px', background:'#F9FAFB', borderBottom:'1px solid #E4E7EC', fontSize:12, fontWeight:600, color:'#667085', textTransform:'uppercase' }}>
                 <span>Item</span><span>Project</span><span>Category</span><span>Budgeted</span><span>Actual</span><span></span>
@@ -1246,7 +1255,7 @@ export default function DevPage() {
 
         {tab==='Checklist' && (
           <PhaseTracker projects={projects} projectId={checklistProjectId} setProjectId={setChecklistProjectId}
-            milestones={milestones} setMilestones={setMilestones} expenses={devExpenses} savings={savings} approvals={approvals}
+            milestones={milestones} setMilestones={setMilestones} expenses={devExpenses} savings={savings} approvals={approvals} team={teamRows} otherSpent={(id:string)=>projectSpent(id) - devExpenses.filter((e:any)=>e.project_id===id).reduce((s:number,e:any)=>s+(parseFloat(e.amount)||0),0)}
             budgetOf={projectBudget} accountId={acctId} reload={() => loadAll()} seed={seedChecklist} seeding={seeding} />
         )}
 

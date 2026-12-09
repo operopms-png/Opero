@@ -15,10 +15,10 @@ const eyebrow: React.CSSProperties = { fontSize: 11, fontWeight: 700, letterSpac
 const money = (n: number) => `${cur()}${Math.round(n).toLocaleString()}`
 const num = (v: any) => parseFloat(v) || 0
 
-export default function PhaseTracker({ projects, projectId, setProjectId, milestones, setMilestones, expenses, savings, approvals, budgetOf, accountId, reload, seed, seeding }: {
+export default function PhaseTracker({ projects, projectId, setProjectId, milestones, setMilestones, expenses, savings, approvals, team, otherSpent, budgetOf, accountId, reload, seed, seeding }: {
   projects: any[]; projectId: string; setProjectId: (id: string) => void
   milestones: any[]; setMilestones: (f: (p: any[]) => any[]) => void
-  expenses: any[]; savings: any[]; approvals: any[]; budgetOf: (id: string) => number
+  expenses: any[]; savings: any[]; approvals: any[]; team?: any[]; otherSpent?: (id: string) => number; budgetOf: (id: string) => number
   accountId?: string; reload: () => Promise<void> | void; seed: (id: string) => void; seeding: boolean
 }) {
   const [open, setOpen] = useState<string | null>(null)
@@ -37,7 +37,8 @@ export default function PhaseTracker({ projects, projectId, setProjectId, milest
   const pSav = savings.filter(s => s.project_id === projectId)
   const budget = budgetOf(projectId)
   const saved = pSav.reduce((s, x) => s + num(x.amount), 0)
-  const spent = pExp.reduce((s, x) => s + num(x.amount), 0)
+  const otherCosts = otherSpent && projectId ? otherSpent(projectId) : 0
+  const spent = pExp.reduce((s, x) => s + num(x.amount), 0) + otherCosts
   const spentFromSavings = pExp.filter(e => e.from_savings).reduce((s, x) => s + num(x.amount), 0)
   const savingsLeft = saved - spentFromSavings
   const funded = budget > 0 ? Math.min(100, Math.round(saved / budget * 100)) : 0
@@ -120,7 +121,7 @@ export default function PhaseTracker({ projects, projectId, setProjectId, milest
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12, marginBottom: 14 }}>
             {stat('Budget', money(budget), 'From the Budget tab')}
             {stat('Saved so far', money(saved), `${funded}% of budget funded`, '#067647')}
-            {stat('Spent', money(spent), `${pExp.length} expense${pExp.length === 1 ? '' : 's'} logged`, '#B54708')}
+            {stat('Spent', money(spent), `${pExp.length} step expense${pExp.length === 1 ? '' : 's'}${otherCosts > 0 ? ` + ${money(otherCosts)} budget lines and Expenses tab` : ''}`, '#B54708')}
             {stat('Savings left', money(savingsLeft), 'Saved minus spent from savings', savingsLeft < 0 ? '#B42318' : '#101828')}
             {stat('Still to find', money(Math.max(0, budget - saved)), 'Budget minus saved')}
           </div>
@@ -207,7 +208,7 @@ export default function PhaseTracker({ projects, projectId, setProjectId, milest
                                     <input type="checkbox" checked={item.status === 'completed'} onChange={e => toggle(item.id, e.target.checked)} style={{ marginTop: 3 }} />
                                     <span>
                                       <span style={{ color: item.status === 'completed' ? '#98A2B3' : '#101828', textDecoration: item.status === 'completed' ? 'line-through' : 'none' }}>{item.step_no ? `${item.step_no}  ` : ''}{item.name}</span>
-                                      {item.owner && <span style={{ display: 'block', fontSize: 11, color: '#98A2B3' }}>{item.owner}</span>}
+                                      {item.owner && <span style={{ display: 'block', fontSize: 11, color: '#98A2B3' }}>{item.owner}{(() => { const o = String(item.owner).toLowerCase(); const names = (team ?? []).filter(m => m.project_id === item.project_id && m.role && o.includes(String(m.role).toLowerCase())).map(m => m.person_name); return names.length ? ' · ' + names.join(', ') : '' })()}</span>}
                                       {approvals.filter(a => a.milestone_id === item.id).map(a => (
                                         <a key={a.id} href={`/dev?tab=${encodeURIComponent(a.tab)}`} onClick={e => e.stopPropagation()} style={{ display: 'inline-block', marginTop: 3, marginRight: 10, fontSize: 11, fontWeight: 600, color: a.done ? '#067647' : a.bad ? '#B42318' : '#2F6DB5', textDecoration: 'none' }}>{a.prefix} · {a.label}: {a.status}</a>
                                       ))}

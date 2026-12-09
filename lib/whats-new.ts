@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-09', title: 'Handover, procurement, team and expenses linked to the phases', text: 'Handover items follow their checklist steps, purchases and team members show under their step, and project-tagged expenses count in Spent.' },
   { date: '2026-12-09', title: 'Developments records sync with the phases', text: 'Design, site assessments, tenders, insurance and construction progress now follow the checklist steps, and the project status moves forward by itself.' },
   { date: '2026-12-09', title: 'Project drop-down on more Developments tabs', text: 'Budget, Investors, Expenses, Documents, Compliance, Health & Safety, Snagging and Build-to-Rent now show one project at a time.' },
   { date: '2026-12-09', title: 'Contractors and Service stay in Operations', text: 'Contractors and Service now open inside the Operations tab instead of taking you to another page.' },
