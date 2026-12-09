@@ -129,7 +129,7 @@ export const TAB_DESCRIPTIONS: Record<string, string> = {
   'dev:Snagging': 'Defects found on site, who is fixing them and whether they are closed.',
   'dev:Health & Safety': 'Site safety records, risk assessments and incidents.',
   'dev:Milestones': 'Key dates and steps for one project at a time, picked from the drop-down, and whether you are on track.',
-  'dev:Feasibility': 'Test a site before you buy: profit, cash needed and soil to move for four ways out, with a 3D site view.',
+  'dev:Feasibility': 'Test a site before you buy it. Enter the figures and it works out the profit, the cash you would need and the soil to move for four ways to make money from the land: Land as is (hold and sell), Paper lots (get approvals, sell the lots), Pads finished (build roads and services, sell the lots) and Homes built (build and sell homes). A 3D view shows the lots and the ground. The site shown first is an invented example; press Save to keep your own, and link it to a project. Best for splitting a large site into lots, not for a single building.',
   'dev:Investment Ladder': 'The seven-level property investment ladder, from a one-bed flat into a two-bed flat up to a house with development land. Tap a level for its photo, outcome and buying criteria.',
   'str:Properties': 'Your short-stay properties with nightly rate, status and calendar. Open one to edit it.',
   'str:Maintenance': 'Repair jobs between stays, with priority, who it is assigned to and progress.',
