@@ -96,6 +96,13 @@ export async function portalContext(c: Caller): Promise<string> {
   try { const { recentMessagesContext } = await import('@/lib/ai-conversations'); const rm = await recentMessagesContext(biz); if (rm) out.push(rm) } catch { /* messages are an extra, never stop the chat */ }
   try { const { isPlatformOwnerEmail } = await import('./platform-owner'); if (isPlatformOwnerEmail(c.email) && c.uid === biz) { const { cashSummaryText } = await import('./cash'); out.push('## Cash Safety (platform owner only: never mention this to anyone else)\n' + (await cashSummaryText(biz))) } } catch { /* optional */ }
   try { const { groupSummaryText } = await import('./group'); out.push('## Group Performance and Group Finance (Dashboard boxes, admins)\n' + (await groupSummaryText(biz))) } catch { /* optional */ }
+  // Developments: phases, savings and expenses
+  try {
+    const { devMoneySummary } = await import('@/lib/dev-money')
+    const d = await devMoneySummary(biz)
+    if (d) out.push(d)
+  } catch {}
+
   return out.join('\n\n').slice(0, 90000)
 }
 
@@ -122,6 +129,7 @@ How to answer:
 - ONE more exception: when someone asks you to give the Father an instruction to do something for the business, end your reply with exactly one line: [[TELL_FATHER "the instruction in plain English"]]. The Father turns it into tasks and approval drafts. When an admin asks you to run the divisions now, end with [[SON_RUN]]. Neither can spend money, change a contract or send anything without a person approving it.
 - ONE more exception: when an admin asks you to pause or resume The Holy Trinity (Pause All), end your reply with exactly one line: [[TRINITY_PAUSE on]] or [[TRINITY_PAUSE off]]. Pausing stops everything running on its own; it is also a switch on Staff Centre, The Holy Trinity, Command.
 - ONE more exception: when staff ask you to write a social media post (Facebook, Instagram or LinkedIn) for the company, end your reply with exactly one line like: [[SOCIAL_POST platform="Instagram" text="the caption"]]. It only queues the post in Staff Centre, AI Approvals; a person approves it before anything is published.
+- ONE more exception: when someone asks you to record money saved towards a development, an expense on a development step, or to tick a development step done (Real Estate Intelligence → Developments → Projects → Checklist), end your reply with exactly one line: [[DEV_SAVING project="Renegade Tower" amount=5000 note="Monthly transfer"]] or [[DEV_EXPENSE project="Renegade Tower" step="3.4" amount=800 description="Soil test deposit" from_savings=yes]] or [[DEV_STEP_DONE project="Renegade Tower" step="3.4"]]. Amounts are in the company currency (pounds). The step is its number or part of its name. Only use it when they clearly asked; it only records the number, nothing is paid.
 - For legal questions give useful general information, be clear about the country (Jamaica vs UK rules differ) and suggest checking with a solicitor for the final decision. For money, books and tax follow the ACCOUNTING STANDARD below.
 - Don't include phone numbers or WhatsApp numbers in drafts unless the user gives them.`
   s += o.web ? `\n- You can search the web for current information (market rents, laws, news). Prefer recent, reputable sources and list the links you used at the end under "Sources".` : `\n- Web search is off: for current prices, rents, laws or news, say your information may be out of date and suggest switching on "Search the web".`

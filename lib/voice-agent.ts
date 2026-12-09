@@ -63,6 +63,10 @@ const TOOLS = [
   { name: 'area_scores', description: 'Say how areas of Jamaica compare in Real Estate Intelligence, Areas: score out of 100, rank, nights booked, damage and rent. Scores rank areas only and do not predict what one property will earn.', input_schema: { type: 'object', properties: {} } },
   { name: 'save_area', description: 'Add or update an area in Real Estate Intelligence, Areas with figures read from a named source (nights booked busy and low as percentages, households, damaged buildings). Never invent figures.', input_schema: { type: 'object', properties: { parish: { type: 'string' }, name: { type: 'string' }, booked_busy: { type: 'number' }, booked_low: { type: 'number' }, households: { type: 'number' }, damaged_buildings: { type: 'number' }, source: { type: 'string' } }, required: ['parish', 'name'] } },
   { name: 'market_rents', description: 'Say what rents are in each country and area from Real Estate Intelligence, Market Rents: the median of the company\'s own readings, the published average kept apart, and the change on the month before.', input_schema: { type: 'object', properties: {} } },
+  { name: 'development_money', description: 'Say where each development stands in Real Estate Intelligence, Developments, Projects, Checklist: budget, how much is saved, spent, savings left, the current phase and the next step.', input_schema: { type: 'object', properties: {} } },
+  { name: 'add_dev_saving', description: 'Record money saved towards a development build (Developments, Checklist, Savings). It only records the number; nothing is moved.', input_schema: { type: 'object', properties: { project: { type: 'string' }, amount: { type: 'number', description: 'Amount in pounds' }, note: { type: 'string' } }, required: ['amount'] } },
+  { name: 'add_dev_expense', description: 'Log an expense against a development phase step (for example step 3.4). It only records the number; nothing is paid.', input_schema: { type: 'object', properties: { project: { type: 'string' }, step: { type: 'string', description: 'Step number like 4.3 or part of its name' }, amount: { type: 'number', description: 'Amount in pounds' }, description: { type: 'string' }, from_savings: { type: 'boolean', description: 'Paid from the savings (default true)' } }, required: ['step', 'amount'] } },
+  { name: 'complete_dev_step', description: 'Tick a development phase step as done (or not done) in Developments, Checklist.', input_schema: { type: 'object', properties: { project: { type: 'string' }, step: { type: 'string', description: 'Step number like 4.3 or part of its name' }, done: { type: 'boolean' } }, required: ['step'] } },
   { name: 'add_rent_reading', description: 'Record one rent reading in Market Rents (monthly rent for an area). A published average needs a source link.', input_schema: { type: 'object', properties: { country: { type: 'string' }, parish: { type: 'string', description: 'Parish, region or state' }, area: { type: 'string' }, bedrooms: { type: 'number' }, rent: { type: 'number', description: 'Monthly rent' }, source: { type: 'string', description: 'manual, listing or published' }, source_url: { type: 'string' } }, required: ['rent'] } },
   { name: 'block_availability', description: 'Say which whole apartment blocks are in Real Estate Intelligence, Block Availability (Jamaica, UK, USA), their status and which units staff recorded as vacant. Unit status is never live.', input_schema: { type: 'object', properties: {} } },
   { name: 'add_block', description: 'Add a whole apartment block to Block Availability as a master-lease prospect.', input_schema: { type: 'object', properties: { name: { type: 'string' }, country: { type: 'string', description: 'Jamaica, United Kingdom or United States' }, region: { type: 'string' }, address: { type: 'string' }, units: { type: 'number' }, rent_asked: { type: 'number' }, owner_name: { type: 'string' }, owner_contact: { type: 'string' }, notes: { type: 'string' } }, required: ['name'] } },
@@ -215,6 +219,18 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
     if (name === 'market_rents') {
       const { marketRentsSummary } = await import('@/lib/market-rents')
       return (await marketRentsSummary(c.businessId)) || 'There are no rent readings yet in Market Rents.'
+    }
+    if (name === 'development_money') {
+      const { devMoneySummary } = await import('@/lib/dev-money')
+      return (await devMoneySummary(c.businessId)) || 'There are no development projects yet.'
+    }
+    if (name === 'add_dev_saving' || name === 'add_dev_expense' || name === 'complete_dev_step') {
+      const d = await import('@/lib/dev-money')
+      const r = name === 'add_dev_saving' ? await d.addDevSaving(c, i) : name === 'add_dev_expense' ? await d.addDevExpense(c, i) : await d.completeDevStep(c, i)
+      if (!r.ok) return r.error
+      ctx.jobs++
+      await log(c, `Development: ${r.summary}`, 'Asked for by staff by voice')
+      return `Saved: ${r.summary}. It shows in Real Estate Intelligence, Developments, Projects, Checklist.`
     }
     if (name === 'add_rent_reading') {
       const { addReading } = await import('@/lib/market-rents')

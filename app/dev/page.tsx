@@ -8,6 +8,7 @@ import { downloadCsv } from '@/lib/export-csv'
 import CompanyDocsPanel from '@/components/CompanyDocsPanel'
 import FeasibilityTab from '@/components/dev/FeasibilityTab'
 import InvestmentLadder from '@/components/dev/InvestmentLadder'
+import PhaseTracker from '@/components/dev/PhaseTracker'
 import ModuleTabStrip from '@/components/ModuleTabStrip'
 import RecordTab from '@/components/pm/RecordTab'
 import { DEV_PIPELINE, DEV_LAND, DEV_PLANNING, DEV_DESIGNS, DEV_WORK_PACKAGES, DEV_TENDERS, DEV_FUNDING, DEV_RISKS, DEV_PROCUREMENT, DEV_TEAM, DEV_HANDOVER, DEV_SITE_ASSESSMENTS, DEV_STOCK, DEV_SCHEDULES, DEV_INSURANCE } from '@/lib/dev-record-tabs'
@@ -222,6 +223,8 @@ export default function DevPage() {
   const [expandedInvestor, setExpandedInvestor] = useState<string|null>(null)
   const [documents, setDocuments] = useState<any[]>([])
   const [milestones, setMilestones] = useState<any[]>([])
+  const [devExpenses, setDevExpenses] = useState<any[]>([])
+  const [savings, setSavings] = useState<any[]>([])
   const [checklistProjectId, setChecklistProjectId] = useState('')
   const [expandedPhase, setExpandedPhase] = useState<string|null>(null)
   const [editTaskId, setEditTaskId] = useState<string|null>(null)
@@ -241,10 +244,17 @@ export default function DevPage() {
     init()
   }, [])
 
+  useEffect(() => {
+    const tick = () => { if (!document.hidden && !modal) loadAll() }
+    const id = setInterval(tick, 30000)
+    window.addEventListener('focus', tick)
+    return () => { clearInterval(id); window.removeEventListener('focus', tick) }
+  }, [modal])
+
   async function loadAll(uid?: string) {
     let userId = uid
     if (!userId) { const {data:{user}} = await supabase.auth.getUser(); userId = user ? await getAccountId(user) : undefined }
-    const [p, b, i, ip, d, m, ex, un, cp, sn, hs, ba] = await Promise.all([
+    const [p, b, i, ip, d, m, ex, un, cp, sn, hs, ba, dx, sv] = await Promise.all([
       supabase.from('dev_projects').select('*').eq('user_id',userId).order('created_at', { ascending: false }),
       supabase.from('dev_budget_items').select('*, dev_projects(name)').eq('user_id',userId).order('created_at', { ascending: false }),
       supabase.from('dev_investors').select('*, dev_projects(name)').eq('user_id',userId).order('created_at', { ascending: false }),
@@ -257,7 +267,11 @@ export default function DevPage() {
       supabase.from('dev_snagging').select('*, dev_projects(name), dev_units(unit_number)').eq('user_id',userId).order('created_at', { ascending: false }),
       supabase.from('dev_health_safety').select('*, dev_projects(name)').eq('user_id',userId).order('date', { ascending: false }),
       supabase.from('dev_bank_accounts').select('*').eq('user_id',userId).order('created_at', { ascending: false }),
+      supabase.from('dev_expenses').select('*').eq('user_id',userId).order('spent_on', { ascending: false }),
+      supabase.from('dev_savings').select('*').eq('user_id',userId).order('saved_on', { ascending: false }),
     ])
+    setDevExpenses(dx.data ?? [])
+    setSavings(sv.data ?? [])
     setBankAccounts(ba.data ?? [])
     setProjects(p.data ?? [])
     setBudgetItems(b.data ?? [])
@@ -433,9 +447,12 @@ export default function DevPage() {
   }
 
   const totalBudget = budgetItems.reduce((s, b) => s + (b.budgeted ?? 0), 0)
-  const totalSpent = budgetItems.reduce((s, b) => s + (b.actual ?? 0), 0)
+  // Spent = budget-line actuals + expenses logged against phase steps (one real cost is recorded once, in one place)
+  const totalSpent = budgetItems.reduce((s, b) => s + (b.actual ?? 0), 0) + devExpenses.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0)
+  function projectSaved(projectId: string) { return savings.filter(x => x.project_id === projectId).reduce((s, x) => s + (parseFloat(x.amount) || 0), 0) }
+  function projectPhase(projectId: string) { const it = milestones.filter(m => m.project_id === projectId && m.phase).sort((a:any,b:any)=>(a.sort_order??1e9)-(b.sort_order??1e9)); const n = it.find(m => m.status !== 'completed'); return it.length ? { name: n ? String(n.phase) : 'All phases complete', done: it.filter(m => m.status === 'completed').length, total: it.length } : null }
   function projectBudget(projectId: string) { return budgetItems.filter(b => b.project_id === projectId).reduce((s, b) => s + (b.budgeted ?? 0), 0) }
-  function projectSpent(projectId: string) { return budgetItems.filter(b => b.project_id === projectId).reduce((s, b) => s + (b.actual ?? 0), 0) }
+  function projectSpent(projectId: string) { return budgetItems.filter(b => b.project_id === projectId).reduce((s, b) => s + (b.actual ?? 0), 0) + devExpenses.filter(e => e.project_id === projectId).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0) }
   const totalInvestment = investors.reduce((s, i) => s + (i.investment_amount ?? 0), 0)
   const totalPaidBack = investorPayments.reduce((s, p) => s + (p.amount ?? 0), 0)
   function paidBackTo(investorId: string) { return investorPayments.filter(p => p.investor_id === investorId).reduce((s, p) => s + (p.amount ?? 0), 0) }
@@ -897,6 +914,12 @@ export default function DevPage() {
                         <div style={{ background:'#F2F4F7', borderRadius:100, height:6 }}>
                           <div style={{ background:pct>90?'#EF4444':pct>70?'#F59E0B':'#2F6DB5', borderRadius:100, height:6, width:`${Math.min(100,pct)}%` }} />
                         </div>
+                        {(projectSaved(p.id) > 0 || projectPhase(p.id)) && (
+                          <div style={{ fontSize:12, color:'#667085', marginTop:10, display:'grid', gap:4 }}>
+                            {projectSaved(p.id) > 0 && <div>Saved: <b style={{ color:'#067647' }}>{cur()}{projectSaved(p.id).toLocaleString()}</b>{pBudget>0 ? ` · ${Math.min(100,Math.round(projectSaved(p.id)/pBudget*100))}% funded` : ''}</div>}
+                            {projectPhase(p.id) && <div>Phase: <b style={{ color:'#323338' }}>{projectPhase(p.id)!.name}</b> · {projectPhase(p.id)!.done}/{projectPhase(p.id)!.total} steps</div>}
+                          </div>
+                        )}
                         {p.end_date && <div style={{ fontSize:11, color:'#98A2B3', marginTop:8 }}>Due: {p.end_date}</div>}
                       </div>
                     )
@@ -953,6 +976,12 @@ export default function DevPage() {
                     <div style={{ background:'#F2F4F7', borderRadius:100, height:6, marginBottom:12 }}>
                       <div style={{ background:pct>90?'#EF4444':pct>70?'#F59E0B':'#2F6DB5', borderRadius:100, height:6, width:`${Math.min(100,pct)}%` }} />
                     </div>
+                    {(projectSaved(p.id) > 0 || projectPhase(p.id)) && (
+                      <div style={{ fontSize:12, color:'#667085', marginBottom:12, display:'grid', gap:4 }}>
+                        {projectSaved(p.id) > 0 && <div>Saved: <b style={{ color:'#067647' }}>{cur()}{projectSaved(p.id).toLocaleString()}</b>{pBudget>0 ? ` (${Math.min(100,Math.round(projectSaved(p.id)/pBudget*100))}% of budget)` : ''}</div>}
+                        {projectPhase(p.id) && <div>Phase: <b style={{ color:'#323338' }}>{projectPhase(p.id)!.name}</b> · {projectPhase(p.id)!.done}/{projectPhase(p.id)!.total} steps</div>}
+                      </div>
+                    )}
                     <div style={{ display:'flex', gap:8 }}>
                       <button onClick={()=>openEdit('project',p)} style={{ fontSize:12, color:'#2F6DB5', background:'none', border:'1px solid #2F6DB5', borderRadius:6, padding:'4px 10px', cursor:'pointer' }}>Edit</button>
                       <button onClick={()=>del('dev_projects',p.id)} style={{ fontSize:12, color:'#EF4444', background:'none', border:'none', cursor:'pointer', padding:0 }}>Delete</button>
@@ -1116,84 +1145,9 @@ export default function DevPage() {
         )}
 
         {tab==='Checklist' && (
-          <div>
-            <div style={{ marginBottom:16 }}>
-              <label style={lbl}>Project</label>
-              <select value={checklistProjectId} onChange={e=>{setChecklistProjectId(e.target.value);setExpandedPhase(null)}} style={{...inp,maxWidth:320,cursor:'pointer'}}>
-                <option value="">Select a project…</option>
-                {projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-            </div>
-            {!checklistProjectId ? (
-              <div style={{ textAlign:'center', padding:80, color:'#98A2B3', fontSize:14 }}>Pick a project to see or start its checklist.</div>
-            ) : (() => {
-              const items = milestones.filter(m => m.project_id === checklistProjectId && m.phase)
-              if (items.length === 0) {
-                return (
-                  <div style={{ textAlign:'center', padding:80 }}>
-                    <div style={{ color:'#98A2B3', fontSize:14, marginBottom:16 }}>No checklist yet for this project.</div>
-                    <button onClick={()=>seedChecklist(checklistProjectId)} disabled={seeding} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer', opacity:seeding?0.6:1 }}>{seeding?'Setting up…':'Start standard checklist'}</button>
-                  </div>
-                )
-              }
-              const done = items.filter(i=>i.status==='completed').length
-              const phases = Array.from(new Set(items.map(i=>i.phase)))
-              return (
-                <div>
-                  <div style={{ display:'flex', justifyContent:'space-between', marginBottom:6, fontSize:13, color:'#667085' }}>
-                    <span>{done} of {items.length} tasks complete</span>
-                    <span style={{ color:'#98A2B3' }}>Same list as Milestones — filtered to this project's checklist tasks</span>
-                  </div>
-                  <div style={{ height:6, background:'#F2F4F7', borderRadius:3, marginBottom:20, overflow:'hidden' }}>
-                    <div style={{ height:'100%', width:`${Math.round(done/items.length*100)}%`, background:'#2F6DB5' }} />
-                  </div>
-                  {phases.map(phase => {
-                    const phaseItems = items.filter(i=>i.phase===phase)
-                    const phaseDone = phaseItems.filter(i=>i.status==='completed').length
-                    const complete = phaseDone === phaseItems.length
-                    const isOpen = expandedPhase === phase
-                    return (
-                      <div key={phase} style={{ border:'1px solid #E4E7EC', borderRadius:10, marginBottom:8, overflow:'hidden' }}>
-                        <div onClick={()=>setExpandedPhase(isOpen?null:phase)} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'12px 16px', cursor:'pointer', background:'#F9FAFB' }}>
-                          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                            <span style={{ color: complete?'#10B981':'#98A2B3', fontSize:16 }}>{complete?'✓':'○'}</span>
-                            <span style={{ fontSize:14, fontWeight:600, color:'#323338' }}>{phase}</span>
-                          </div>
-                          <span style={{ fontSize:12, color:'#667085' }}>{phaseDone}/{phaseItems.length}</span>
-                        </div>
-                        {isOpen && (
-                          <div style={{ padding:'6px 16px 12px' }}>
-                            {phaseItems.map(item=>(
-                              editTaskId===item.id ? (
-                                <div key={item.id} style={{ display:'flex', alignItems:'center', gap:8, padding:'6px 0' }}>
-                                  <input value={editTaskName} onChange={e=>setEditTaskName(e.target.value)} onKeyDown={e=>{ if(e.key==='Enter') renameChecklistItem(item.id) }} style={{ ...inp, flex:1 }} autoFocus />
-                                  <button onClick={()=>renameChecklistItem(item.id)} style={{ fontSize:12, color:'#fff', background:'#2F6DB5', border:'none', borderRadius:6, padding:'5px 12px', cursor:'pointer' }}>Save</button>
-                                  <button onClick={()=>setEditTaskId(null)} style={{ fontSize:12, color:'#344054', background:'#fff', border:'1px solid #D0D5DD', borderRadius:6, padding:'5px 12px', cursor:'pointer' }}>Cancel</button>
-                                </div>
-                              ) : (
-                                <div key={item.id} style={{ display:'flex', alignItems:'center', gap:8, padding:'6px 0', fontSize:13 }}>
-                                  <label style={{ display:'flex', alignItems:'center', gap:8, flex:1, cursor:'pointer' }}>
-                                    <input type="checkbox" checked={item.status==='completed'} onChange={e=>toggleChecklistItem(item.id, e.target.checked)} />
-                                    <span style={{ color: item.status==='completed'?'#98A2B3':'#323338', textDecoration: item.status==='completed'?'line-through':'none' }}>{item.name}</span>
-                                  </label>
-                                  <button onClick={()=>{ setEditTaskId(item.id); setEditTaskName(item.name ?? '') }} style={{ fontSize:11, color:'#2F6DB5', background:'none', border:'1px solid #2F6DB5', borderRadius:6, padding:'2px 8px', cursor:'pointer' }}>Edit</button>
-                                  <button onClick={()=>deleteChecklistItem(item.id)} style={{ fontSize:16, color:'#D1D5DB', background:'none', border:'none', cursor:'pointer' }}>×</button>
-                                </div>
-                              )
-                            ))}
-                            <div style={{ display:'flex', gap:8, paddingTop:8 }}>
-                              <input value={newTaskName} onChange={e=>setNewTaskName(e.target.value)} onKeyDown={e=>{ if(e.key==='Enter') addChecklistItem(checklistProjectId, String(phase)) }} placeholder="Add a task to this phase" style={{ ...inp, flex:1 }} />
-                              <button onClick={()=>addChecklistItem(checklistProjectId, String(phase))} style={{ fontSize:12, color:'#fff', background:'#2F6DB5', border:'none', borderRadius:6, padding:'5px 12px', cursor:'pointer' }}>Add</button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              )
-            })()}
-          </div>
+          <PhaseTracker projects={projects} projectId={checklistProjectId} setProjectId={setChecklistProjectId}
+            milestones={milestones} setMilestones={setMilestones} expenses={devExpenses} savings={savings}
+            budgetOf={projectBudget} accountId={acctId} reload={() => loadAll()} seed={seedChecklist} seeding={seeding} />
         )}
 
         {/* UNITS / PLOTS */}

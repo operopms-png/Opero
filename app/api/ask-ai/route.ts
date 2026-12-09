@@ -88,6 +88,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await queueWhatsAppFromReply(c, r.text)
     r.text = await roadFromReply(c, r.text)
     r.text = await creatorDealFromReply(c, r.text)
+    r.text = await devMoneyFromReply(c, r.text)
     r.text = await socialPostFromReply(c, r.text)
     r.text = await trinityPauseFromReply(c, r.text)
     r.text = await commanderFromReply(c, r.text)
@@ -251,6 +252,25 @@ async function creatorDealFromReply(c: NonNullable<Awaited<ReturnType<typeof get
     const r = await addCreatorDeal(c, { creator: arg('creator'), brand: arg('brand'), amount: Number(arg('amount')) || 0, status: arg('status') || undefined, due_date: arg('due') || undefined })
     return out + (r.ok ? `\n\nSaved: ${r.summary}. Check it in the left menu → Creators → Sponsorships.` : `\n\n(I could not add the deal: ${r.error})`)
   } catch (e: any) { return out + `\n\n(I could not add the deal: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added a [[DEV_SAVING …]], [[DEV_EXPENSE …]] or [[DEV_STEP_DONE …]] line, record it on the development straight away. It only records numbers; nothing is paid.
+async function devMoneyFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  let out = text
+  const arg = (m: RegExpMatchArray, k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+  for (const tag of ['DEV_SAVING', 'DEV_EXPENSE', 'DEV_STEP_DONE']) {
+    const m = out.match(new RegExp('\\[\\[' + tag + '((?:"[^"]*"|[^\\]"])*)\\]\\]'))
+    if (!m) continue
+    out = out.replace(new RegExp('\\s*\\[\\[' + tag + '(?:"[^"]*"|[^\\]"])*\\]\\]\\s*', 'g'), '\n').trim()
+    try {
+      const d = await import('@/lib/dev-money')
+      const r = tag === 'DEV_SAVING' ? await d.addDevSaving(c, { project: arg(m, 'project'), amount: Number(arg(m, 'amount')), note: arg(m, 'note') })
+        : tag === 'DEV_EXPENSE' ? await d.addDevExpense(c, { project: arg(m, 'project'), step: arg(m, 'step'), amount: Number(arg(m, 'amount')), description: arg(m, 'description'), from_savings: !/^(no|false|0)$/i.test(arg(m, 'from_savings')) })
+        : await d.completeDevStep(c, { project: arg(m, 'project'), step: arg(m, 'step') })
+      out += r.ok ? `\n\nSaved: ${r.summary}. Check it in Real Estate Intelligence → Developments → Projects → Checklist.` : `\n\n(I could not save that: ${r.error})`
+    } catch (e: any) { out += `\n\n(I could not save that: ${e?.message || 'something went wrong'})` }
+  }
+  return out
 }
 
 // If the AI added the [[ROAD_GOAL …]] or [[MARK_SIGNED …]] line, save it straight away (admins and co-founders only). Both are easy to undo.
