@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-09', title: 'Project drop-down on more Developments tabs', text: 'Budget, Investors, Expenses, Documents, Compliance, Health & Safety, Snagging and Build-to-Rent now show one project at a time.' },
   { date: '2026-12-09', title: 'Contractors and Service stay in Operations', text: 'Contractors and Service now open inside the Operations tab instead of taking you to another page.' },
   { date: '2026-12-09', title: 'Cleaner development project cards', text: 'Project cards show a short description with Read more, and a Land, Building and Units summary.' },
   { date: '2026-12-09', title: 'One project drop-down across Developments', text: 'Most Developments tabs now show one project at a time, and the project you pick carries across tabs.' },

@@ -466,6 +466,25 @@ export default function DevPage() {
   const totalBudget = budgetItems.reduce((s, b) => s + (b.budgeted ?? 0), 0)
   // Spent = budget-line actuals + expenses logged against phase steps (one real cost is recorded once, in one place)
   const totalSpent = budgetItems.reduce((s, b) => s + (b.actual ?? 0), 0) + devExpenses.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0)
+  const selProj = effProject || 'all'
+  useEffect(() => { const pr = projects.find((x:any) => x.id === effProject); setExpensePropertyFilter(f => pr ? pr.name : (effProject === 'all' ? 'All' : f)) }, [effProject, projects]) // eslint-disable-line react-hooks/exhaustive-deps
+  const inProj = (r: any) => selProj === 'all' || r.project_id === selProj
+  const invShown = investors.filter(inProj)
+  const invTotal = invShown.reduce((s, i) => s + (i.investment_amount ?? 0), 0)
+  const invPaid = investorPayments.filter(pm => invShown.some(i => i.id === pm.investor_id)).reduce((s, pm) => s + (pm.amount ?? 0), 0)
+  const docsShown = documents.filter(inProj)
+  const compShown = compliance.filter(inProj)
+  const snagsShown = snags.filter(inProj)
+  const hsShown = healthSafety.filter(inProj)
+  const projectPicker = (rows: any[]) => (
+    <div style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', marginBottom:14 }}>
+      <label style={{ fontSize:12, fontWeight:600, color:'#667085', textTransform:'uppercase', letterSpacing:'0.05em' }}>Project</label>
+      <select value={selProj} onChange={e=>setDevProject(e.target.value)} style={{ padding:'8px 12px', border:'1px solid #D0D5DD', borderRadius:8, fontSize:14, fontFamily:'inherit', background:'#fff', color:'#323338', minWidth:240 }}>
+        {projects.map(pr=><option key={pr.id} value={pr.id}>{pr.name} ({rows.filter(r=>r.project_id===pr.id).length})</option>)}
+        <option value="all">All projects ({rows.length})</option>
+      </select>
+    </div>
+  )
   function projectSaved(projectId: string) { return savings.filter(x => x.project_id === projectId).reduce((s, x) => s + (parseFloat(x.amount) || 0), 0) }
   function projectPhase(projectId: string) { const it = milestones.filter(m => m.project_id === projectId && m.phase).sort((a:any,b:any)=>(a.sort_order??1e9)-(b.sort_order??1e9)); const n = it.find(m => m.status !== 'completed'); return it.length ? { name: n ? String(n.phase) : 'All phases complete', done: it.filter(m => m.status === 'completed').length, total: it.length } : null }
   function projectBudget(projectId: string) { return budgetItems.filter(b => b.project_id === projectId).reduce((s, b) => s + (b.budgeted ?? 0), 0) }
@@ -518,7 +537,7 @@ export default function DevPage() {
             {tab==='Compliance' && <button onClick={()=>{setModal('compliance');setForm({status:'Pending'});setEditId(null)}} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer' }}>+ Add Record</button>}
             {tab==='Snagging' && <button onClick={()=>{setModal('snag');setForm({priority:'Medium',status:'Open'});setEditId(null)}} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer' }}>+ Report Snag</button>}
             {tab==='Health & Safety' && <button onClick={()=>{setModal('healthsafety');setForm({record_type:'Site Diary'});setEditId(null)}} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer' }}>+ Add Record</button>}
-            {tab==='Budget' && <button onClick={()=>{setModal('budget');setForm({});setEditId(null)}} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer' }}>+ Add Budget Item</button>}
+            {tab==='Budget' && <button onClick={()=>{setModal('budget');setForm(effProject&&effProject!=='all'?{project_id:effProject}:{});setEditId(null)}} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer' }}>+ Add Budget Item</button>}
             {tab==='Investors' && <button onClick={()=>{setModal('investor');setForm({});setEditId(null)}} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer' }}>+ Add Investor</button>}
             {tab==='Documents' && <button onClick={()=>{setModal('document');setForm({});setEditId(null)}} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer' }}>+ Add Document</button>}
             {tab==='Milestones' && <button onClick={()=>{setModal('milestone');setForm({});setEditId(null)}} style={{ background:'#2F6DB5', color:'#fff', border:'none', borderRadius:8, padding:'9px 18px', fontSize:14, fontWeight:500, cursor:'pointer' }}>+ Add Milestone</button>}
@@ -569,11 +588,14 @@ export default function DevPage() {
                 </div>
               </div>
             )}
-            {/* Filter by specific property/project */}
-            <div style={{display:'flex',gap:6,marginBottom:16,flexWrap:'wrap' as const}}>
-              {['All','Office / General', ...projects.map((p:any)=>p.name)].map(p=>(
-                <button key={p} onClick={()=>setExpensePropertyFilter(p)} style={{padding:'6px 14px',borderRadius:20,border:'1px solid '+(expensePropertyFilter===p?'#2F6DB5':'#E4E7EC'),background:expensePropertyFilter===p?'#2F6DB5':'#fff',color:expensePropertyFilter===p?'#fff':'#344054',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit',whiteSpace:'nowrap' as const}}>{p}</button>
-              ))}
+            {/* Filter by project: same drop-down as the other Developments tabs, plus Office / General */}
+            <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap' as const,marginBottom:16}}>
+              <label style={{fontSize:12,fontWeight:600,color:'#667085',textTransform:'uppercase' as const,letterSpacing:'0.05em'}}>Project</label>
+              <select value={expensePropertyFilter} onChange={e=>{ const v=e.target.value; setExpensePropertyFilter(v); const pr=projects.find((x:any)=>x.name===v); if(pr) setDevProject(pr.id); else if(v==='All') setDevProject('all') }} style={{padding:'8px 12px',border:'1px solid #D0D5DD',borderRadius:8,fontSize:14,fontFamily:'inherit',background:'#fff',color:'#323338',minWidth:240}}>
+                {projects.map((p:any)=><option key={p.id} value={p.name}>{p.name} ({expenses.filter((e:any)=>e.property_name===p.name).length})</option>)}
+                <option value="Office / General">Office / General ({expenses.filter((e:any)=>!e.property_name).length})</option>
+                <option value="All">All ({expenses.length})</option>
+              </select>
             </div>
             <div style={{background:'#fff',borderRadius:12,border:'1px solid #E4E7EC',overflow:'hidden'}}>
               <div style={{display:'grid',gridTemplateColumns:'1fr 120px 130px 110px 90px 90px 90px 70px 30px',padding:'10px 20px',background:'#F9FAFB',borderBottom:'1px solid #E4E7EC',fontSize:11,fontWeight:600,color:'#667085',textTransform:'uppercase' as const,gap:8}}>
@@ -713,8 +735,8 @@ export default function DevPage() {
         {tab==='Team Schedule'&&<RecordTab cfg={DEV_SCHEDULES} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
         {tab==='Insurance & Regulations'&&<RecordTab cfg={DEV_INSURANCE} userId={acctId} properties={projects} projectId={effProject} onProjectId={setDevProject} />}
         {tab==='Cash Flow & Profit'&&<CashFlowProfit userId={acctId} />}
-        {tab==='Build-to-Rent'&&<BuildToRent userId={acctId} projects={projects} />}
-        {tab==='Development Reports'&&<DevReports userId={acctId} />}
+        {tab==='Build-to-Rent'&&<BuildToRent userId={acctId} projects={projects} projectId={effProject} onProjectId={setDevProject} />}
+        {tab==='Development Reports'&&<DevReports userId={acctId} projectId={effProject} onProjectId={setDevProject} />}
 
         {tab==='Reports'&&(() => {
           // Developments has no per-month data to report against --
@@ -1025,13 +1047,26 @@ export default function DevPage() {
         )}
 
         {/* BUDGET */}
-        {tab==='Budget' && (
+        {tab==='Budget' && (() => {
+          const selB = effProject || 'all'
+          const shownB = selB==='all' ? budgetItems : budgetItems.filter(b=>b.project_id===selB)
+          const bBudget = shownB.reduce((s,b)=>s+(b.budgeted??0),0)
+          const bExpenses = (selB==='all' ? devExpenses : devExpenses.filter(e=>e.project_id===selB)).reduce((s,e)=>s+(parseFloat(e.amount)||0),0)
+          const bActual = shownB.reduce((s,b)=>s+(b.actual??0),0) + bExpenses
+          return (
           <div>
+            <div style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', marginBottom:14 }}>
+              <label style={{ fontSize:12, fontWeight:600, color:'#667085', textTransform:'uppercase', letterSpacing:'0.05em' }}>Project</label>
+              <select value={selB} onChange={e=>setDevProject(e.target.value)} style={{ padding:'8px 12px', border:'1px solid #D0D5DD', borderRadius:8, fontSize:14, fontFamily:'inherit', background:'#fff', color:'#323338', minWidth:240 }}>
+                {projects.map(pr=><option key={pr.id} value={pr.id}>{pr.name} ({budgetItems.filter(b=>b.project_id===pr.id).length})</option>)}
+                <option value="all">All projects ({budgetItems.length})</option>
+              </select>
+            </div>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:14, marginBottom:20 }}>
               {[
-                { label:'Total Budgeted', value:`${cur()}${budgetItems.reduce((s,b)=>s+(b.budgeted??0),0).toLocaleString()}`, color:'#323338' },
-                { label:'Total Actual', value:`${cur()}${budgetItems.reduce((s,b)=>s+(b.actual??0),0).toLocaleString()}`, color:'#F59E0B' },
-                { label:'Variance', value:`${cur()}${(budgetItems.reduce((s,b)=>s+(b.budgeted??0),0)-budgetItems.reduce((s,b)=>s+(b.actual??0),0)).toLocaleString()}`, color:'#10B981' },
+                { label:'Total Budgeted', value:`${cur()}${bBudget.toLocaleString()}`, color:'#323338' },
+                { label:'Total Actual', value:`${cur()}${bActual.toLocaleString()}`, color:'#F59E0B' },
+                { label:'Variance', value:`${cur()}${(bBudget-bActual).toLocaleString()}`, color:(bBudget-bActual)<0?'#EF4444':'#10B981' },
               ].map((c:any)=>(
                 <div key={c.label} style={{ background:'#fff', border:'1px solid #E4E7EC', borderRadius:12, padding:'20px 24px' }}>
                   <div style={{ fontSize:11, fontWeight:600, color:'#667085', textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:6 }}>{c.label}</div>
@@ -1039,12 +1074,13 @@ export default function DevPage() {
                 </div>
               ))}
             </div>
+            {bExpenses > 0 && <div style={{ fontSize:12, color:'#667085', marginBottom:12 }}>Total Actual includes {cur()}{bExpenses.toLocaleString()} of expenses logged against phase steps on the Checklist.</div>}
             <div style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', overflow:'hidden' }}>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 100px 100px 100px 80px', padding:'12px 20px', background:'#F9FAFB', borderBottom:'1px solid #E4E7EC', fontSize:12, fontWeight:600, color:'#667085', textTransform:'uppercase' }}>
                 <span>Item</span><span>Project</span><span>Category</span><span>Budgeted</span><span>Actual</span><span></span>
               </div>
-              {budgetItems.length===0 ? <div style={{ textAlign:'center', padding:60, color:'#98A2B3', fontSize:14 }}>No budget items yet</div> :
-              budgetItems.map(b=>(
+              {shownB.length===0 ? <div style={{ textAlign:'center', padding:60, color:'#98A2B3', fontSize:14 }}>No budget items yet</div> :
+              shownB.map(b=>(
                 <div key={b.id} style={{ display:'grid', gridTemplateColumns:'1fr 1fr 100px 100px 100px 80px', padding:'14px 20px', borderBottom:'1px solid #F2F4F7', fontSize:13, color:'#344054', alignItems:'center' }}>
                   <span style={{ fontWeight:500, color:'#323338' }}>{b.name}</span>
                   <span>{b.dev_projects?.name??'—'}</span>
@@ -1059,17 +1095,19 @@ export default function DevPage() {
               ))}
             </div>
           </div>
-        )}
+          )
+        })()}
 
         {/* INVESTORS */}
         {tab==='Investors' && (
           <div>
+            {projectPicker(investors)}
             <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:14, marginBottom:20 }}>
               {[
-                { label:'Total Investors', value:investors.length },
-                { label:'Total Investment', value:`${cur()}${totalInvestment.toLocaleString()}`, green:true },
-                { label:'Paid Back So Far', value:`${cur()}${totalPaidBack.toLocaleString()}` },
-                { label:'Avg Investment', value:`${cur()}${investors.length>0?Math.round(totalInvestment/investors.length).toLocaleString():0}` },
+                { label:'Total Investors', value:invShown.length },
+                { label:'Total Investment', value:`${cur()}${invTotal.toLocaleString()}`, green:true },
+                { label:'Paid Back So Far', value:`${cur()}${invPaid.toLocaleString()}` },
+                { label:'Avg Investment', value:`${cur()}${invShown.length>0?Math.round(invTotal/invShown.length).toLocaleString():0}` },
               ].map((c:any)=>(
                 <div key={c.label} style={{ background:'#fff', border:'1px solid #E4E7EC', borderRadius:12, padding:'20px 24px' }}>
                   <div style={{ fontSize:11, fontWeight:600, color:'#667085', textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:6 }}>{c.label}</div>
@@ -1078,8 +1116,8 @@ export default function DevPage() {
               ))}
             </div>
             <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-              {investors.length===0 ? <div style={{ textAlign:'center', padding:80, color:'#98A2B3', fontSize:14 }}>No investors yet</div> :
-              investors.map(i=>{
+              {invShown.length===0 ? <div style={{ textAlign:'center', padding:80, color:'#98A2B3', fontSize:14 }}>No investors yet</div> :
+              invShown.map(i=>{
                 const paid = paidBackTo(i.id)
                 const payments = investorPayments.filter(p=>p.investor_id===i.id)
                 const open = expandedInvestor===i.id
@@ -1125,8 +1163,9 @@ export default function DevPage() {
         {/* DOCUMENTS */}
         {tab==='Documents' && (
           <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-            {documents.length===0 ? <div style={{ textAlign:'center', padding:80, color:'#98A2B3', fontSize:14 }}>No documents yet</div> :
-            documents.map(d=>(
+            {projectPicker(documents)}
+            {docsShown.length===0 ? <div style={{ textAlign:'center', padding:80, color:'#98A2B3', fontSize:14 }}>No documents yet</div> :
+            docsShown.map(d=>(
               <div key={d.id} style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'16px 20px', display:'flex', alignItems:'center', gap:16 }}>
                 <div style={{ width:40, height:40, borderRadius:10, background:'#EDE9FE', display:'flex', alignItems:'center', justifyContent:'center' }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F6DB5" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
@@ -1135,7 +1174,7 @@ export default function DevPage() {
                   <div style={{ fontWeight:600, fontSize:14, color:'#323338' }}>{d.name}</div>
                   <div style={{ fontSize:12, color:'#667085', marginTop:2, textTransform:'capitalize' }}>{d.type}{d.dev_projects?` · ${d.dev_projects.name}`:''}</div>
                 </div>
-                {d.project_id && <button onClick={async()=>{ await supabase.from('dev_documents').update({ shared_with_investors: !d.shared_with_investors }).eq('id', d.id); loadAll() }} title="Investors on this project can see shared documents in the Development Project Portal" style={{ padding:'7px 12px', borderRadius:8, border:'1px solid #D0D5DD', background: d.shared_with_investors?'#ECFDF3':'#fff', color: d.shared_with_investors?'#067647':'#344054', fontSize:13, cursor:'pointer', fontFamily:'inherit' }}>{d.shared_with_investors?'Shared with investors':'Share with investors'}</button>}
+                {d.project_id && <button onClick={async()=>{ await supabase.from('dev_documents').update({ shared_with_investors: !d.shared_with_investors }).eq('id', d.id); loadAll() }} title="Investors on this project can see shared docsShown in the Development Project Portal" style={{ padding:'7px 12px', borderRadius:8, border:'1px solid #D0D5DD', background: d.shared_with_investors?'#ECFDF3':'#fff', color: d.shared_with_investors?'#067647':'#344054', fontSize:13, cursor:'pointer', fontFamily:'inherit' }}>{d.shared_with_investors?'Shared with investors':'Share with investors'}</button>}
                 <a href={d.url} target="_blank" rel="noreferrer" style={{ padding:'7px 14px', borderRadius:8, border:'1px solid #D0D5DD', fontSize:13, fontWeight:500, textDecoration:'none', color:'#344054' }}>View</a>
                 <button onClick={()=>del('dev_documents',d.id)} style={{ padding:'7px 12px', borderRadius:8, border:'1px solid #FEE2E2', background:'#FFF5F5', color:'#EF4444', fontSize:13, cursor:'pointer', fontFamily:'inherit' }}>Delete</button>
               </div>
@@ -1271,17 +1310,18 @@ export default function DevPage() {
             Expired: { bg:'#FEE2E2', color:'#DC2626' },
           }
           const soonCutoff = new Date(); soonCutoff.setDate(soonCutoff.getDate()+30)
-          const expiringSoon = compliance.filter((c:any)=>c.expiry_date && new Date(c.expiry_date) <= soonCutoff && new Date(c.expiry_date) >= new Date())
+          const expiringSoon = compShown.filter((c:any)=>c.expiry_date && new Date(c.expiry_date) <= soonCutoff && new Date(c.expiry_date) >= new Date())
           return (
           <div>
+            {projectPicker(compliance)}
             {expiringSoon.length>0 && (
               <div style={{ background:'#FFFBEB', border:'1px solid #89CFF0', borderRadius:10, padding:'12px 16px', marginBottom:16, fontSize:13, color:'#92400E' }}>
                 ⚠ {expiringSoon.length} record{expiringSoon.length===1?'':'s'} expiring within 30 days
               </div>
             )}
             <div style={{ display:'flex', flexDirection:'column' as const, gap:8 }}>
-              {compliance.length===0 ? <div style={{ textAlign:'center' as const, padding:80, color:'#98A2B3', fontSize:14 }}>No compliance records yet — track planning permission, building control, and warranty status here.</div> :
-              compliance.map((c:any)=>(
+              {compShown.length===0 ? <div style={{ textAlign:'center' as const, padding:80, color:'#98A2B3', fontSize:14 }}>No compliance records yet — track planning permission, building control, and warranty status here.</div> :
+              compShown.map((c:any)=>(
                 <div key={c.id} style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'16px 20px', display:'flex', alignItems:'center', gap:16 }}>
                   <div style={{ flex:1 }}>
                     <div style={{ fontWeight:600, fontSize:14, color:'#323338' }}>{c.type}</div>
@@ -1312,11 +1352,12 @@ export default function DevPage() {
           const PRIORITY_COLORS: Record<string,string> = { Low:'#6B7280', Medium:'#D97706', High:'#DC2626' }
           return (
           <div>
+            {projectPicker(snags)}
             <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:16, marginBottom:24 }}>
               {[
-                { label:'Open', value:snags.filter((s:any)=>s.status==='Open').length },
-                { label:'In Progress', value:snags.filter((s:any)=>s.status==='In Progress').length },
-                { label:'Resolved', value:snags.filter((s:any)=>s.status==='Resolved').length, green:true },
+                { label:'Open', value:snagsShown.filter((s:any)=>s.status==='Open').length },
+                { label:'In Progress', value:snagsShown.filter((s:any)=>s.status==='In Progress').length },
+                { label:'Resolved', value:snagsShown.filter((s:any)=>s.status==='Resolved').length, green:true },
               ].map((c:any)=>(
                 <div key={c.label} style={{ background:'#fff', border:'1px solid #E4E7EC', borderRadius:12, padding:'20px 24px' }}>
                   <div style={{ fontSize:11, fontWeight:600, color:'#667085', textTransform:'uppercase' as const, letterSpacing:'0.05em', marginBottom:6 }}>{c.label}</div>
@@ -1325,8 +1366,8 @@ export default function DevPage() {
               ))}
             </div>
             <div style={{ display:'flex', flexDirection:'column' as const, gap:8 }}>
-              {snags.length===0 ? <div style={{ textAlign:'center' as const, padding:80, color:'#98A2B3', fontSize:14 }}>No snags reported yet.</div> :
-              snags.map((s:any)=>(
+              {snagsShown.length===0 ? <div style={{ textAlign:'center' as const, padding:80, color:'#98A2B3', fontSize:14 }}>No snags reported yet.</div> :
+              snagsShown.map((s:any)=>(
                 <div key={s.id} style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'16px 20px', display:'flex', alignItems:'center', gap:16 }}>
                   <div style={{ flex:1 }}>
                     <div style={{ fontWeight:600, fontSize:14, color:'#323338' }}>{s.title} <span style={{ fontSize:11, fontWeight:700, color:PRIORITY_COLORS[s.priority] }}>· {s.priority}</span></div>
@@ -1346,9 +1387,10 @@ export default function DevPage() {
         {/* HEALTH & SAFETY */}
         {tab==='Health & Safety' && (
           <div>
+            {projectPicker(healthSafety)}
             <div style={{ display:'flex', flexDirection:'column' as const, gap:8 }}>
-              {healthSafety.length===0 ? <div style={{ textAlign:'center' as const, padding:80, color:'#98A2B3', fontSize:14 }}>No records yet — log site diary entries, RAMS, site inductions, and incident reports here.</div> :
-              healthSafety.map((h:any)=>(
+              {hsShown.length===0 ? <div style={{ textAlign:'center' as const, padding:80, color:'#98A2B3', fontSize:14 }}>No records yet — log site diary entries, RAMS, site inductions, and incident reports here.</div> :
+              hsShown.map((h:any)=>(
                 <div key={h.id} style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'16px 20px', display:'flex', alignItems:'center', gap:16 }}>
                   <div style={{ flex:1 }}>
                     <div style={{ fontWeight:600, fontSize:14, color:'#323338' }}>{h.title} <span style={{ fontSize:11, fontWeight:600, color:'#2F6DB5' }}>· {h.record_type}</span></div>

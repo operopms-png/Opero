@@ -68,12 +68,14 @@ export function CashFlowProfit({ userId }: { userId: string }) {
   )
 }
 
-export function BuildToRent({ userId, projects }: { userId: string; projects: any[] }) {
+export function BuildToRent({ userId, projects, projectId, onProjectId }: { userId: string; projects: any[]; projectId?: string; onProjectId?: (id: string) => void }) {
   const [d, reload] = useRows(userId, ['dev_btr', 'dev_units'])
-  const [f, setF] = useState<any>({ project_id: '', unit_label: '', target_rent: '', operating_cost_monthly: '' })
+  const [f, setF] = useState<any>({ project_id: projectId && projectId !== 'all' ? projectId : '', unit_label: '', target_rent: '', operating_cost_monthly: '' })
   const [msg, setMsg] = useState('')
   if (!d) return <Empty t="Loading…" />
-  const [rows, units] = d
+  const [allRows, units] = d
+  const sel = projectId || 'all'
+  const rows = sel === 'all' ? allRows : allRows.filter((r: any) => r.project_id === sel)
   async function add() {
     if (!f.project_id || !f.unit_label) { setMsg('Choose a project and enter a unit'); return }
     const { error } = await supabase.from('dev_btr').insert([{ user_id: userId, project_id: f.project_id, unit_label: f.unit_label, target_rent: f.target_rent === '' ? null : Number(f.target_rent), operating_cost_monthly: f.operating_cost_monthly === '' ? null : Number(f.operating_cost_monthly) }])
@@ -100,6 +102,15 @@ export function BuildToRent({ userId, projects }: { userId: string; projects: an
   const actualRent = rows.reduce((s, r) => s + num(r.actual_rent_monthly), 0)
   return (
     <div>
+      {onProjectId && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+          <label style={{ fontSize: 12, fontWeight: 600, color: '#667085', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Project</label>
+          <select style={{ ...inp, width: 240 }} value={sel} onChange={e => onProjectId(e.target.value)}>
+            {projects.map(x => <option key={x.id} value={x.id}>{x.name} ({allRows.filter((r: any) => r.project_id === x.id).length})</option>)}
+            <option value="all">All projects ({allRows.length})</option>
+          </select>
+        </div>
+      )}
       <div style={card}>
         <div style={h}>Add a build-to-rent unit</div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -133,13 +144,13 @@ export function BuildToRent({ userId, projects }: { userId: string; projects: an
   )
 }
 
-export function DevReports({ userId }: { userId: string }) {
+export function DevReports({ userId, projectId, onProjectId }: { userId: string; projectId?: string; onProjectId?: (id: string) => void }) {
   const [d] = useRows(userId, ['dev_projects', 'dev_units', 'dev_budget_items', 'dev_funding', 'dev_work_packages', 'dev_milestones', 'dev_risks'])
   const [pid, setPid] = useState('')
   if (!d) return <Empty t="Loading…" />
   const [projects, units, items, funding, wps, miles, risks] = d
   if (!projects.length) return <Empty t="Add a project to see development reports" />
-  const p = projects.find(x => x.id === pid) ?? projects[0]
+  const p = projects.find(x => x.id === (projectId && projectId !== 'all' ? projectId : pid)) ?? projects[0]
   const f = figures(p, units, items, funding)
   const w = wps.filter(x => x.project_id === p.id)
   const progress = w.length ? w.reduce((s, x) => s + num(x.percent_complete), 0) / w.length : 0
@@ -153,7 +164,7 @@ export function DevReports({ userId }: { userId: string }) {
     <div style={card}><div style={h}>{t}</div>{lines.map(([l, v]) => <div key={l} style={row}><span>{l}</span><b>{v}</b></div>)}</div>)
   return (
     <div>
-      <select style={{ ...inp, width: 240, marginBottom: 12 }} value={p.id} onChange={e => setPid(e.target.value)}>{projects.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+      <select style={{ ...inp, width: 240, marginBottom: 12 }} value={p.id} onChange={e => { setPid(e.target.value); onProjectId?.(e.target.value) }}>{projects.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
       {sec('Project performance', [['Status', p.status ?? '—'], ['Units sold / total', `${f.sold} / ${f.units}`], ['Open risks', String(openRisks)], ['Projected margin', `${f.margin.toFixed(1)}%`]])}
       {sec('Budget variance', [['Budget', money(f.budget)], ['Actual', money(f.actual)], ['Variance (budget minus actual)', money(f.budget - f.actual)], ['Used', f.budget ? `${((f.actual / f.budget) * 100).toFixed(0)}%` : '—']])}
       {sec('Construction progress', [['Work packages', String(w.length)], ['Average complete', `${progress.toFixed(0)}%`], ['Delayed packages', String(w.filter(x => x.status === 'Delayed').length)]])}
