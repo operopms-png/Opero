@@ -1599,7 +1599,8 @@ export default function DevPage() {
         <Modal title="Add Document" onClose={()=>{setModal(null);setEditId(null);setForm({})}}>
           <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
             <div><label style={lbl}>Document Name *</label><input style={inp} value={form.name??''} onChange={e=>setForm({...form,name:e.target.value})} placeholder="e.g. Planning Permission"/></div>
-            <div><label style={lbl}>URL *</label><input type="url" style={inp} value={form.url??''} onChange={e=>setForm({...form,url:e.target.value})} placeholder="https://..."/></div>
+            <FileUpload label="Upload a file (PDF, drawing, image)" value={form.url??''} onChange={url=>setForm({...form,url})} folder="dev-documents" />
+            <div><label style={lbl}>Or paste a link *</label><input type="url" style={inp} value={form.url??''} onChange={e=>setForm({...form,url:e.target.value})} placeholder="https://..."/></div>
             <div><label style={lbl}>Type</label>
               <select style={{...inp,cursor:'pointer'}} value={form.type??'other'} onChange={e=>setForm({...form,type:e.target.value})}>
                 <option value="planning">Planning Permission</option>

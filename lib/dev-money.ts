@@ -53,7 +53,19 @@ export async function devMoneySummary(businessId: string): Promise<string> {
     return parts.length || w.length ? `- ${p.name}: ${[...parts, w.length ? 'construction schedule: ' + w.join('; ') : ''].filter(Boolean).join('; ')}` : ''
   }).filter(Boolean)
   const phasing = await devPhasingSummary(businessId, projects, items || [], exps || [], sav || [])
-  return base + phasing + (lines.length ? '\n\nLinked records (each is tied to a checklist step, so finishing the record ticks the step and ticking the step updates the record; project status moves forward by itself as phases complete):\n' + lines.join('\n') : '')
+  const docs = await devDocsSummary(businessId, projects)
+  return base + phasing + docs + (lines.length ? '\n\nLinked records (each is tied to a checklist step, so finishing the record ticks the step and ticking the step updates the record; project status moves forward by itself as phases complete):\n' + lines.join('\n') : '')
+}
+
+// Documents (Real Estate Intelligence → Developments → Documents): names only, so the AI can say where a drawing set or contract is.
+async function devDocsSummary(businessId: string, projects: any[]): Promise<string> {
+  const { data } = await db.from('dev_documents').select('project_id,name,type,shared_with_investors').eq('user_id', businessId)
+  if (!data?.length) return ''
+  const lines = projects.map((p: any) => {
+    const d = data.filter((x: any) => x.project_id === p.id)
+    return d.length ? `- ${p.name}: ${d.map((x: any) => `${x.name} (${x.type || 'other'}${x.shared_with_investors ? ', shared with investors' : ''})`).join('; ')}` : ''
+  }).filter(Boolean)
+  return lines.length ? '\n\n## Developments — Documents (Real Estate Intelligence → Developments → Documents, pick the project; press View to open a file)\n' + lines.join('\n') : ''
 }
 
 // Suggested phasing (Real Estate Intelligence → Developments → Projects → Checklist → Suggested phasing). Same maths as the screen (lib/dev-phasing.ts).
