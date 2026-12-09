@@ -232,6 +232,7 @@ export default function DevPage() {
   const [milestones, setMilestones] = useState<any[]>([])
   const [devExpenses, setDevExpenses] = useState<any[]>([])
   const [savings, setSavings] = useState<any[]>([])
+  const [phasing, setPhasing] = useState<any[]>([])
   const [approvals, setApprovals] = useState<any[]>([])
   const [teamRows, setTeamRows] = useState<any[]>([])
   // One project picked once and shared by every Developments tab (Checklist, Milestones, Units, Planning & Approvals and the record tabs). Remembered in this browser.
@@ -283,7 +284,7 @@ export default function DevPage() {
       supabase.from('dev_savings').select('*').eq('user_id',userId).order('saved_on', { ascending: false }),
       supabase.from('dev_planning').select('id,project_id,milestone_id,kind,authority,status').eq('user_id',userId),
     ])
-    const [lDes, lSite, lTen, lIns, lHan, lPro, lTeam] = await Promise.all([
+    const [lDes, lSite, lTen, lIns, lHan, lPro, lTeam, lPhasing] = await Promise.all([
       supabase.from('dev_designs').select('id,project_id,milestone_id,item,status').eq('user_id',userId).not('milestone_id','is',null),
       supabase.from('dev_site_assessments').select('id,project_id,milestone_id,kind,status').eq('user_id',userId).not('milestone_id','is',null),
       supabase.from('dev_tenders').select('id,project_id,milestone_id,title,status').eq('user_id',userId).not('milestone_id','is',null),
@@ -291,8 +292,10 @@ export default function DevPage() {
       supabase.from('dev_handover').select('id,project_id,milestone_id,unit,kind,status').eq('user_id',userId).not('milestone_id','is',null),
       supabase.from('dev_procurement').select('id,project_id,milestone_id,material,status,quantity,unit_cost').eq('user_id',userId).not('milestone_id','is',null),
       supabase.from('dev_team').select('id,project_id,person_name,role').eq('user_id',userId),
+      supabase.from('dev_phasing').select('*').eq('user_id',userId).order('sort_order'),
     ])
     setTeamRows(lTeam.data ?? [])
+    setPhasing(lPhasing.data ?? [])
     const linkedAll = [
       ...(ap.data ?? []).map((a:any) => ({ id:'p'+a.id, milestone_id:a.milestone_id, project_id:a.project_id, prefix:'Approval', label:a.authority||a.kind, status:a.status, tab:'Planning & Approvals', done:String(a.status).startsWith('Approved'), bad:a.status==='Refused' })),
       ...(lDes.data ?? []).map((a:any) => ({ id:'d'+a.id, milestone_id:a.milestone_id, project_id:a.project_id, prefix:'Design', label:a.item, status:a.status, tab:'Design', done:a.status==='Approved', bad:false })),
@@ -1255,7 +1258,7 @@ export default function DevPage() {
 
         {tab==='Checklist' && (
           <PhaseTracker projects={projects} projectId={checklistProjectId} setProjectId={setChecklistProjectId}
-            milestones={milestones} setMilestones={setMilestones} expenses={devExpenses} savings={savings} approvals={approvals} team={teamRows} otherSpent={(id:string)=>projectSpent(id) - devExpenses.filter((e:any)=>e.project_id===id).reduce((s:number,e:any)=>s+(parseFloat(e.amount)||0),0)}
+            milestones={milestones} setMilestones={setMilestones} expenses={devExpenses} savings={savings} approvals={approvals} team={teamRows} phasing={phasing} otherSpent={(id:string)=>projectSpent(id) - devExpenses.filter((e:any)=>e.project_id===id).reduce((s:number,e:any)=>s+(parseFloat(e.amount)||0),0)}
             budgetOf={projectBudget} accountId={acctId} reload={() => loadAll()} seed={seedChecklist} seeding={seeding} />
         )}
 

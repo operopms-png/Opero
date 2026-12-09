@@ -3,6 +3,7 @@
 // It only records numbers; nothing is paid or moved.
 import { serviceClient as db } from '@/lib/admin-auth'
 import type { Caller } from '@/lib/mailbox'
+import { phasingRows, cashBeforeRent, suggestedStages, type Stage } from '@/lib/dev-phasing'
 
 const n = (v: any) => parseFloat(v) || 0
 const gbp = (v: number) => '£' + Math.round(v).toLocaleString()
@@ -51,7 +52,52 @@ export async function devMoneySummary(businessId: string): Promise<string> {
     const w = (wps || []).filter((x: any) => x.project_id === p.id).map((x: any) => `${x.name} ${Math.round(n(x.percent_complete))}% (${x.status})`)
     return parts.length || w.length ? `- ${p.name}: ${[...parts, w.length ? 'construction schedule: ' + w.join('; ') : ''].filter(Boolean).join('; ')}` : ''
   }).filter(Boolean)
-  return base + (lines.length ? '\n\nLinked records (each is tied to a checklist step, so finishing the record ticks the step and ticking the step updates the record; project status moves forward by itself as phases complete):\n' + lines.join('\n') : '')
+  const phasing = await devPhasingSummary(businessId, projects, items || [], exps || [], sav || [])
+  return base + phasing + (lines.length ? '\n\nLinked records (each is tied to a checklist step, so finishing the record ticks the step and ticking the step updates the record; project status moves forward by itself as phases complete):\n' + lines.join('\n') : '')
+}
+
+// Suggested phasing (Real Estate Intelligence → Developments → Projects → Checklist → Suggested phasing). Same maths as the screen (lib/dev-phasing.ts).
+async function devPhasingSummary(businessId: string, projects: any[], items: any[], exps: any[], sav: any[]): Promise<string> {
+  const { data: st } = await db.from('dev_phasing').select('*').eq('user_id', businessId)
+  if (!st?.length) return ''
+  const blocks = projects.map((p: any) => {
+    const stages = (st as Stage[]).filter(s => s.project_id === p.id)
+    if (!stages.length) return ''
+    const saved = sav.filter((x: any) => x.project_id === p.id).reduce((s: number, x: any) => s + n(x.amount), 0)
+    const rows = phasingRows(stages, items.filter((m: any) => m.project_id === p.id), exps.filter((x: any) => x.project_id === p.id), saved)
+    const cash = cashBeforeRent(stages)
+    const total = rows.reduce((s, r) => s + r.planned, 0)
+    return `### ${p.name}: suggested phasing, plan total ${gbp(total)}${cash ? `, cash needed before the first rent ${gbp(cash.amount)} (up to the end of ${cash.stage})` : ''}, saved ${gbp(saved)}\n` +
+      rows.map((r, i) => `${i + 1}. ${r.name} | planned ${gbp(r.planned)} (${Math.round(r.share)}%) | ${r.status}${r.steps ? ` ${r.stepsDone}/${r.steps} steps` : ''} | spent ${gbp(r.spent)} | ${r.fundedBy.toLowerCase()} by savings (cumulative ${gbp(r.cumulative)})`).join('\n')
+  }).filter(Boolean)
+  return blocks.length ? '\n\n## Developments — Suggested phasing (Checklist tab; a plan for paying for the build in stages; only the planned amounts are typed, the rest comes from the Checklist)\n' + blocks.join('\n\n') : ''
+}
+
+export async function suggestDevPhasing(c: Caller, i: { project?: string }): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {
+  const f = await findProject(c, i.project)
+  if ('error' in f) return { ok: false, error: f.error as string }
+  const { data: have } = await db.from('dev_phasing').select('id').eq('user_id', c.businessId).eq('project_id', f.project.id).limit(1)
+  if (have?.length) return { ok: false, error: `${f.project.name} already has a phasing plan. Change a stage amount instead, or use Reset to suggestion on the Checklist tab.` }
+  const { data: bud } = await db.from('dev_budget_items').select('budgeted').eq('user_id', c.businessId).eq('project_id', f.project.id)
+  const budget = (bud || []).reduce((s: number, b: any) => s + n(b.budgeted), 0)
+  if (budget <= 0) return { ok: false, error: `${f.project.name} has no budget yet. Add one on the Budget tab, because the plan is a share of it.` }
+  const { error } = await db.from('dev_phasing').insert(suggestedStages(budget).map(s => ({ ...s, user_id: c.businessId, project_id: f.project.id })))
+  return error ? { ok: false, error: error.message } : { ok: true, summary: `Suggested phasing created for ${f.project.name} from its ${gbp(budget)} budget` }
+}
+
+export async function setDevPhasing(c: Caller, i: { project?: string; stage?: string; amount: number }): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {
+  const amount = Number(i.amount)
+  if (!Number.isFinite(amount) || amount < 0) return { ok: false, error: 'Give the planned amount as a number.' }
+  const f = await findProject(c, i.project)
+  if ('error' in f) return { ok: false, error: f.error as string }
+  const { data } = await db.from('dev_phasing').select('id,name,sort_order').eq('user_id', c.businessId).eq('project_id', f.project.id).order('sort_order')
+  const list = data || []
+  if (!list.length) return { ok: false, error: `${f.project.name} has no phasing plan yet. Create the suggestion first.` }
+  const q = String(i.stage || '').trim().toLowerCase()
+  const hit = !q ? [] : list.filter((s: any) => String(s.name).toLowerCase().includes(q) || String(s.sort_order) === q)
+  if (hit.length !== 1) return { ok: false, error: `Which stage: ${(hit.length ? hit : list).map((s: any) => s.name).join('; ')}?` }
+  const { error } = await db.from('dev_phasing').update({ planned: amount }).eq('id', hit[0].id).eq('user_id', c.businessId)
+  return error ? { ok: false, error: error.message } : { ok: true, summary: `${hit[0].name} on ${f.project.name} set to ${gbp(amount)}` }
 }
 
 async function findProject(c: Caller, name?: string) {

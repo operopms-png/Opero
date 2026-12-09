@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { cur } from '@/lib/company-currency'
+import PhasingPlan from '@/components/dev/PhasingPlan'
 
 // Real Estate Intelligence -> Developments -> Projects -> Checklist.
 // One list of phases and steps (dev_milestones), with the money tied to it:
@@ -15,10 +16,10 @@ const eyebrow: React.CSSProperties = { fontSize: 11, fontWeight: 700, letterSpac
 const money = (n: number) => `${cur()}${Math.round(n).toLocaleString()}`
 const num = (v: any) => parseFloat(v) || 0
 
-export default function PhaseTracker({ projects, projectId, setProjectId, milestones, setMilestones, expenses, savings, approvals, team, otherSpent, budgetOf, accountId, reload, seed, seeding }: {
+export default function PhaseTracker({ projects, projectId, setProjectId, milestones, setMilestones, expenses, savings, approvals, team, phasing, otherSpent, budgetOf, accountId, reload, seed, seeding }: {
   projects: any[]; projectId: string; setProjectId: (id: string) => void
   milestones: any[]; setMilestones: (f: (p: any[]) => any[]) => void
-  expenses: any[]; savings: any[]; approvals: any[]; team?: any[]; otherSpent?: (id: string) => number; budgetOf: (id: string) => number
+  expenses: any[]; savings: any[]; approvals: any[]; team?: any[]; phasing?: any[]; otherSpent?: (id: string) => number; budgetOf: (id: string) => number
   accountId?: string; reload: () => Promise<void> | void; seed: (id: string) => void; seeding: boolean
 }) {
   const [open, setOpen] = useState<string | null>(null)
@@ -152,6 +153,8 @@ export default function PhaseTracker({ projects, projectId, setProjectId, milest
               </div>
             ))}
           </div>
+
+          <PhasingPlan projectId={projectId} accountId={accountId} stages={(phasing || []).filter(s => s.project_id === projectId)} milestones={items} expenses={pExp} saved={saved} budget={budget} reload={reload} />
 
           {items.length === 0 ? (
             <div style={{ textAlign: 'center', padding: 60 }}>

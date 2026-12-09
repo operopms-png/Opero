@@ -121,7 +121,7 @@ export const TAB_DESCRIPTIONS: Record<string, string> = {
   'dev:Insurance & Regulations': 'Construction and liability insurance, building regulations, quality assurance and environmental compliance records, with cover, reference and expiry date.',
   'dev:Dashboard': 'Progress across your development projects: budget, milestones and what needs attention.',
   'dev:Projects': 'Every development project with its main image, stage, budget and timeline.',
-  'dev:Checklist': 'Each development\'s phases and steps, with savings towards the build and expenses logged against each step.',
+  'dev:Checklist': 'Each development\'s phases and steps, with savings towards the build, expenses logged against each step, and a Suggested phasing plan for paying for the build stage by stage.',
   'dev:Budget': 'Planned and actual spend for each project, so you can see where you are against budget.',
   'dev:Investors': 'People who have invested in your developments, how much, and what they have been sent.',
   'dev:Units': 'Units in each development: type, price and whether they are available, reserved or sold.',
