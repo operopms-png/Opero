@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-10', title: 'Amazon orders on the Dashboard', text: 'The Dashboard now has an Amazon orders box under Market intelligence with spend, orders on the way, declined payments and the 5 latest orders, for people with Finance access.' },
   { date: '2026-12-10', title: 'AI can ask to buy things', text: 'Tell The Holy Trinity or The Holy Ghost what you need to buy and it raises a Purchase in Finance → Approvals with the amount and link; it never buys anything, so you approve it and place the order yourself.' },
   { date: '2026-12-10', title: 'Amazon Spending', text: 'Human Intelligence Hub → Finance → Amazon Spending lists every Amazon order read from your order emails with its amount and status, rings the bell for new orders and declined payments, and counts accepted orders as money out on the Finance Overview.' },
   { date: '2026-12-09', title: 'Market news on the Dashboard', text: 'The Dashboard now has a Market news box under Market intelligence with the latest property headlines for the country you pick, and Market News uses the same baby blue as the page banners.' },
