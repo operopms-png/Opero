@@ -88,6 +88,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await queueWhatsAppFromReply(c, r.text)
     r.text = await roadFromReply(c, r.text)
     r.text = await creatorDealFromReply(c, r.text)
+    r.text = await purchaseRequestFromReply(c, r.text)
     r.text = await devMoneyFromReply(c, r.text)
     r.text = await newsCountryFromReply(c, r.text)
     r.text = await socialPostFromReply(c, r.text)
@@ -240,6 +241,19 @@ async function socialPostFromReply(c: NonNullable<Awaited<ReturnType<typeof getC
     const r = await queueSocialPost(c.businessId, { platform: arg('platform'), text: arg('text') })
     return out + (r.ok ? `\n\nQueued: ${r.summary}. It is waiting in The Holy Trinity → AI Approvals.` : `\n\n(I could not queue it: ${r.error})`)
   } catch (e: any) { return out + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added the [[REQUEST_PURCHASE …]] line, raise a Purchase in Finance → Approvals. It never buys anything; the owner approves it.
+async function purchaseRequestFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  const m = text.match(/\[\[REQUEST_PURCHASE((?:"[^"]*"|[^\]"])*)\]\]/)
+  if (!m) return text
+  const out = text.replace(/\s*\[\[REQUEST_PURCHASE(?:"[^"]*"|[^\]"])*\]\]\s*/g, '\n').trim()
+  const arg = (k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+  try {
+    const { requestPurchase } = await import('@/lib/purchase-request')
+    const r = await requestPurchase(c, { title: arg('title'), amount: arg('amount'), currency: arg('currency'), link: arg('link'), why: arg('why') })
+    return out + (r.ok ? `\n\nRaised: ${r.summary}. Approve it in Human Intelligence Hub → Finance → Approvals, then place the order yourself.` : `\n\n(I could not raise the request: ${r.error})`)
+  } catch (e: any) { return out + `\n\n(I could not raise the request: ${e?.message || 'something went wrong'})` }
 }
 
 // If the AI added the [[CREATOR_DEAL …]] line, add the sponsorship deal in Creators (admins, or people given Creators). It only adds a deal; nothing is paid or sent.
