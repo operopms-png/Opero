@@ -82,6 +82,16 @@ export default function AmazonSpending() {
             If you also raise the same purchase in <Link href="/staff-centre/approvals" style={{ color: '#2F6DB5' }}>Approvals</Link>, press “Don’t count” on it here so it is not counted twice.
             A normal Amazon account has no approval step, so “Order placed” means Amazon accepted the order.
           </div>
+
+          <details open={orders.length === 0} style={{ marginTop: 16, background: '#fff', border: '1px solid ' + C.row, borderRadius: 8, padding: '14px 18px' }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 600, color: C.ink, fontSize: 14 }}>How to connect your Amazon orders</summary>
+            <ol style={{ margin: '12px 0 0', paddingLeft: 20, fontSize: 13.5, lineHeight: 1.7, color: C.ink }}>
+              <li>Go to Human Intelligence Hub → Inbox → Email → Mailbox settings and add the mailbox that receives your Amazon emails. The quickest way is the Sign in with Google or Sign in with Microsoft buttons (they work once the platform owner has switched them on); otherwise enter the mailbox details by hand.</li>
+              <li>Keep it as a shared mailbox, not Private. Only shared mailboxes are read, and a Private mailbox never is.</li>
+              <li>If your Amazon emails go to a different address, either change the email on your Amazon account to the connected one, or set your mail provider to forward Amazon’s emails to it automatically. Only emails that still come from Amazon are recognised, so a manual “Fwd:” email is not read.</li>
+              <li>That’s all. Orders appear here after the mailbox next syncs, new orders and declined payments ring the bell, and each company only ever sees its own orders.</li>
+            </ol>
+          </details>
         </>}
       </Body>
     </CrmPage>
