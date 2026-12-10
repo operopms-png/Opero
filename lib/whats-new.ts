@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-10', title: 'Amazon Spending', text: 'Human Intelligence Hub → Finance → Amazon Spending lists every Amazon order read from your order emails with its amount and status, rings the bell for new orders and declined payments, and counts accepted orders as money out on the Finance Overview.' },
   { date: '2026-12-09', title: 'Market news on the Dashboard', text: 'The Dashboard now has a Market news box under Market intelligence with the latest property headlines for the country you pick, and Market News uses the same baby blue as the page banners.' },
   { date: '2026-12-09', title: 'Market News for property investors', text: 'Real Estate Intelligence now has a Market news page with property-investing headlines in six sections for the United Kingdom, Jamaica, Dubai and the United States, and you can add any other country. Stories show a picture where the publisher has one, and Jamaica follows ten chosen sources.' },
   { date: '2026-12-09', title: 'Upload files to Development Documents', text: 'Add Document in Developments now lets you upload a PDF, drawing or image, and Renegade Tower\'s residential design set is filed there.' },

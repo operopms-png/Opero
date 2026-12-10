@@ -28,7 +28,7 @@ const ym = (d?: string | null) => (d || '').slice(0, 7)
 const q = (p: PromiseLike<{ data: any }>) => Promise.resolve(p).then(r => r.data ?? []).catch(() => [])
 
 async function load(biz: string) {
-  const [vr, pmProps, eaProps, pmRent, pmTenants, pmLl, eaLl, pmPay, eaPay, eaSched, eaTen, eaTenants, strTx, pmTx, eaTx, devItems, devProjects, approvals, invoices] = await Promise.all([
+  const [vr, pmProps, eaProps, pmRent, pmTenants, pmLl, eaLl, pmPay, eaPay, eaSched, eaTen, eaTenants, strTx, pmTx, eaTx, devItems, devProjects, approvals, invoices, amazon] = await Promise.all([
     q(db.from('properties').select('id,name').eq('user_id', biz).is('ended_at', null)),
     q(db.from('pm_properties').select('id,name,country,currency').eq('user_id', biz).is('ended_at', null)),
     q(db.from('estate_properties').select('id,name,address,currency').eq('user_id', biz).is('ended_at', null)),
@@ -48,10 +48,12 @@ async function load(biz: string) {
     q(db.from('dev_projects').select('id,name').eq('user_id', biz)),
     q(db.from('approvals').select('amount,currency,status,decided_at,title,kind').eq('business_id', biz).eq('status', 'approved')),
     q(db.from('invoices').select('number,total,currency,paid_at,bill_to_name,module').eq('business_id', biz).eq('status', 'paid')),
+    // Amazon orders read from the order emails: accepted orders with a total (never declined, cancelled or "Don't count")
+    q(db.from('amazon_orders').select('order_no,items,total,currency,ordered_at,status,ignored').eq('business_id', biz).eq('ignored', false).not('total', 'is', null).not('status', 'in', '(payment_declined,cancelled)')),
   ])
   const vrIds = vr.map((p: any) => p.id)
   const bookings = vrIds.length ? await q(db.from('bookings').select('id,property_id,check_in,check_out,total_amount,status,guest_name').in('property_id', vrIds)) : []
-  return { vr, pmProps, eaProps, pmRent, pmTenants, pmLl, eaLl, pmPay, eaPay, eaSched, eaTen, eaTenants, strTx, pmTx, eaTx, devItems, devProjects, approvals, invoices, bookings }
+  return { vr, pmProps, eaProps, pmRent, pmTenants, pmLl, eaLl, pmPay, eaPay, eaSched, eaTen, eaTenants, strTx, pmTx, eaTx, devItems, devProjects, approvals, invoices, amazon, bookings }
 }
 
 export async function GET(req: NextRequest) {
@@ -119,6 +121,8 @@ export async function GET(req: NextRequest) {
   for (const b of d.devItems) if (Number(b.actual) > 0) lines.push({ month: ym(b.created_at), dir: 'out', source: 'Development spend', module: 'dev', amount: Number(b.actual), currency: base, label: `${name(d.devProjects, b.project_id) || 'Project'} · ${b.name || ''}` })
   for (const v of d.invoices) if (Number(v.total) > 0 && v.paid_at) lines.push({ month: ym(v.paid_at), dir: 'in', source: 'Invoices', module: v.module || 'company', amount: Number(v.total), currency: (['GBP', 'JMD', 'USD'].includes(v.currency) ? v.currency : 'GBP') as Cur, label: `${v.number} · ${v.bill_to_name || 'client'}` })
   for (const a of d.approvals) if (Number(a.amount) > 0 && a.decided_at) lines.push({ month: ym(a.decided_at), dir: 'out', source: 'Approved expenses', module: 'company', amount: Number(a.amount), currency: (['GBP', 'JMD', 'USD'].includes(a.currency) ? a.currency : 'GBP') as Cur, label: a.title })
+
+  for (const o of d.amazon) if (Number(o.total) > 0 && o.ordered_at) lines.push({ month: ym(o.ordered_at), dir: 'out', source: 'Amazon purchases', module: 'company', amount: Number(o.total), currency: (['GBP', 'JMD', 'USD'].includes(o.currency) ? o.currency : 'GBP') as Cur, label: `${String(o.items || 'Amazon order').slice(0, 60)} · ${o.order_no}` })
 
   const inMonth = lines.filter(l => l.month === month)
   const sum = (ls: Line[]) => Math.round(ls.reduce((a, l) => a + toGBP(l.amount, l.currency), 0))

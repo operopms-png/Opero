@@ -69,6 +69,7 @@ const TOOLS = [
   { name: 'suggest_dev_phasing', description: 'Create the suggested phasing plan (Developments, Checklist, Suggested phasing) for a development from its budget: pre-build, three build stages, external works and a contingency. It only creates the plan; nothing is paid.', input_schema: { type: 'object', properties: { project: { type: 'string' } } } },
   { name: 'set_dev_phasing', description: 'Change the planned amount of one stage in a development\'s Suggested phasing (Developments, Checklist). It only changes the plan; nothing is paid.', input_schema: { type: 'object', properties: { project: { type: 'string' }, stage: { type: 'string', description: 'Stage number or part of its name, for example Stage 2' }, amount: { type: 'number', description: 'Planned amount in pounds' } }, required: ['stage', 'amount'] } },
   { name: 'complete_dev_step', description: 'Tick a development phase step as done (or not done) in Developments, Checklist.', input_schema: { type: 'object', properties: { project: { type: 'string' }, step: { type: 'string', description: 'Step number like 4.3 or part of its name' }, done: { type: 'boolean' } }, required: ['step'] } },
+  { name: 'amazon_orders', description: 'Read out the company\'s Amazon orders from Human Intelligence Hub, Finance, Amazon Spending: what was ordered, the amount, and whether each was placed, dispatched, delivered, payment declined or cancelled, plus spend this month. Read only; needs Finance access.', input_schema: { type: 'object', properties: {}, required: [] } },
   { name: 'market_news', description: 'Read out the latest property-investing headlines for a country from Real Estate Intelligence, Market news: a top story and the six sections (prices and sales, rental market, regulation and tax, development, finance and rates, opportunities). Headlines come from news feeds with the publisher named; never add anything the feeds did not return.', input_schema: { type: 'object', properties: { country: { type: 'string', description: 'A country the company follows, e.g. Jamaica, Dubai, United Kingdom, United States' }, section: { type: 'string', description: 'Optional: prices, rental, regulation, development, finance or opportunities' } }, required: ['country'] } },
   { name: 'add_news_country', description: 'Add a country to the company\'s Market news list (Real Estate Intelligence, Market news). The four starting countries are already there. It only adds the country to the list.', input_schema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } },
   { name: 'add_rent_reading', description: 'Record one rent reading in Market Rents (monthly rent for an area). A published average needs a source link.', input_schema: { type: 'object', properties: { country: { type: 'string' }, parish: { type: 'string', description: 'Parish, region or state' }, area: { type: 'string' }, bedrooms: { type: 'number' }, rent: { type: 'number', description: 'Monthly rent' }, source: { type: 'string', description: 'manual, listing or published' }, source_url: { type: 'string' } }, required: ['rent'] } },
@@ -243,6 +244,13 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       ctx.jobs++
       await log(c, `Development: ${r.summary}`, 'Asked for by staff by voice')
       return `Saved: ${r.summary}. It shows in Real Estate Intelligence, Developments, Projects, Checklist, Suggested phasing.`
+    }
+    if (name === 'amazon_orders') {
+      const { hasScTab } = await import('@/lib/staff-access')
+      if (!(await hasScTab(c, 'finance'))) return 'Amazon spending is only for people with Finance access.'
+      const { amazonSummary, ingestAmazonForBusiness } = await import('@/lib/amazon-orders')
+      await ingestAmazonForBusiness(c.businessId).catch(() => {})
+      return (await amazonSummary(c.businessId)) || 'No Amazon orders have been read from the shared mailboxes yet.'
     }
     if (name === 'market_news') {
       const { newsHeadlines } = await import('@/lib/market-news')

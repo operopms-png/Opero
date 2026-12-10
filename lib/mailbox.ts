@@ -11,6 +11,7 @@ import nodemailer from 'nodemailer'
 import MailComposer from 'nodemailer/lib/mail-composer'
 import { simpleParser, ParsedMail } from 'mailparser'
 import { serviceClient } from '@/lib/admin-auth'
+import { ingestAmazon } from '@/lib/amazon-orders'
 import { createClient } from '@supabase/supabase-js'
 import { accessTokenFromRefresh } from '@/lib/mailbox-oauth'
 
@@ -223,6 +224,7 @@ export async function syncMailbox(mb: any): Promise<{ added: number; error?: str
       patch.folder_state = fs
     } catch (e) { console.error('[mailbox] folder list failed', mb.email, e) }
     await serviceClient.from('mailboxes').update(patch).eq('id', mb.id)
+    if (added > 0 && mb.kind === 'shared') await ingestAmazon(mb).catch(e => console.error('[amazon] ingest failed', e))
     return { added }
   } catch (e: any) {
     const msg = friendlyError(e)

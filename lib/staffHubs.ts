@@ -83,6 +83,7 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff-centre/finance/reminders', label: 'Reminders', scTab: 'finance' },
     { href: '/staff-centre/finance/risk-alerts', label: 'Risk alerts', scTab: 'finance' },
     { href: '/staff-centre/finance/partner-payouts', label: 'Partner Payouts', scTab: 'finance' },
+    { href: '/staff-centre/finance/amazon', label: 'Amazon Spending', scTab: 'finance' },
     { href: '/staff-centre/invoices', label: 'Invoices', scTab: 'invoices' },
     { href: '/staff-centre/approvals', label: 'Approvals', scTab: 'approvals', badge: 'approvals' },
   ] },
