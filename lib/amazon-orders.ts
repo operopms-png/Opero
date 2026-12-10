@@ -15,9 +15,9 @@ export async function ingestAmazonForBusiness(biz: string): Promise<{ added: num
   const { data: boxes } = await db.from('mailboxes').select('id,email').eq('user_id', biz).eq('kind', 'shared').eq('status', 'connected')
   if (!boxes?.length) return { added: 0, more: false }
 
-  // First ever read: remember "now" so only emails that arrive after this can ring the bell.
+  // First ever read: remember "5 minutes ago" so only emails from then on can ring the bell (the email that triggered the first read is included; old ones never flood it).
   let { data: st } = await db.from('amazon_ingest_state').select('notify_from').eq('business_id', biz).maybeSingle()
-  if (!st) { await db.from('amazon_ingest_state').upsert({ business_id: biz }, { onConflict: 'business_id', ignoreDuplicates: true }); st = (await db.from('amazon_ingest_state').select('notify_from').eq('business_id', biz).maybeSingle()).data }
+  if (!st) { await db.from('amazon_ingest_state').upsert({ business_id: biz, notify_from: new Date(Date.now() - 5 * 60e3).toISOString() }, { onConflict: 'business_id', ignoreDuplicates: true }); st = (await db.from('amazon_ingest_state').select('notify_from').eq('business_id', biz).maybeSingle()).data }
   const notifyFrom = new Date(st?.notify_from ?? Date.now()).getTime()
 
   const seen = new Set<string>()
