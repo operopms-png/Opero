@@ -1,6 +1,6 @@
 // The AI agents can ASK to buy something; they can never buy it. A request lands in Human Intelligence Hub → Finance →
 // Approvals as a "Purchase" with the amount and the product link, rings the bell, and waits for a person. The person places
-// the order themselves; once Amazon emails the confirmation it appears in Finance → Amazon Spending on its own.
+// the order themselves; once Amazon emails the confirmation it appears in Finance → Online Spending on its own.
 import { serviceClient as db } from '@/lib/admin-auth'
 
 type Who = { businessId: string; name?: string | null; email?: string | null }

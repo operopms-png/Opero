@@ -49,7 +49,7 @@ async function load(biz: string) {
     q(db.from('approvals').select('amount,currency,status,decided_at,title,kind').eq('business_id', biz).eq('status', 'approved')),
     q(db.from('invoices').select('number,total,currency,paid_at,bill_to_name,module').eq('business_id', biz).eq('status', 'paid')),
     // Amazon orders read from the order emails: accepted orders with a total (never declined, cancelled or "Don't count")
-    q(db.from('amazon_orders').select('order_no,items,total,currency,ordered_at,status,ignored').eq('business_id', biz).eq('ignored', false).not('total', 'is', null).not('status', 'in', '(payment_declined,cancelled)')),
+    q(db.from('amazon_orders').select('store,order_no,items,total,currency,ordered_at,status,ignored').eq('business_id', biz).eq('ignored', false).not('total', 'is', null).not('status', 'in', '(payment_declined,cancelled)')),
   ])
   const vrIds = vr.map((p: any) => p.id)
   const bookings = vrIds.length ? await q(db.from('bookings').select('id,property_id,check_in,check_out,total_amount,status,guest_name').in('property_id', vrIds)) : []
@@ -122,7 +122,7 @@ export async function GET(req: NextRequest) {
   for (const v of d.invoices) if (Number(v.total) > 0 && v.paid_at) lines.push({ month: ym(v.paid_at), dir: 'in', source: 'Invoices', module: v.module || 'company', amount: Number(v.total), currency: (['GBP', 'JMD', 'USD'].includes(v.currency) ? v.currency : 'GBP') as Cur, label: `${v.number} · ${v.bill_to_name || 'client'}` })
   for (const a of d.approvals) if (Number(a.amount) > 0 && a.decided_at) lines.push({ month: ym(a.decided_at), dir: 'out', source: 'Approved expenses', module: 'company', amount: Number(a.amount), currency: (['GBP', 'JMD', 'USD'].includes(a.currency) ? a.currency : 'GBP') as Cur, label: a.title })
 
-  for (const o of d.amazon) if (Number(o.total) > 0 && o.ordered_at) lines.push({ month: ym(o.ordered_at), dir: 'out', source: 'Amazon purchases', module: 'company', amount: Number(o.total), currency: (['GBP', 'JMD', 'USD'].includes(o.currency) ? o.currency : 'GBP') as Cur, label: `${String(o.items || 'Amazon order').slice(0, 60)} · ${o.order_no}` })
+  for (const o of d.amazon) if (Number(o.total) > 0 && o.ordered_at) lines.push({ month: ym(o.ordered_at), dir: 'out', source: `${o.store || 'Amazon'} purchases`, module: 'company', amount: Number(o.total), currency: (['GBP', 'JMD', 'USD'].includes(o.currency) ? o.currency : 'GBP') as Cur, label: `${String(o.items || 'Amazon order').slice(0, 60)} · ${o.order_no}` })
 
   const inMonth = lines.filter(l => l.month === month)
   const sum = (ls: Line[]) => Math.round(ls.reduce((a, l) => a + toGBP(l.amount, l.currency), 0))
