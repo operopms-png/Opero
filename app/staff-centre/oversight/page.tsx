@@ -18,6 +18,7 @@ import PropertyMap from '../../../components/PropertyMap'
 import MarketIntelPanels from '../../../components/dashboard/MarketIntelPanels'
 import DashboardNews from '../../../components/dashboard/DashboardNews'
 import DashboardAmazon from '../../../components/dashboard/DashboardAmazon'
+import DashboardDevelopments from '@/components/dashboard/DashboardDevelopments'
 import DashboardPacks from '../../../components/dashboard/DashboardPacks'
 import DashboardKpis from '../../../components/dashboard/DashboardKpis'
 import DashboardRoad from '../../../components/dashboard/DashboardRoad'
@@ -202,6 +203,7 @@ export default function Dashboard() {
         </div>
         <MarketIntelPanels />
         <DashboardAmazon />
+        <DashboardDevelopments />
         <DashboardNews />
       </div>
       <DashboardRoad />

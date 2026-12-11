@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-11', title: 'Developments on the Dashboard', text: 'A new Developments box on the main Dashboard shows each project as a picture card with its status, steps done and spend.' },
   { date: '2026-12-11', title: 'Dashboard boxes now match in size', text: 'Today\'s schedule, Needs attention and Latest activity on the main Dashboard stay one height and scroll inside, so a long list no longer stretches the page.' },
   { date: '2026-12-10', title: 'Online Spending: add your own stores', text: 'Finance → Amazon Spending is now Online Spending: press + Add account to add eBay, Etsy, AliExpress, Hack5, U7Buy or any store, and its orders from your shared mailbox appear with the same bell alerts, dashboard box and money-out figures.' },
   { date: '2026-12-10', title: 'How to connect your orders', text: 'Finance → Online Spending now explains how any company connects its own Amazon emails: add a shared mailbox in Inbox → Email → Mailbox settings.' },
