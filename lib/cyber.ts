@@ -1,0 +1,134 @@
+// Cyber Center (Platform Owner): NOVOURQ CYBER's own security events, traffic and signed-scope register.
+// PLATFORM OWNER VIEW ONLY. Server-only. Every route and tool that returns this must check isPlatformOwnerEmail.
+// The data is the owner's own business (business_id = the owner's login). Events arrive from monitoring tools through
+// /api/cyber/ingest, from the AI agents, or are added by hand. Nothing here ever blocks traffic by itself: marking
+// an event Blocked records the decision, and a connected firewall or the monitoring tool does the actual blocking.
+import { serviceClient as db } from '@/lib/admin-auth'
+import { KIND_LABEL, countryPoint, type CyberDash, type CyberEvent } from '@/lib/cyber-geo'
+
+const DAY = 86400000
+const SEVERITIES = ['low', 'medium', 'high', 'critical']
+const STATUSES = ['open', 'resolved', 'blocked', 'ignored']
+const n = (v: any) => Number(v) || 0
+const s = (v: any, max: number) => String(v ?? '').trim().slice(0, max)
+
+export function isMissingTable(err: any) {
+  const m = String(err?.message ?? '') + String(err?.code ?? '')
+  return /42P01|does not exist|schema cache|Could not find the table/i.test(m)
+}
+
+// Turn anything an agent or tool sends into a clean row. Unknown kinds become "other"; countries become map positions.
+export function normaliseEvent(raw: any, biz: string, source: string) {
+  const kind = s(raw?.kind, 40).toLowerCase().replace(/[\s-]+/g, '_')
+  const sev = s(raw?.severity, 10).toLowerCase()
+  const st = s(raw?.status, 10).toLowerCase()
+  const src = s(raw?.src_country, 2).toUpperCase(), dst = s(raw?.dst_country, 2).toUpperCase()
+  const sp = countryPoint(src), dp = countryPoint(dst)
+  const num = (v: any) => (v === null || v === undefined || v === '' || !isFinite(Number(v)) ? null : Number(v))
+  const when = raw?.occurred_at ? new Date(raw.occurred_at) : new Date()
+  const k = KIND_LABEL[kind] ? kind : 'other'
+  return {
+    business_id: biz, kind: k, severity: SEVERITIES.includes(sev) ? sev : 'low', status: STATUSES.includes(st) ? st : 'open',
+    title: s(raw?.title, 200) || KIND_LABEL[k], detail: s(raw?.detail, 1000) || null, client: s(raw?.client, 120) || null, asset: s(raw?.asset, 160) || null,
+    src_ip: s(raw?.src_ip, 64) || null, src_country: src || null, src_lat: num(raw?.src_lat) ?? sp?.lat ?? null, src_lon: num(raw?.src_lon) ?? sp?.lon ?? null,
+    dst_country: dst || null, dst_lat: num(raw?.dst_lat) ?? dp?.lat ?? null, dst_lon: num(raw?.dst_lon) ?? dp?.lon ?? null,
+    count: Math.max(1, Math.min(100000000, Math.round(n(raw?.count) || 1))),
+    source: s(source, 40) || 'manual', occurred_at: isNaN(when.getTime()) ? new Date().toISOString() : when.toISOString(),
+  }
+}
+
+type Totals = { blocked: number; open: number; attacks: number; failedLogins: number }
+const zero = (): Totals => ({ blocked: 0, open: 0, attacks: 0, failedLogins: 0 })
+function tally(rows: any[]): Totals {
+  const t = zero()
+  for (const r of rows) {
+    t.attacks += n(r.count)
+    if (r.status === 'blocked') t.blocked += n(r.count)
+    if (r.status === 'open' && (r.severity === 'medium' || r.severity === 'high' || r.severity === 'critical')) t.open += 1
+    if (r.kind === 'brute_force' || r.kind === 'failed_login') t.failedLogins += n(r.count)
+  }
+  return t
+}
+
+export async function cyberDashboard(biz: string, days = 1, client = '', trafficHours = 24): Promise<CyberDash> {
+  const now = Date.now()
+  const since = new Date(now - days * DAY).toISOString()
+  const prevSince = new Date(now - 2 * days * DAY).toISOString()
+  const empty: CyberDash = { days, clients: [], totals: zero(), previous: zero(), traffic: [], storage: null, distribution: [], events: [], engagements: [], hasData: false }
+  const ev = await db.from('cyber_events').select('*').eq('business_id', biz).gte('occurred_at', prevSince).order('occurred_at', { ascending: false }).limit(20000)
+  if (ev.error) return isMissingTable(ev.error) ? { ...empty, needsMigration: true } : empty
+  let rows = (ev.data ?? []) as any[]
+  const clients = Array.from(new Set(rows.map(r => r.client).filter(Boolean))).sort() as string[]
+  if (client) rows = rows.filter(r => r.client === client)
+  const cur = rows.filter(r => r.occurred_at >= since), prev = rows.filter(r => r.occurred_at < since)
+  const [mt, st, en] = await Promise.all([
+    db.from('cyber_metrics').select('bucket,inbound_gbps,outbound_gbps').eq('business_id', biz).gte('bucket', new Date(now - trafficHours * 3600000).toISOString()).order('bucket', { ascending: true }).limit(2000),
+    db.from('cyber_log_storage').select('used_tb,total_tb,compression_pct').eq('business_id', biz).maybeSingle(),
+    db.from('cyber_engagements').select('id,client,scope,signed_at,expires_at,status').eq('business_id', biz).order('created_at', { ascending: false }).limit(200),
+  ])
+  const dist = new Map<string, { country: string; lat: number; lon: number; count: number }>()
+  for (const r of cur) {
+    const p = countryPoint(r.src_country); const code = String(r.src_country ?? '').toUpperCase()
+    if (!code) continue
+    const lat = r.src_lat ?? p?.lat, lon = r.src_lon ?? p?.lon
+    if (lat === null || lat === undefined || lon === null || lon === undefined) continue
+    const d = dist.get(code) ?? { country: code, lat, lon, count: 0 }
+    d.count += n(r.count); dist.set(code, d)
+  }
+  const eng = ((en.data ?? []) as any[])
+  return {
+    days, clients: Array.from(new Set([...clients, ...eng.map(e => e.client)])).sort(),
+    totals: tally(cur), previous: tally(prev),
+    traffic: ((mt.data ?? []) as any[]).map(m => ({ t: m.bucket, inbound: n(m.inbound_gbps), outbound: n(m.outbound_gbps) })),
+    storage: st.data ? { used: n(st.data.used_tb), total: n(st.data.total_tb), compression: st.data.compression_pct === null ? null : n(st.data.compression_pct) } : null,
+    distribution: Array.from(dist.values()).sort((a, b) => b.count - a.count).slice(0, 40),
+    events: cur.slice(0, 60) as CyberEvent[], engagements: eng, hasData: rows.length > 0,
+  }
+}
+
+// A short plain-English picture for The Holy Trinity and The Holy Ghost. Platform owner only.
+export async function cyberSummaryText(biz: string): Promise<string> {
+  const d = await cyberDashboard(biz, 1)
+  if (d.needsMigration) return 'The Cyber Center is not set up yet: the migrations/cyber-center.sql file has not been run in Supabase.'
+  if (!d.hasData) return 'The Cyber Center has no events yet. Connect a monitoring tool to /api/cyber/ingest (Settings, Platform Owner, Cyber Center shows how) or log events by hand.'
+  const t = d.totals, p = d.previous
+  const chg = (a: number, b: number) => (b ? `${a >= b ? '+' : ''}${Math.round(((a - b) / b) * 100)}% vs the day before` : 'no earlier day to compare')
+  const open = d.events.filter(e => e.status === 'open').slice(0, 6)
+  return [
+    `Last 24 hours: ${t.attacks} attacks detected (${chg(t.attacks, p.attacks)}), ${t.blocked} blocked, ${t.failedLogins} failed logins, ${t.open} open incidents.`,
+    open.length ? 'Open now:\n' + open.map(e => `- [${e.id}] ${e.severity.toUpperCase()} ${e.title}${e.client ? ' (' + e.client + ')' : ''}${e.src_country ? ', from ' + e.src_country : ''}: ${e.detail ?? ''}`).join('\n') : 'No open events.',
+    `Signed scopes on the register: ${d.engagements.filter(e => e.status === 'active').length} active. Nothing may be tested without one.`,
+  ].join('\n')
+}
+
+export async function cyberLogEvent(biz: string, raw: any, source: string) {
+  const row = normaliseEvent(raw, biz, source)
+  const { data, error } = await db.from('cyber_events').insert(row).select('id').single()
+  return { id: data?.id as string | undefined, error: error?.message }
+}
+
+// Record a decision on events: by id, or every open event of one kind. Records only; the firewall does the blocking.
+export async function cyberSetStatus(biz: string, who: string, status: string, match: { id?: string; kind?: string }) {
+  if (!STATUSES.includes(status) || status === 'open') return { updated: 0, error: 'Status must be resolved, blocked or ignored' }
+  let q = db.from('cyber_events').update({ status, handled_by: s(who, 120), handled_at: new Date().toISOString() }).eq('business_id', biz).eq('status', 'open')
+  if (match.id) q = q.eq('id', match.id)
+  else if (match.kind) q = q.eq('kind', match.kind)
+  else return { updated: 0, error: 'Say which event' }
+  const { data, error } = await q.select('id')
+  return { updated: data?.length ?? 0, error: error?.message }
+}
+
+let ownerIdCache = ''
+// The platform owner's user id: events from monitoring tools are filed under it.
+export async function ownerBusinessId(): Promise<string> {
+  if (process.env.CYBER_BUSINESS_ID) return process.env.CYBER_BUSINESS_ID
+  if (ownerIdCache) return ownerIdCache
+  const { PLATFORM_OWNER_EMAILS } = await import('@/lib/platform-owner')
+  for (let page = 1; page <= 10; page++) {
+    const { data } = await db.auth.admin.listUsers({ page, perPage: 200 })
+    const u = data?.users?.find(x => PLATFORM_OWNER_EMAILS.includes((x.email ?? '').toLowerCase()))
+    if (u) return (ownerIdCache = u.id)
+    if (!data?.users?.length || data.users.length < 200) break
+  }
+  return ''
+}

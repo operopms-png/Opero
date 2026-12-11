@@ -1,0 +1,278 @@
+'use client'
+// Platform Owner → Cyber Center: NOVOURQ CYBER's live threat monitor in a white theme.
+// Globe of recent attacks, four headline numbers, network traffic, log storage, where threats come from,
+// the security events log, and the register of signed scopes (nothing is tested without one).
+// Owner login only. Events come from monitoring tools via /api/cyber/ingest, the AI agents, or by hand.
+// Preview example fills the page with made-up figures in the browser only; nothing is saved.
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { C, CrmPage, CrmHeader, Body, Loading, Empty } from '../../../../components/crm/Page'
+import { ownerFetch } from '../../../../lib/platform-fetch'
+import { Globe, DotMap, CYBER as K } from '../../../../components/cyber/Globe'
+import { KIND_LABEL, countryPoint, exampleDash, type CyberDash, type CyberEvent } from '../../../../lib/cyber-geo'
+
+const MONO = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+const num = (n: number) => n.toLocaleString('en-GB')
+const ago = (iso: string) => { const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000); return s < 60 ? 'now' : s < 3600 ? Math.floor(s / 60) + 'm' : s < 86400 ? Math.floor(s / 3600) + 'h' : Math.floor(s / 86400) + 'd' }
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const card: React.CSSProperties = { background: '#fff', border: '1px solid ' + K.line, borderRadius: 12, boxShadow: '0 1px 2px rgba(31,58,95,0.04), 0 6px 18px rgba(31,58,95,0.05)' }
+const cap: React.CSSProperties = { fontFamily: MONO, fontSize: 12.5, color: K.ink, fontWeight: 500 }
+
+const PATHS: Record<string, string> = {
+  warn: 'M12 3 2.5 20h19L12 3Zm0 6v5m0 3v.01',
+  shield: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z',
+  grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  bug: 'M9 7a3 3 0 0 1 6 0v1H9V7Zm-3 4h12v3a6 6 0 0 1-12 0v-3Zm-3 1h3m12 0h3M4 18l3-2m13 2-3-2M4 6l3 2m13-2-3 2',
+  lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+  target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
+}
+const Ic = ({ n, c = K.muted, s = 16 }: { n: string; c?: string; s?: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PATHS[n]} /></svg>
+
+const sevColor = (e: CyberEvent) => e.status === 'open' ? (e.severity === 'critical' || e.severity === 'high' ? K.red : K.amber) : e.status === 'blocked' ? K.red : e.status === 'resolved' ? K.green : K.faint
+const pill = (st: string): React.CSSProperties => {
+  const m: Record<string, [string, string]> = { resolved: ['#E6F6EE', K.green], blocked: ['#FDECEE', K.red], open: ['#FFF3E3', K.amber], ignored: ['#EEF2F7', K.muted] }
+  const [bg, fg] = m[st] ?? m.ignored
+  return { fontFamily: MONO, fontSize: 11.5, padding: '2px 10px', borderRadius: 999, background: bg, color: fg, border: '1px solid ' + fg + '33', textTransform: 'capitalize', whiteSpace: 'nowrap', cursor: st === 'open' ? 'pointer' : 'default' }
+}
+const input: React.CSSProperties = { padding: '8px 10px', borderRadius: 8, border: '1px solid ' + K.line, fontFamily: 'inherit', fontSize: 13, background: '#fff', color: K.ink, boxSizing: 'border-box', width: '100%' }
+const sel: React.CSSProperties = { padding: '7px 10px', borderRadius: 8, border: '1px solid ' + K.line, fontFamily: MONO, fontSize: 12.5, background: '#fff', color: K.ink }
+
+function Tile({ icon, label, value, cur, prev, goodWhenUp, since }: { icon: string; label: string; value: number; cur: number; prev: number; goodWhenUp?: boolean; since: string }) {
+  const pct = prev ? Math.round(((cur - prev) / prev) * 100) : null
+  const up = pct !== null && pct > 0, good = pct === null ? true : goodWhenUp ? up : !up
+  return (
+    <div style={{ ...card, padding: '14px 16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ width: 26, height: 26, borderRadius: 7, background: '#EEF4FC', display: 'grid', placeItems: 'center' }}><Ic n={icon} c={K.accent} s={14} /></span>
+        <span style={{ ...cap, fontSize: 12 }}>{label}</span>
+      </div>
+      <div style={{ fontFamily: MONO, fontSize: 30, fontWeight: 500, color: K.ink, margin: '14px 0 6px', letterSpacing: '-0.02em' }}>{num(value)}</div>
+      <div style={{ fontFamily: MONO, fontSize: 11.5, color: pct === null ? K.faint : good ? K.green : K.red }}>
+        {pct === null ? 'no earlier data' : `${up ? '↗' : pct < 0 ? '↘' : '→'} ${Math.abs(pct)}% vs ${since}`}
+      </div>
+    </div>
+  )
+}
+
+function Traffic({ pts, hours, setHours }: { pts: CyberDash['traffic']; hours: number; setHours: (h: number) => void }) {
+  const [hi, setHi] = useState<number | null>(null)
+  const W = 560, H = 190, L = 34, B = 24, T = 12, R = 10
+  const max = Math.max(0.5, ...pts.flatMap(p => [p.inbound, p.outbound])) * 1.15
+  const X = (i: number) => L + (pts.length < 2 ? 0 : (i / (pts.length - 1)) * (W - L - R)), Y = (v: number) => T + (1 - v / max) * (H - T - B)
+  const line = (k: 'inbound' | 'outbound') => pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p[k]).toFixed(1)).join(' ')
+  const last = pts.at(-1), cur = hi !== null ? pts[hi] : last
+  const tick = (iso: string) => hours > 24 ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  return (
+    <div style={{ ...card, padding: '14px 16px', minWidth: 0 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <span style={cap}>Network Traffic</span>
+        <div style={{ display: 'flex', border: '1px solid ' + K.line, borderRadius: 7, overflow: 'hidden' }}>
+          {[[1, '1h'], [24, '24h'], [168, '7d']].map(([h, l]) => <button key={l as string} onClick={() => setHours(h as number)} style={{ fontFamily: MONO, fontSize: 11.5, padding: '4px 10px', border: 'none', cursor: 'pointer', background: hours === h ? K.accent : '#fff', color: hours === h ? '#fff' : K.muted }}>{l}</button>)}
+        </div>
+      </div>
+      <div style={{ display: 'flex', gap: 22, margin: '10px 0 2px', fontFamily: MONO }}>
+        <div><div style={{ fontSize: 11.5, color: K.cyan }}>● Inbound</div><div style={{ fontSize: 19, color: K.ink }}>{cur ? cur.inbound.toFixed(2) : '—'} <span style={{ fontSize: 11, color: K.faint }}>Gbps</span></div></div>
+        <div><div style={{ fontSize: 11.5, color: K.violet }}>● Outbound</div><div style={{ fontSize: 19, color: K.ink }}>{cur ? cur.outbound.toFixed(2) : '—'} <span style={{ fontSize: 11, color: K.faint }}>Gbps</span></div></div>
+      </div>
+      {pts.length < 2 ? <div style={{ fontSize: 13, color: K.faint, padding: '34px 0', textAlign: 'center' }}>No traffic readings in this window yet. Send them to the intake (see Connect a source, below).</div> : (
+        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', marginTop: 4 }}
+          onMouseMove={e => { const r = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W; setHi(Math.max(0, Math.min(pts.length - 1, Math.round(((x - L) / (W - L - R)) * (pts.length - 1))))) }} onMouseLeave={() => setHi(null)}>
+          <defs><linearGradient id="cyIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={K.cyan} stopOpacity="0.22" /><stop offset="1" stopColor={K.cyan} stopOpacity="0" /></linearGradient></defs>
+          {[0, 0.25, 0.5, 0.75, 1].map(f => <g key={f}><line x1={L} x2={W - R} y1={Y(max * f)} y2={Y(max * f)} stroke="#EDF2F9" /><text x={L - 6} y={Y(max * f) + 3} fontSize="9.5" textAnchor="end" fill={K.faint} fontFamily={MONO}>{(max * f).toFixed(1)}</text></g>)}
+          <path d={line('inbound') + ` L${X(pts.length - 1)} ${H - B} L${X(0)} ${H - B} Z`} fill="url(#cyIn)" />
+          <path d={line('inbound')} fill="none" stroke={K.cyan} strokeWidth="2" strokeLinejoin="round" />
+          <path d={line('outbound')} fill="none" stroke={K.violet} strokeWidth="2" strokeLinejoin="round" />
+          {[0, 0.25, 0.5, 0.75, 1].map(f => { const i = Math.round(f * (pts.length - 1)); return <text key={f} x={X(i)} y={H - 7} fontSize="9.5" fill={K.faint} fontFamily={MONO} textAnchor={f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}>{tick(pts[i].t)}</text> })}
+          {hi !== null && <g><line x1={X(hi)} x2={X(hi)} y1={T} y2={H - B} stroke={K.faint} strokeDasharray="3 3" /><circle cx={X(hi)} cy={Y(pts[hi].inbound)} r="4" fill="#fff" stroke={K.cyan} strokeWidth="2" /><circle cx={X(hi)} cy={Y(pts[hi].outbound)} r="4" fill="#fff" stroke={K.violet} strokeWidth="2" /></g>}
+        </svg>
+      )}
+    </div>
+  )
+}
+
+export default function CyberCenterPage() {
+  const [days, setDays] = useState(1)
+  const [hours, setHours] = useState(24)
+  const [client, setClient] = useState('')
+  const [d, setD] = useState<CyberDash | null>(null)
+  const [err, setErr] = useState('')
+  const [demo, setDemo] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [f, setF] = useState({ client: '', scope: '', signed_at: '', expires_at: '' })
+  const example = useMemo(() => exampleDash(), [])
+
+  const load = useCallback(async () => {
+    const r = await ownerFetch(`/api/platform/cyber?days=${days}&hours=${hours}&client=${encodeURIComponent(client)}`)
+    if (r.ok) { setD(r.data); setErr('') } else setErr(r.data?.error || 'Could not load')
+  }, [days, hours, client])
+  useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t) }, [load])
+
+  const act = async (body: any) => { setBusy(true); const r = await ownerFetch('/api/platform/cyber', { method: 'POST', body: JSON.stringify(body) }); setBusy(false); if (!r.ok) setErr(r.data?.error || 'Could not save'); await load(); return r.ok }
+
+  if (err && !d) return <CrmPage><CrmHeader theme="blue" title="Cyber Center" /><Body><Empty>{err}</Empty></Body></CrmPage>
+  if (!d) return <Loading />
+  const v = demo ? example : d
+  const t = v.totals, p = v.previous
+  const since = days === 1 ? 'yesterday' : days === 7 ? 'last week' : 'last month'
+  const evs = v.events
+  const alert = evs.find(e => e.status === 'open' && (e.severity === 'high' || e.severity === 'critical')) ?? evs.find(e => e.status === 'open') ?? evs[0]
+  const second = evs.find(e => e.id !== alert?.id)
+  const live = evs.find(e => e.src_lat != null && e.dst_lat != null)
+  const maxCount = Math.max(1, ...evs.map(e => e.count))
+  const st = v.storage, usedPct = st && st.total ? Math.min(100, Math.round((st.used / st.total) * 100)) : 0
+  const topCountries = v.distribution.slice(0, 3)
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+
+  return (
+    <CrmPage>
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
+        .cy-grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+        .cy-low{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:16px}
+        @media(max-width:1180px){.cy-grid{grid-template-columns:minmax(0,1fr)}}
+        @media(max-width:760px){.cy-low{grid-template-columns:minmax(0,1fr)}}`}</style>
+      <CrmHeader theme="blue" title="Cyber Center" subtitle="NOVOURQ CYBER's live threat monitor: every threat, every client, one view. Only the platform owner can see this."
+        actions={<>
+          <select value={client} onChange={e => setClient(e.target.value)} style={sel} aria-label="Client"><option value="">Client: All</option>{v.clients.map(c => <option key={c} value={c}>{c}</option>)}</select>
+          <select value={days} onChange={e => setDays(Number(e.target.value))} style={sel} aria-label="Range"><option value={1}>Range: Last 24h</option><option value={7}>Range: Last 7 days</option><option value={30}>Range: Last 30 days</option></select>
+          <button onClick={() => setDemo(x => !x)} style={{ ...sel, cursor: 'pointer', background: demo ? K.accent : '#fff', color: demo ? '#fff' : K.ink }}>{demo ? 'Hide example' : 'Preview example'}</button>
+        </>} />
+      <Body>
+        {err && <div style={{ fontSize: 13, color: K.red, marginBottom: 10 }}>{err}</div>}
+        {demo && <div style={{ fontSize: 12.5, color: K.muted, marginBottom: 10 }}>Example figures, shown in your browser only. Nothing here is real or saved.</div>}
+        {!demo && d.needsMigration && <div style={{ ...card, padding: '12px 16px', marginBottom: 14, fontSize: 13.5, color: K.ink }}>The Cyber Center tables are not set up yet. Run <b>migrations/cyber-center.sql</b> in the Supabase SQL Editor, then reload. Press Preview example to see how it will look.</div>}
+        {!demo && !d.needsMigration && !d.hasData && <div style={{ ...card, padding: '12px 16px', marginBottom: 14, fontSize: 13.5, color: K.ink }}>No events yet. Connect a monitoring tool under <b>Connect a source</b> at the bottom of this page, or tell The Holy Trinity to log one. Press Preview example to see it filled in.</div>}
+
+        <div className="cy-grid">
+          <div style={{ display: 'grid', gap: 16, minWidth: 0 }}>
+            <div style={{ ...card, position: 'relative', overflow: 'hidden', background: 'radial-gradient(120% 90% at 30% 20%, #FFFFFF 0%, #F3F8FE 60%, #E7F0FB 100%)' }}>
+              <div style={{ position: 'absolute', top: 20, left: 24, zIndex: 2, pointerEvents: 'none' }}>
+                <div style={{ fontFamily: MONO, fontSize: 28, fontWeight: 500, color: K.ink, letterSpacing: '-0.02em' }}>Cyber Threat Monitor</div>
+                <div style={{ fontFamily: MONO, fontSize: 12.5, color: K.muted, marginTop: 4 }}>Every threat, every region, one unified view.</div>
+              </div>
+              <Globe events={evs} height={470} />
+              {live && (
+                <div style={{ position: 'absolute', left: 20, bottom: 20, zIndex: 2, width: 270, background: 'rgba(255,255,255,0.86)', backdropFilter: 'blur(8px)', border: '1px solid ' + K.line, borderRadius: 10, padding: '12px 14px', boxShadow: '0 6px 18px rgba(31,58,95,0.10)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: MONO, fontSize: 12.5, color: K.ink }}><span><span style={{ color: K.red }}>●</span> Live Attack</span><span style={{ color: K.faint }}>{ago(live.occurred_at)}</span></div>
+                  <div style={{ fontFamily: MONO, fontSize: 13, color: K.ink, margin: '8px 0 2px' }}>{countryPoint(live.src_country)?.name ?? live.src_country} → {countryPoint(live.dst_country)?.name ?? live.dst_country}</div>
+                  <div style={{ fontFamily: MONO, fontSize: 11.5, color: K.faint }}>{KIND_LABEL[live.kind] ?? live.kind}{live.src_ip ? ' · ' + live.src_ip : ''}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
+                    <div style={{ flex: 1, height: 5, borderRadius: 3, background: '#E3ECF7' }}><div style={{ width: Math.max(6, (live.count / maxCount) * 100) + '%', height: 5, borderRadius: 3, background: K.accent }} /></div>
+                    <span style={{ fontFamily: MONO, fontSize: 12.5, color: K.ink }}>{num(live.count)}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="cy-low">
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, alignContent: 'start' }}>
+                <Tile icon="shield" label="Threats Blocked" value={t.blocked} cur={t.blocked} prev={p.blocked} goodWhenUp since={since} />
+                <Tile icon="warn" label="Open Incidents" value={t.open} cur={t.open} prev={p.open} since={since} />
+                <Tile icon="target" label="Attacks Detected" value={t.attacks} cur={t.attacks} prev={p.attacks} since={since} />
+                <Tile icon="lock" label="Failed Logins" value={t.failedLogins} cur={t.failedLogins} prev={p.failedLogins} since={since} />
+              </div>
+              <Traffic pts={v.traffic} hours={hours} setHours={setHours} />
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gap: 14, minWidth: 0 }}>
+            {alert ? (
+              <div style={{ ...card, padding: '14px 16px', borderColor: alert.status === 'open' && (alert.severity === 'high' || alert.severity === 'critical') ? '#F0AEB5' : K.line, background: alert.status === 'open' && (alert.severity === 'high' || alert.severity === 'critical') ? '#FFF6F7' : '#fff', boxShadow: alert.status === 'open' && alert.severity !== 'low' ? '0 0 0 3px rgba(217,63,76,0.07)' : card.boxShadow }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span style={{ ...cap, color: sevColor(alert), display: 'flex', alignItems: 'center', gap: 8 }}><Ic n="warn" c={sevColor(alert)} s={15} />{alert.title}</span><span style={{ fontFamily: MONO, fontSize: 11.5, color: K.faint }}>{ago(alert.occurred_at)}</span></div>
+                <div style={{ fontFamily: MONO, fontSize: 12, color: K.muted, margin: '8px 0 12px', lineHeight: 1.5 }}>{alert.detail}{alert.client ? ` (${alert.client})` : ''}</div>
+                {alert.status === 'open'
+                  ? <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <button disabled={busy || demo} title={demo ? 'Preview only' : 'Records the decision; your firewall or monitoring tool does the blocking'} onClick={() => act({ action: 'status', id: alert.id, status: 'blocked' })} style={{ fontFamily: MONO, fontSize: 12, padding: '6px 14px', borderRadius: 7, border: '1px solid ' + K.red, background: '#fff', color: K.red, cursor: demo ? 'not-allowed' : 'pointer', opacity: demo ? 0.6 : 1 }}>Block IPs</button>
+                    <button disabled={busy || demo} onClick={() => act({ action: 'status', id: alert.id, status: 'ignored' })} style={{ fontFamily: MONO, fontSize: 12, padding: '6px 10px', border: 'none', background: 'none', color: K.muted, cursor: demo ? 'not-allowed' : 'pointer' }}>Ignore</button>
+                  </div>
+                  : <span style={pill(alert.status)}>{alert.status}</span>}
+              </div>
+            ) : <div style={{ ...card, padding: '14px 16px', fontFamily: MONO, fontSize: 12.5, color: K.faint }}>No alerts in this window.</div>}
+
+            {second && (
+              <div style={{ ...card, padding: '14px 16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span style={{ ...cap, display: 'flex', alignItems: 'center', gap: 8 }}><Ic n={second.kind === 'malware' ? 'bug' : 'shield'} s={15} />{second.title}</span><span style={{ fontFamily: MONO, fontSize: 11.5, color: K.faint }}>{ago(second.occurred_at)}</span></div>
+                <div style={{ fontFamily: MONO, fontSize: 12, color: K.muted, marginTop: 8, lineHeight: 1.5 }}>{second.detail}</div>
+              </div>
+            )}
+
+            <div style={{ ...card, padding: '14px 16px' }}>
+              <div style={cap}>Log Storage</div>
+              {st && st.total > 0 ? (<>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: MONO, fontSize: 11.5, color: K.muted, margin: '12px 0 6px' }}><span>{usedPct}% used</span><span>{100 - usedPct}% free</span></div>
+                <div style={{ display: 'flex', gap: 2, height: 28 }}>{Array.from({ length: 48 }, (_, i) => { const on = (i + 1) / 48 * 100 <= usedPct; const hue = 200 - (i / 48) * 150; return <div key={i} style={{ flex: 1, borderRadius: 1.5, background: on ? `hsl(${hue},62%,58%)` : '#E9EFF7' }} /> })}</div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: MONO, fontSize: 11.5, marginTop: 8 }}><span style={{ color: K.ink }}><b>{st.used.toFixed(2)}</b> of {st.total} TB</span>{st.compression !== null && <span style={{ color: K.green }}>Compression +{st.compression}%</span>}</div>
+              </>) : <div style={{ fontSize: 12.5, color: K.faint, marginTop: 10 }}>No storage reading yet.</div>}
+            </div>
+
+            <div style={{ ...card, padding: '14px 16px' }}>
+              <div style={{ ...cap, marginBottom: 8 }}>Threat Distribution</div>
+              {v.distribution.length ? <DotMap points={v.distribution} height={140} /> : <div style={{ fontSize: 12.5, color: K.faint, padding: '24px 0' }}>No attack sources in this window.</div>}
+              {topCountries.map(c => <div key={c.country} style={{ display: 'flex', justifyContent: 'space-between', fontFamily: MONO, fontSize: 11.5, color: K.muted, padding: '2px 0' }}><span>{countryPoint(c.country)?.name ?? c.country}</span><span style={{ color: K.ink }}>{num(c.count)}</span></div>)}
+            </div>
+
+            <div style={{ ...card, padding: '14px 16px' }}>
+              <div style={{ ...cap, marginBottom: 8 }}>Security Events Log</div>
+              {evs.length === 0 ? <div style={{ fontSize: 12.5, color: K.faint }}>Nothing logged in this window.</div> : (
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: MONO, fontSize: 11.5 }}>
+                  <thead><tr style={{ color: K.faint, textAlign: 'left' }}><th style={{ padding: '4px 0', fontWeight: 400 }}>Time</th><th style={{ fontWeight: 400 }}>Security Event</th><th style={{ fontWeight: 400, textAlign: 'right' }}>Status</th></tr></thead>
+                  <tbody>{evs.slice(0, 8).map(e => (
+                    <tr key={e.id} style={{ borderTop: '1px solid #EDF2F9' }}>
+                      <td style={{ padding: '7px 0', color: K.muted }}>{clock(e.occurred_at)}</td>
+                      <td style={{ color: K.ink }}>{KIND_LABEL[e.kind] ?? e.title}</td>
+                      <td style={{ textAlign: 'right' }}>{e.status === 'open' && !demo ? <span role="button" title="Click to mark resolved" onClick={() => act({ action: 'status', id: e.id, status: 'resolved' })} style={pill('open')}>open</span> : <span style={pill(e.status)}>{e.status}</span>}</td>
+                    </tr>))}</tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ ...card, padding: '16px 18px', marginTop: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 6 }}>
+            <span style={{ ...cap, fontSize: 14 }}>Signed scope register</span>
+            <span style={{ fontSize: 12.5, color: K.muted }}>Nothing is scanned or tested for a client until their signed scope is on this list.</span>
+          </div>
+          {d.engagements.length === 0 ? <div style={{ fontSize: 13, color: K.faint, margin: '12px 0' }}>No signed scopes yet.</div> : (
+            <div style={{ overflowX: 'auto', margin: '10px 0' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <thead><tr style={{ textAlign: 'left', color: K.faint, fontFamily: MONO, fontSize: 11.5 }}>{['Client', 'Scope (domains and systems)', 'Signed', 'Expires', 'Status', ''].map((h, i) => <th key={i} style={{ padding: '6px 10px 6px 0', fontWeight: 400 }}>{h}</th>)}</tr></thead>
+                <tbody>{d.engagements.map(e => (
+                  <tr key={e.id} style={{ borderTop: '1px solid #EDF2F9' }}>
+                    <td style={{ padding: '8px 10px 8px 0', fontWeight: 600, color: K.ink }}>{e.client}</td>
+                    <td style={{ padding: '8px 10px 8px 0', color: K.muted, maxWidth: 380 }}>{e.scope}</td>
+                    <td style={{ padding: '8px 10px 8px 0', color: K.muted, whiteSpace: 'nowrap' }}>{e.signed_at ?? 'Not signed'}</td>
+                    <td style={{ padding: '8px 10px 8px 0', color: K.muted, whiteSpace: 'nowrap' }}>{e.expires_at ?? '—'}</td>
+                    <td style={{ padding: '8px 10px 8px 0' }}><span style={pill(e.status === 'active' ? 'resolved' : 'ignored')}>{e.status}</span></td>
+                    <td>{e.status === 'active' && <button onClick={() => act({ action: 'end_engagement', id: e.id })} style={{ border: 'none', background: 'none', color: K.muted, cursor: 'pointer', fontSize: 12.5 }}>End</button>}</td>
+                  </tr>))}</tbody>
+              </table>
+            </div>
+          )}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8, marginTop: 8 }}>
+            <input style={input} placeholder="Client" value={f.client} onChange={e => setF({ ...f, client: e.target.value })} />
+            <input style={input} placeholder="Scope: domains, IP ranges, systems" value={f.scope} onChange={e => setF({ ...f, scope: e.target.value })} />
+            <input style={input} type="date" title="Date signed" value={f.signed_at} onChange={e => setF({ ...f, signed_at: e.target.value })} />
+            <input style={input} type="date" title="Expires" value={f.expires_at} onChange={e => setF({ ...f, expires_at: e.target.value })} />
+            <button disabled={busy || !f.client.trim() || !f.scope.trim()} onClick={async () => { if (await act({ action: 'engagement', ...f })) setF({ client: '', scope: '', signed_at: '', expires_at: '' }) }} style={{ padding: '8px 14px', borderRadius: 8, border: 'none', background: K.accent, color: '#fff', fontWeight: 600, cursor: 'pointer', opacity: f.client.trim() && f.scope.trim() ? 1 : 0.5 }}>Add scope</button>
+          </div>
+        </div>
+
+        <details style={{ ...card, padding: '14px 18px', marginTop: 16 }}>
+          <summary style={{ ...cap, fontSize: 14, cursor: 'pointer' }}>Connect a source</summary>
+          <div style={{ fontSize: 13, color: K.muted, lineHeight: 1.7, marginTop: 10 }}>
+            Monitoring tools (Wazuh, scripts, your AI agents' scanners) send events here. Add <b>CYBER_INGEST_KEY</b> (any long random string) to Netlify, redeploy, then POST JSON with the header <code>x-cyber-key</code>:
+            <pre style={{ background: '#F4F8FD', border: '1px solid ' + K.line, borderRadius: 8, padding: 12, fontFamily: MONO, fontSize: 11.5, overflowX: 'auto', color: K.ink }}>{`POST ${origin}/api/cyber/ingest
+x-cyber-key: <your key>
+
+{ "source": "wazuh",
+  "events": [{ "kind": "brute_force", "severity": "high", "title": "Brute Force Detected",
+               "detail": "214 failed logins on admin-portal from 3 IPs.", "client": "Client name",
+               "src_ip": "185.220.x.x", "src_country": "BR", "dst_country": "GB", "count": 214 }],
+  "metrics": [{ "bucket": "2026-12-11T22:00:00Z", "inbound_gbps": 4.8, "outbound_gbps": 1.4 }],
+  "storage": { "used_tb": 2.04, "total_tb": 3, "compression_pct": 10 } }`}</pre>
+            Kinds: brute_force, malware, login_anomaly, port_scan, privilege_abuse, phishing, ddos, failed_login, vulnerability, other. Severity: low, medium, high, critical. Marking an event Blocked here records your decision; the actual blocking is done by your firewall or monitoring tool.
+          </div>
+        </details>
+      </Body>
+    </CrmPage>
+  )
+}

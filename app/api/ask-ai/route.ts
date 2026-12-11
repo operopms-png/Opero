@@ -88,6 +88,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await queueWhatsAppFromReply(c, r.text)
     r.text = await roadFromReply(c, r.text)
     r.text = await creatorDealFromReply(c, r.text)
+    r.text = await cyberFromReply(c, r.text)
     r.text = await purchaseRequestFromReply(c, r.text)
     r.text = await devMoneyFromReply(c, r.text)
     r.text = await newsCountryFromReply(c, r.text)
@@ -267,6 +268,30 @@ async function creatorDealFromReply(c: NonNullable<Awaited<ReturnType<typeof get
     const r = await addCreatorDeal(c, { creator: arg('creator'), brand: arg('brand'), amount: Number(arg('amount')) || 0, status: arg('status') || undefined, due_date: arg('due') || undefined })
     return out + (r.ok ? `\n\nSaved: ${r.summary}. Check it in the left menu → Creators → Sponsorships.` : `\n\n(I could not add the deal: ${r.error})`)
   } catch (e: any) { return out + `\n\n(I could not add the deal: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added a [[CYBER_EVENT …]] or [[CYBER_DECIDE …]] line, log it in the Cyber Center straight away. Platform owner only. It only records; nothing is blocked.
+async function cyberFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  let out = text
+  const arg = (m: RegExpMatchArray, k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+  for (const tag of ['CYBER_EVENT', 'CYBER_DECIDE']) {
+    const m = out.match(new RegExp('\\[\\[' + tag + '((?:"[^"]*"|[^\\]"])*)\\]\\]'))
+    if (!m) continue
+    out = out.replace(new RegExp('\\s*\\[\\[' + tag + '(?:"[^"]*"|[^\\]"])*\\]\\]\\s*', 'g'), '\n').trim()
+    try {
+      const { isPlatformOwnerEmail } = await import('@/lib/platform-owner')
+      if (!isPlatformOwnerEmail(c.email) || c.uid !== c.businessId) { out += '\n\n(The Cyber Center is for the platform owner only.)'; continue }
+      const cy = await import('@/lib/cyber')
+      if (tag === 'CYBER_EVENT') {
+        const r = await cy.cyberLogEvent(c.uid, { kind: arg(m, 'kind'), severity: arg(m, 'severity'), title: arg(m, 'title'), detail: arg(m, 'detail'), client: arg(m, 'client'), src_country: arg(m, 'src_country'), dst_country: arg(m, 'dst_country'), src_ip: arg(m, 'src_ip'), count: Number(arg(m, 'count')) || 1 }, 'ai')
+        out += r.error ? `\n\n(I could not log that: ${r.error})` : '\n\nLogged in Settings → Platform Owner → Cyber Center.'
+      } else {
+        const r = await cy.cyberSetStatus(c.uid, 'The Holy Trinity', arg(m, 'status'), { id: arg(m, 'id') })
+        out += r.error ? `\n\n(I could not record that: ${r.error})` : r.updated ? `\n\nRecorded as ${arg(m, 'status')} in the Cyber Center. Your firewall or monitoring tool does the actual blocking.` : '\n\n(No open event matched that.)'
+      }
+    } catch (e: any) { out += `\n\n(I could not do that: ${e?.message || 'something went wrong'})` }
+  }
+  return out
 }
 
 // If the AI added a [[DEV_SAVING …]], [[DEV_EXPENSE …]] or [[DEV_STEP_DONE …]] line, record it on the development straight away. It only records numbers; nothing is paid.

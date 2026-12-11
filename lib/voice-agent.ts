@@ -83,6 +83,9 @@ const TOOLS = [
   { name: 'add_intel_record', description: 'Add a development, land or planning record to Property Intelligence. It starts Unverified; a person verifies it against the source link.', input_schema: { type: 'object', properties: { title: { type: 'string' }, kind: { type: 'string' }, parish: { type: 'string' }, location: { type: 'string' }, developer: { type: 'string' }, units: { type: 'number' }, source_url: { type: 'string', description: 'Required: the page the record came from' } }, required: ['title', 'source_url'] } },
   { name: 'run_intel_agent', description: 'Run a Property Intelligence search agent: developments, planning, government or land. Finds are added as drafts to review, with their source link.', input_schema: { type: 'object', properties: { agent: { type: 'string', description: 'developments, planning, government or land' }, focus: { type: 'string' } }, required: ['agent'] } },
   { name: 'cash_safety', description: 'Platform owner only. Say whether cash is safe for the next 13 weeks, when it would dip below the safety buffer, and the ways out ranked fastest first. It never moves money.', input_schema: { type: 'object', properties: {} } },
+  { name: 'cyber_center', description: 'Platform owner only. Say what is happening in the Cyber Center (NOVOURQ CYBER): attacks detected, blocked, failed logins, open incidents with their ids, and how many signed scopes are active.', input_schema: { type: 'object', properties: {} } },
+  { name: 'cyber_log_event', description: 'Platform owner only. Log a security event in the Cyber Center. It only records it.', input_schema: { type: 'object', properties: { kind: { type: 'string', enum: ['brute_force', 'malware', 'login_anomaly', 'port_scan', 'privilege_abuse', 'phishing', 'ddos', 'failed_login', 'vulnerability', 'other'] }, severity: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] }, title: { type: 'string' }, detail: { type: 'string' }, client: { type: 'string' }, src_country: { type: 'string', description: 'Two-letter country code' }, dst_country: { type: 'string' }, count: { type: 'number' } }, required: ['kind', 'title'] } },
+  { name: 'cyber_decide', description: 'Platform owner only. Record a decision on an open Cyber Center event: blocked, resolved or ignored. It only records the decision; the firewall or monitoring tool does any blocking, so never say traffic was blocked.', input_schema: { type: 'object', properties: { id: { type: 'string', description: 'Event id from cyber_center' }, status: { type: 'string', enum: ['blocked', 'resolved', 'ignored'] } }, required: ['id', 'status'] } },
   { name: 'group_performance', description: 'Admins only. Say how the divisions are doing (Vacation Rentals, Management for Fee, Master Leasing, Estate Agency, Property Development) for the last 90 days, where to look first, and the group finance picture: money recorded in, out and owed.', input_schema: { type: 'object', properties: {} } },
   { name: 'trinity_status', description: 'Say what The Holy Trinity is doing: whether it is running or paused, the patterns it found in the records, open cases, what it learned and advice on autonomy.', input_schema: { type: 'object', properties: {} } },
   { name: 'tell_father', description: 'Give The Father (the Chief of Staff) an instruction in plain English. He turns it into tasks for the team and email drafts that wait in Approvals. He cannot spend money, change a contract or send anything himself.', input_schema: { type: 'object', properties: { instruction: { type: 'string' } }, required: ['instruction'] } },
@@ -328,6 +331,15 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       if (!isPlatformOwnerEmail(c.email) || c.uid !== c.businessId) return 'I cannot help with that.'
       const { cashSummaryText } = await import('@/lib/cash')
       return await cashSummaryText(c.businessId)
+    }
+    if (name === 'cyber_center' || name === 'cyber_log_event' || name === 'cyber_decide') {
+      const { isPlatformOwnerEmail } = await import('@/lib/platform-owner')
+      if (!isPlatformOwnerEmail(c.email) || c.uid !== c.businessId) return 'I cannot help with that.'
+      const cy = await import('@/lib/cyber')
+      if (name === 'cyber_center') return await cy.cyberSummaryText(c.businessId)
+      if (name === 'cyber_log_event') { const r = await cy.cyberLogEvent(c.businessId, i, 'ai'); return r.error ? `I could not log that: ${r.error}` : 'Logged in the Cyber Center.' }
+      const r = await cy.cyberSetStatus(c.businessId, 'The Holy Ghost', String(i.status ?? ''), { id: String(i.id ?? '') })
+      return r.error ? `I could not record that: ${r.error}` : r.updated ? `Recorded as ${i.status}. The firewall or monitoring tool does the actual blocking.` : 'No open event matched that id.'
     }
     if (name === 'group_performance') {
       if (!c.isAdmin) return 'Group figures are for account admins.'
