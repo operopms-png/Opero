@@ -129,13 +129,13 @@ const ALL_TABS = STAFF_HUBS.flatMap(h => h.tabs)
 // owner's login (lib/platform-owner.ts). Client companies, their admins and teams never see it.
 // To add an owner-only page, add a line here.
 export const OWNER_TABS: { href: string; label: string; icon: string }[] = [
-  { href: '/staff-centre/customer-onboarding', label: 'Customer Onboarding', icon: 'shield' },
+  { href: '/staff-centre/customer-onboarding', label: 'Customer Onboarding', icon: 'userplus' },
   { href: '/staff-centre/platform/revenue', label: 'Revenue and Customers', icon: 'revenue' },
-  { href: '/staff-centre/cash-safety', label: 'Cash Safety', icon: 'shield' },
-  { href: '/staff-centre/platform/cyber', label: 'Cyber Center', icon: 'shield' },
+  { href: '/staff-centre/cash-safety', label: 'Cash Safety', icon: 'wallet' },
+  { href: '/staff-centre/platform/cyber', label: 'Cyber Center', icon: 'cyber' },
   { href: '/staff-centre/platform/ai-usage', label: 'AI Usage and Costs', icon: 'sparkles' },
-  { href: '/staff-centre/platform/audit', label: 'Audit Log', icon: 'file' },
-  { href: '/staff-centre/platform/notes', label: 'Notes', icon: 'file' },
+  { href: '/staff-centre/platform/audit', label: 'Audit Log', icon: 'audit' },
+  { href: '/staff-centre/platform/notes', label: 'Notes', icon: 'notes' },
 ]
 // Page paths that only the platform owner may open
 export const OWNER_ONLY_PATHS = OWNER_TABS.map(t => t.href.split('?')[0])
