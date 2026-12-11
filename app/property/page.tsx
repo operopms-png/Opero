@@ -202,6 +202,7 @@ const shadow = '0 1px 2px rgba(16,35,77,.04)'
 export default function PropertyHub() {
   const { role, modules: teamModules } = useRole()
   const roleModules = teamModules ?? ROLE_MODULES[role] ?? []
+  const [cat, setCat] = useState(0)
   const [jobsOpen, setJobsOpen] = useState(false)
   const [q, setQ] = useState('')
   // First-login checklist: shown until the client has a property, a landlord and a tenant, or they hide it.
@@ -230,6 +231,7 @@ export default function PropertyHub() {
   })).filter(g => g.items.length), [roleModules.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const found = term ? groups.flatMap(g => g.items).filter(i => i.name.toLowerCase().includes(term)) : []
+  const active = groups[Math.min(cat, Math.max(0, groups.length - 1))]
   // Areas as cards: what is inside each, and everything that is shared across areas in its own box.
   const isShared = (i: { name: string; shared?: boolean; targets: Target[]; href?: string }) => !!i.shared || i.name === 'Map' || (!i.targets.length && !!i.href)
   const areaMods = (['pm', 'ea', 'str', 'dev', 'hotel', 'community'] as Mod[]).filter(has)
@@ -338,6 +340,37 @@ export default function PropertyHub() {
                 </section>
               </>
             )}
+            <div style={{ fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase', color: '#34508a', fontWeight: 700, margin: '8px 2px 10px' }}>Browse every page</div>
+              <p className="prop-hint" style={{ display: 'none', margin: '0 2px 8px', fontSize: 12.5, color: C.muted }}>Swipe sideways for all {groups.length} areas, including Operations and Finance</p>
+              <div className="prop-grid" style={{ display: 'grid', gridTemplateColumns: '240px minmax(0,1fr)', gap: 18, alignItems: 'start', marginBottom: 18 }}>
+                <nav aria-label="Real Estate Intelligence areas" className="prop-cats" style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14, padding: 8, display: 'flex', flexDirection: 'column', gap: 2, boxShadow: shadow }}>
+                  {groups.map((g, i) => {
+                    const on = !term && g === active
+                    return (
+                      <button key={g.name} type="button" aria-pressed={on} onClick={() => { setCat(i); setQ('') }}
+                        style={{ font: 'inherit', textAlign: 'left', border: 0, background: on ? C.soft : 'none', color: C.ink, padding: '11px 14px', borderRadius: 10, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                        <b style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{g.name}</b>
+                        <small style={{ display: 'block', fontSize: 12.5, color: C.muted, marginTop: 2 }}>{g.items.length} pages</small>
+                      </button>
+                    )
+                  })}
+                </nav>
+                <section style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14, padding: '22px 24px', minWidth: 0, boxShadow: shadow }}>
+                  {term ? (
+                    <div>
+                      <h2 style={{ margin: 0, fontSize: 21, color: C.ink }}>Results</h2>
+                      <p style={{ margin: '3px 0 14px', fontSize: 14, color: C.muted }}>{found.length} page{found.length === 1 ? '' : 's'} match</p>
+                      {found.map(row)}
+                    </div>
+                  ) : active ? (
+                    <div>
+                      <h2 style={{ margin: 0, fontSize: 21, color: C.ink }}>{active.name}</h2>
+                      <p style={{ margin: '3px 0 14px', fontSize: 14, color: C.muted }}>{active.note}</p>
+                      {active.items.map(row)}
+                    </div>
+                  ) : <p style={{ fontSize: 14, color: C.muted }}>No Real Estate Intelligence pages are available for your role.</p>}
+                </section>
+              </div>
           </>
         )}
         <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14, padding: '16px 20px', marginBottom: 18, boxShadow: shadow }}>
