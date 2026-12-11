@@ -274,7 +274,7 @@ async function creatorDealFromReply(c: NonNullable<Awaited<ReturnType<typeof get
 async function cyberFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
   let out = text
   const arg = (m: RegExpMatchArray, k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
-  for (const tag of ['CYBER_EVENT', 'CYBER_DECIDE', 'CYBER_SCAN', 'CYBER_ITEM']) {
+  for (const tag of ['CYBER_EVENT', 'CYBER_DECIDE', 'CYBER_SCAN', 'CYBER_ITEM', 'CYBER_CLIENT', 'CYBER_ENG', 'CYBER_INVOICE', 'CYBER_INTEL']) {
     const m = out.match(new RegExp('\\[\\[' + tag + '((?:"[^"]*"|[^\\]"])*)\\]\\]'))
     if (!m) continue
     out = out.replace(new RegExp('\\s*\\[\\[' + tag + '(?:"[^"]*"|[^\\]"])*\\]\\]\\s*', 'g'), '\n').trim()
@@ -286,6 +286,14 @@ async function cyberFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller
         const { runSelfScan } = await import('@/lib/cyber-scan')
         const r: any = await runSelfScan(c.uid, { deps: true })
         out += r.error ? `\n\n(${r.error})` : `\n\nScan finished: ${r.newAlerts} new alert(s). ` + (r.results ?? []).map((x: any) => `${x.label} scores ${x.score}/100 with ${x.findings} finding(s)`).join('; ') + '. Details are in Settings → Platform Owner → Cyber Center, under Our own protection.'
+      } else if (tag === 'CYBER_CLIENT' || tag === 'CYBER_ENG' || tag === 'CYBER_INVOICE' || tag === 'CYBER_INTEL') {
+        const eg = await import('@/lib/cyber-engage')
+        let r: any
+        if (tag === 'CYBER_CLIENT') r = await eg.engagementAdd(c.uid, { client: arg(m, 'client'), scope: arg(m, 'scope'), kind: arg(m, 'kind'), fee: arg(m, 'fee'), billing: arg(m, 'billing'), signed_at: arg(m, 'signed_at'), expires_at: arg(m, 'expires_at') })
+        else if (tag === 'CYBER_INVOICE') r = await eg.engagementInvoice(c.uid, 'The Holy Trinity', arg(m, 'engagement'))
+        else if (tag === 'CYBER_INTEL') { const { runIntelFeed } = await import('@/lib/cyber-intel'); r = await runIntelFeed(c.uid) }
+        else r = arg(m, 'id') ? await eg.engagementItemSet(c.uid, arg(m, 'id'), arg(m, 'status')) : await eg.engagementItemAdd(c.uid, 'The Holy Trinity', { engagement_id: arg(m, 'engagement'), kind: arg(m, 'kind'), title: arg(m, 'title'), severity: arg(m, 'severity'), remediation: arg(m, 'remediation'), detail: arg(m, 'detail'), due: arg(m, 'due') })
+        out += r.error ? `\n\n(I could not do that: ${r.error})` : tag === 'CYBER_INVOICE' ? `\n\nDraft invoice ${r.number} is in Finance → Invoices. Nothing was sent.` : tag === 'CYBER_INTEL' ? `\n\nThreat feed checked: ${r.added} new item(s) added to Threat intelligence.` : '\n\nDone. It is in Settings → Platform Owner → Cyber Center → Client engagements.'
       } else if (tag === 'CYBER_ITEM') {
         const r: any = arg(m, 'id') ? await cy.cyberRegisterSet(c.uid, arg(m, 'id'), arg(m, 'status')) : await cy.cyberRegisterAdd(c.uid, 'The Holy Trinity', { register: arg(m, 'register'), title: arg(m, 'title'), rating: arg(m, 'rating'), owner: arg(m, 'owner'), due: arg(m, 'due'), notes: arg(m, 'notes') })
         out += r.error ? `\n\n(I could not do that: ${r.error})` : arg(m, 'id') && !r.updated ? '\n\n(No register item matched that.)' : '\n\nDone. It is in Settings → Platform Owner → Cyber Center → Security programme.'

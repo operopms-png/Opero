@@ -9,7 +9,11 @@ export type CyberEvent = {
 }
 export type CyberFinding = { id: string; fp: string; severity: 'low' | 'medium' | 'high' | 'critical'; title: string; detail: string; what: string; why: string; fix: string; since: string; ai_note?: string }
 export type CyberTarget = { id: string; label: string; url: string; kind: string; last_scan_at: string | null; score: number | null; findings: CyberFinding[]; passed: number; checks: number }
+export type CyberEngagement = { id: string; client: string; scope: string; signed_at: string | null; expires_at: string | null; status: string; kind: string; fee: number | null; billing: string; currency: string; crm_contact_id: string | null; report_token?: string | null; report_on: boolean; invoiced: number; paid: number; invoices: number }
+export type EngItem = { id: string; engagement_id: string; kind: 'finding' | 'work'; title: string; detail: string | null; severity: 'low' | 'medium' | 'high' | 'critical' | null; remediation: string | null; status: string; due: string | null }
 export type CyberDash = {
+  engItems: EngItem[]
+  commandNeedsMigration?: boolean
   items: RegItem[]
   programmeNeedsMigration?: boolean
   targets: CyberTarget[]
@@ -24,7 +28,7 @@ export type CyberDash = {
   storage: { used: number; total: number; compression: number | null } | null
   distribution: { country: string; lat: number; lon: number; count: number }[]
   events: CyberEvent[]
-  engagements: { id: string; client: string; scope: string; signed_at: string | null; expires_at: string | null; status: string }[]
+  engagements: CyberEngagement[]
   hasData: boolean
 }
 
@@ -79,7 +83,13 @@ export function exampleDash(): CyberDash {
     previous: { blocked: 327, open: 15, attacks: 14890, failedLogins: 2823 },
     traffic, storage: { used: 2.04, total: 3, compression: 10 },
     distribution: dist.map(([c, n]) => { const p = countryPoint(c)!; return { country: c, lat: p.lat, lon: p.lon, count: n } }),
-    events, engagements: [], hasData: true,
+    engItems: [
+      { id: 'xi1', engagement_id: 'xe1', kind: 'finding', title: 'Admin login has no two-step sign-in', detail: 'Anyone with the password can sign in.', severity: 'high', remediation: 'Turn on two-step sign-in for every admin.', status: 'open', due: null },
+      { id: 'xi2', engagement_id: 'xe1', kind: 'finding', title: 'Old server software with a known weakness', detail: null, severity: 'medium', remediation: 'Update to the current version.', status: 'fixed', due: null },
+      { id: 'xi3', engagement_id: 'xe1', kind: 'work', title: 'External scan of clienta.com', detail: null, severity: null, remediation: null, status: 'done', due: null },
+      { id: 'xi4', engagement_id: 'xe1', kind: 'work', title: 'Write and send the findings report', detail: null, severity: null, remediation: null, status: 'in_progress', due: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10) },
+    ],
+    events, engagements: [{ id: 'xe1', client: 'Example client A', scope: 'clienta.com, portal.clienta.com', signed_at: '2026-12-01', expires_at: '2027-06-01', status: 'active', kind: 'pentest', fee: 2400, billing: 'one_off', currency: 'GBP', crm_contact_id: null, report_on: true, report_token: 'example', invoiced: 2400, paid: 0, invoices: 1 }, { id: 'xe2', client: 'Example client B', scope: 'clientb.co.uk', signed_at: '2026-11-15', expires_at: '2027-11-15', status: 'active', kind: 'monitoring', fee: 450, billing: 'monthly', currency: 'GBP', crm_contact_id: null, report_on: false, invoiced: 900, paid: 900, invoices: 2 }], hasData: true,
     scams: [{ ...events[0], id: 'x-scam', kind: 'phishing', severity: 'high', status: 'open', title: 'Possible scam email: Urgent: your Microsoft 365 password expires', detail: 'From Microsoft Support <alerts@secure-mail-update.xyz>. Claims to be microsoft but is sent from secure-mail-update.xyz. Pressure wording: "password expires". A link shows microsoft.com but really goes to login-check.xyz.', occurred_at: new Date(now - 50 * m).toISOString() }],
     items: [],
     targets: [

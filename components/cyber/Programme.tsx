@@ -30,7 +30,7 @@ export function Programme({ items, input, readOnly, onAdd, onStatus, onDelete }:
   const totalOpen = items.filter(i => i.status !== 'done').length
 
   return (
-    <div style={{ ...card, padding: '16px 18px', marginTop: 16 }}>
+    <div id="cyber-programme" style={{ ...card, padding: '16px 18px', marginTop: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <div style={{ fontFamily: MONO, fontSize: 14, color: K.ink, fontWeight: 500 }}>Security programme</div>

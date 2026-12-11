@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { C, CrmPage, CrmHeader, Body, Loading, Empty } from '../../../../components/crm/Page'
 import { ownerFetch } from '../../../../lib/platform-fetch'
 import { Globe, DotMap, CYBER as K } from '../../../../components/cyber/Globe'
+import { Engagements } from '../../../../components/cyber/Engagements'
 import { Programme } from '../../../../components/cyber/Programme'
 import { exampleItems, type RegItem } from '../../../../lib/cyber-programme'
 import { KIND_LABEL, countryPoint, exampleDash, type CyberDash, type CyberEvent, type CyberFinding } from '../../../../lib/cyber-geo'
@@ -143,7 +144,6 @@ export default function CyberCenterPage() {
   const [busy, setBusy] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [scanMsg, setScanMsg] = useState('')
-  const [f, setF] = useState({ client: '', scope: '', signed_at: '', expires_at: '' })
   const example = useMemo(() => exampleDash(), [])
 
   const load = useCallback(async () => {
@@ -188,6 +188,32 @@ export default function CyberCenterPage() {
         {demo && <div style={{ fontSize: 12.5, color: K.muted, marginBottom: 10 }}>Example figures, shown in your browser only. Nothing here is real or saved.</div>}
         {!demo && d.needsMigration && <div style={{ ...card, padding: '12px 16px', marginBottom: 14, fontSize: 13.5, color: K.ink }}>The Cyber Center tables are not set up yet. Run <b>migrations/cyber-center.sql</b> in the Supabase SQL Editor, then reload. Press Preview example to see how it will look.</div>}
         {!demo && !d.needsMigration && !d.hasData && <div style={{ ...card, padding: '12px 16px', marginBottom: 14, fontSize: 13.5, color: K.ink }}>No events yet. Connect a monitoring tool under <b>Connect a source</b> at the bottom of this page, or tell The Holy Trinity to log one. Press Preview example to see it filled in.</div>}
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 10, marginBottom: 16 }}>
+          {(() => {
+            const own = v.targets.reduce((a, x) => a + x.findings.length, 0), cli = v.engItems.filter(i => i.kind === 'finding' && i.status === 'open').length
+            const work = v.engItems.filter(i => i.kind === 'work' && i.status !== 'done').length
+            const intel = v.items.filter(i => i.register === 'intel' && i.status !== 'done').length, pol = v.items.filter(i => i.register === 'policies' && i.status !== 'done').length
+            const act2 = v.engagements.filter(e => e.status === 'active'), mrr = act2.filter(e => e.billing === 'monthly').reduce((a, e) => a + (e.fee ?? 0), 0)
+            const tiles: { t: string; s: string; n: string; sub: string; href: string }[] = [
+              { t: 'Client Portal', s: 'Customer accounts and reports', n: String(act2.length), sub: act2.filter(e => e.report_on).length + ' with a report link', href: '#cyber-engagements' },
+              { t: 'Security Operations', s: 'Alerts and investigations', n: String(v.totals.open), sub: 'open incidents', href: '#cyber-events' },
+              { t: 'Vulnerability Centre', s: 'Findings and remediation', n: String(own + cli), sub: `${own} ours · ${cli} clients`, href: '#cyber-protection' },
+              { t: 'Threat Intelligence', s: 'Threat reports and monitoring', n: String(intel), sub: 'open indicators, checked daily', href: '#cyber-programme' },
+              { t: 'Project Management', s: 'Testing and consultancy work', n: String(work), sub: 'open work items', href: '#cyber-engagements' },
+              { t: 'Finance & Billing', s: 'Contracts and subscriptions', n: mrr ? '£' + mrr.toLocaleString('en-GB') : '£0', sub: 'monthly, drafts in Invoices', href: '#cyber-engagements' },
+              { t: 'AI Command Centre', s: 'Automation and analysis', n: 'Open', sub: 'agents and approvals', href: '/staff-centre/ai-command-centre' },
+              { t: 'Compliance Centre', s: 'Policies and evidence', n: String(pol), sub: 'open policy items · certificates', href: '/staff-centre/compliance' },
+            ]
+            return tiles.map(x => (
+              <a key={x.t} href={x.href} style={{ ...card, padding: '12px 14px', textDecoration: 'none', display: 'block' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span style={{ fontFamily: MONO, fontSize: 12.5, color: K.ink, fontWeight: 500 }}>{x.t}</span><span style={{ fontFamily: MONO, fontSize: 18, color: K.accent }}>{x.n}</span></div>
+                <div style={{ fontSize: 12, color: K.muted, marginTop: 3 }}>{x.s}</div>
+                <div style={{ fontFamily: MONO, fontSize: 11, color: K.faint, marginTop: 6 }}>{x.sub}</div>
+              </a>
+            ))
+          })()}
+        </div>
 
         <div className="cy-grid">
           <div style={{ display: 'grid', gap: 16, minWidth: 0 }}>
@@ -257,7 +283,7 @@ export default function CyberCenterPage() {
               {topCountries.map(c => <div key={c.country} style={{ display: 'flex', justifyContent: 'space-between', fontFamily: MONO, fontSize: 11.5, color: K.muted, padding: '2px 0' }}><span>{countryPoint(c.country)?.name ?? c.country}</span><span style={{ color: K.ink }}>{num(c.count)}</span></div>)}
             </div>
 
-            <div style={{ ...card, padding: '14px 16px' }}>
+            <div id="cyber-events" style={{ ...card, padding: '14px 16px' }}>
               <div style={{ ...cap, marginBottom: 8 }}>Security Events Log</div>
               {evs.length === 0 ? <div style={{ fontSize: 12.5, color: K.faint }}>Nothing logged in this window.</div> : (
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: MONO, fontSize: 11.5 }}>
@@ -275,7 +301,7 @@ export default function CyberCenterPage() {
         </div>
 
 
-        <div style={{ ...card, padding: '16px 18px', marginTop: 16 }}>
+        <div id="cyber-protection" style={{ ...card, padding: '16px 18px', marginTop: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <div style={{ ...cap, fontSize: 14 }}>Our own protection</div>
@@ -344,35 +370,8 @@ export default function CyberCenterPage() {
           onStatus={(id, status) => demo ? setPItems(x => x.map(i => i.id === id ? { ...i, status } : i)) : act({ action: 'item_status', id, status })}
           onDelete={id => demo ? setPItems(x => x.filter(i => i.id !== id)) : act({ action: 'item_delete', id })} />}
 
-        <div style={{ ...card, padding: '16px 18px', marginTop: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 6 }}>
-            <span style={{ ...cap, fontSize: 14 }}>Signed scope register</span>
-            <span style={{ fontSize: 12.5, color: K.muted }}>Nothing is scanned or tested for a client until their signed scope is on this list.</span>
-          </div>
-          {d.engagements.length === 0 ? <div style={{ fontSize: 13, color: K.faint, margin: '12px 0' }}>No signed scopes yet.</div> : (
-            <div style={{ overflowX: 'auto', margin: '10px 0' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                <thead><tr style={{ textAlign: 'left', color: K.faint, fontFamily: MONO, fontSize: 11.5 }}>{['Client', 'Scope (domains and systems)', 'Signed', 'Expires', 'Status', ''].map((h, i) => <th key={i} style={{ padding: '6px 10px 6px 0', fontWeight: 400 }}>{h}</th>)}</tr></thead>
-                <tbody>{d.engagements.map(e => (
-                  <tr key={e.id} style={{ borderTop: '1px solid #EDF2F9' }}>
-                    <td style={{ padding: '8px 10px 8px 0', fontWeight: 600, color: K.ink }}>{e.client}</td>
-                    <td style={{ padding: '8px 10px 8px 0', color: K.muted, maxWidth: 380 }}>{e.scope}</td>
-                    <td style={{ padding: '8px 10px 8px 0', color: K.muted, whiteSpace: 'nowrap' }}>{e.signed_at ?? 'Not signed'}</td>
-                    <td style={{ padding: '8px 10px 8px 0', color: K.muted, whiteSpace: 'nowrap' }}>{e.expires_at ?? '—'}</td>
-                    <td style={{ padding: '8px 10px 8px 0' }}><span style={pill(e.status === 'active' ? 'resolved' : 'ignored')}>{e.status}</span></td>
-                    <td>{e.status === 'active' && <button onClick={() => act({ action: 'end_engagement', id: e.id })} style={{ border: 'none', background: 'none', color: K.muted, cursor: 'pointer', fontSize: 12.5 }}>End</button>}</td>
-                  </tr>))}</tbody>
-              </table>
-            </div>
-          )}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8, marginTop: 8 }}>
-            <input style={input} placeholder="Client" value={f.client} onChange={e => setF({ ...f, client: e.target.value })} />
-            <input style={input} placeholder="Scope: domains, IP ranges, systems" value={f.scope} onChange={e => setF({ ...f, scope: e.target.value })} />
-            <input style={input} type="date" title="Date signed" value={f.signed_at} onChange={e => setF({ ...f, signed_at: e.target.value })} />
-            <input style={input} type="date" title="Expires" value={f.expires_at} onChange={e => setF({ ...f, expires_at: e.target.value })} />
-            <button disabled={busy || !f.client.trim() || !f.scope.trim()} onClick={async () => { if (await act({ action: 'engagement', ...f })) setF({ client: '', scope: '', signed_at: '', expires_at: '' }) }} style={{ padding: '8px 14px', borderRadius: 8, border: 'none', background: K.accent, color: '#fff', fontWeight: 600, cursor: 'pointer', opacity: f.client.trim() && f.scope.trim() ? 1 : 0.5 }}>Add scope</button>
-          </div>
-        </div>
+        {!demo && d.commandNeedsMigration && <div style={{ ...card, padding: '12px 16px', marginTop: 16, fontSize: 13.5, color: K.ink }}>Run <b>migrations/cyber-command.sql</b> in the Supabase SQL Editor to switch on client fees, findings, work and client reports. Press Preview example to see how they will look.</div>}
+        <Engagements engagements={v.engagements} items={v.engItems} demo={demo} busy={busy} origin={origin} act={act} />
 
         <details style={{ ...card, padding: '14px 18px', marginTop: 16 }}>
           <summary style={{ ...cap, fontSize: 14, cursor: 'pointer' }}>Connect a source</summary>

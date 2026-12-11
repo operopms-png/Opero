@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-11', title: 'Cyber Center command', text: 'Cyber Center now has Command tiles, Client engagements with fees, findings, work and private client reports, draft invoices into Finance, and a daily threat intelligence check.' },
   { date: '2026-12-11', title: 'Cyber Center security programme', text: 'Cyber Center → Security programme gives five security scores and 22 trackers (risks, assets, access reviews, keys, backups and more) in eight categories, and The Holy Trinity can add to them.' },
   { date: '2026-12-11', title: 'Cyber Center protects us first', text: 'Cyber Center → Our own protection now scans our website and portal every hour by itself, checks our inbox for scams, scores each site, explains every finding in plain English and sends a portal alert for anything new.' },
   { date: '2026-12-11', title: 'Platform Owner icons', text: 'Each Platform Owner tab now has its own icon (Customer Onboarding, Cash Safety, Cyber Center, Audit Log and Notes) instead of sharing the same one.' },

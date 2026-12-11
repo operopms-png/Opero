@@ -6,6 +6,7 @@
 import { serviceClient as db } from '@/lib/admin-auth'
 import { KIND_LABEL, countryPoint, type CyberDash, type CyberEvent, type CyberTarget } from '@/lib/cyber-geo'
 import { aiAlert } from '@/lib/push'
+import { engagementsFull } from '@/lib/cyber-engage'
 import { ALL_REGISTERS, posture, type RegItem } from '@/lib/cyber-programme'
 
 const DAY = 86400000
@@ -56,17 +57,17 @@ export async function cyberDashboard(biz: string, days = 1, client = '', traffic
   const now = Date.now()
   const since = new Date(now - days * DAY).toISOString()
   const prevSince = new Date(now - 2 * days * DAY).toISOString()
-  const empty: CyberDash = { items: [], targets: [], scams: [], days, clients: [], totals: zero(), previous: zero(), traffic: [], storage: null, distribution: [], events: [], engagements: [], hasData: false }
+  const empty: CyberDash = { engItems: [], items: [], targets: [], scams: [], days, clients: [], totals: zero(), previous: zero(), traffic: [], storage: null, distribution: [], events: [], engagements: [], hasData: false }
   const ev = await db.from('cyber_events').select('*').eq('business_id', biz).gte('occurred_at', prevSince).order('occurred_at', { ascending: false }).limit(20000)
   if (ev.error) return isMissingTable(ev.error) ? { ...empty, needsMigration: true } : empty
   let rows = (ev.data ?? []) as any[]
   const clients = Array.from(new Set(rows.map(r => r.client).filter(Boolean))).sort() as string[]
   if (client) rows = rows.filter(r => r.client === client)
   const cur = rows.filter(r => r.occurred_at >= since), prev = rows.filter(r => r.occurred_at < since)
-  const [mt, st, en] = await Promise.all([
+  const [mt, st, ef] = await Promise.all([
     db.from('cyber_metrics').select('bucket,inbound_gbps,outbound_gbps').eq('business_id', biz).gte('bucket', new Date(now - trafficHours * 3600000).toISOString()).order('bucket', { ascending: true }).limit(2000),
     db.from('cyber_log_storage').select('used_tb,total_tb,compression_pct').eq('business_id', biz).maybeSingle(),
-    db.from('cyber_engagements').select('id,client,scope,signed_at,expires_at,status').eq('business_id', biz).order('created_at', { ascending: false }).limit(200),
+    engagementsFull(biz),
   ])
   const dist = new Map<string, { country: string; lat: number; lon: number; count: number }>()
   for (const r of cur) {
@@ -77,7 +78,7 @@ export async function cyberDashboard(biz: string, days = 1, client = '', traffic
     const d = dist.get(code) ?? { country: code, lat, lon, count: 0 }
     d.count += n(r.count); dist.set(code, d)
   }
-  const eng = ((en.data ?? []) as any[])
+  const eng = ef.engagements
   const pr = await db.from('cyber_register_items').select('id,register,title,status,rating,owner,due,notes').eq('business_id', biz).order('created_at', { ascending: true }).limit(5000)
   const items = ((pr.data ?? []) as any[]) as RegItem[]
   const tg = await db.from('cyber_targets').select('id,label,url,kind,last_scan_at,score,findings,state').eq('business_id', biz).order('created_at', { ascending: true })
@@ -88,7 +89,7 @@ export async function cyberDashboard(biz: string, days = 1, client = '', traffic
     traffic: ((mt.data ?? []) as any[]).map(m => ({ t: m.bucket, inbound: n(m.inbound_gbps), outbound: n(m.outbound_gbps) })),
     storage: st.data ? { used: n(st.data.used_tb), total: n(st.data.total_tb), compression: st.data.compression_pct === null ? null : n(st.data.compression_pct) } : null,
     distribution: Array.from(dist.values()).sort((a, b) => b.count - a.count).slice(0, 40),
-    events: cur.slice(0, 60) as CyberEvent[], engagements: eng, hasData: rows.length > 0 || targets.length > 0,
+    events: cur.slice(0, 60) as CyberEvent[], engagements: eng, engItems: ef.engItems, commandNeedsMigration: ef.missing, hasData: rows.length > 0 || targets.length > 0,
     items, programmeNeedsMigration: !!pr.error && isMissingTable(pr.error),
     targets, selfNeedsMigration: !!tg.error && isMissingTable(tg.error), scams: rows.filter(r => r.kind === 'phishing' && r.source === 'scanner').slice(0, 8) as CyberEvent[],
   }
@@ -102,6 +103,16 @@ export function programmeText(d: CyberDash): string {
   const label = (id: string) => ALL_REGISTERS.find(r => r.id === id)?.label ?? id
   return 'Security programme (Settings, Platform Owner, Cyber Center, Security programme). Scores out of 5: ' + areas.map(a => `${a.label} ${a.score.toFixed(1)}`).join(', ') + '. Registers you can add to (use the id): ' + ALL_REGISTERS.map(r => `${r.id}=${r.label}`).join('; ') + '.\n' +
     (open.length ? 'Open register items:\n' + open.map(i => `- [${i.id}] ${label(i.register)}: ${i.title}${i.rating ? ' (' + i.rating + ' risk)' : ''}${i.owner ? ', owner ' + i.owner : ''}${i.due ? ', due ' + i.due : ''}, ${i.status}`).join('\n') : 'No open register items.')
+}
+
+// Client engagements for the AI: type, fee, billing, open findings and work, with ids so they can add to them.
+export function engagementsText(d: CyberDash): string {
+  const act = d.engagements.filter(e => e.status === 'active')
+  if (!act.length) return d.commandNeedsMigration ? 'Client engagements are not fully set up: migrations/cyber-command.sql has not been run in Supabase.' : 'No active client engagements.'
+  return 'Client engagements (Settings, Platform Owner, Cyber Center, Client engagements):\n' + act.map(e => {
+    const its = d.engItems.filter(i => i.engagement_id === e.id), fo = its.filter(i => i.kind === 'finding' && i.status === 'open'), wo = its.filter(i => i.kind === 'work' && i.status !== 'done')
+    return `- [${e.id}] ${e.client}: ${e.kind}${e.fee ? ', ' + e.currency + ' ' + e.fee + (e.billing === 'monthly' ? ' a month' : '') : ''}; invoiced ${e.invoiced}, paid ${e.paid}; ${fo.length} open finding(s), ${wo.length} open work item(s)${fo.slice(0, 3).map(f => `\n    finding [${f.id}] ${f.severity}: ${f.title}`).join('')}${wo.slice(0, 3).map(w => `\n    work [${w.id}] ${w.title}`).join('')}`
+  }).join('\n')
 }
 
 // A short plain-English picture for The Holy Trinity and The Holy Ghost. Platform owner only.
@@ -120,6 +131,7 @@ export async function cyberSummaryText(biz: string): Promise<string> {
     `Last 24 hours: ${t.attacks} attacks detected (${chg(t.attacks, p.attacks)}), ${t.blocked} blocked, ${t.failedLogins} failed logins, ${t.open} open incidents.`,
     open.length ? 'Open now:\n' + open.map(e => `- [${e.id}] ${e.severity.toUpperCase()} ${e.title}${e.client ? ' (' + e.client + ')' : ''}${e.src_country ? ', from ' + e.src_country : ''}: ${e.detail ?? ''}`).join('\n') : 'No open events.',
     `Signed scopes on the register: ${d.engagements.filter(e => e.status === 'active').length} active. Nothing may be tested without one.`,
+    engagementsText(d),
   ].filter(Boolean).join('\n')
 }
 

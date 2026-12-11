@@ -3,6 +3,8 @@ import { serviceClient as db } from '@/lib/admin-auth'
 import { requireOwner } from '@/lib/platform-owner-auth'
 import { cyberDashboard, cyberLogEvent, cyberSetStatus, cyberRegisterAdd, cyberRegisterSet, cyberRegisterDelete } from '@/lib/cyber'
 import { runSelfScan } from '@/lib/cyber-scan'
+import { engagementAdd, engagementItemAdd, engagementItemSet, engagementItemDelete, engagementReport, engagementInvoice } from '@/lib/cyber-engage'
+import { runIntelFeed } from '@/lib/cyber-intel'
 
 export const maxDuration = 60
 
@@ -10,7 +12,7 @@ export const maxDuration = 60
 // GET ?days=1|7|30 &client=… &hours=1|24|168 (traffic window) gives the whole dashboard.
 // POST { action: 'status', id | kind, status } records a decision · { action: 'event', … } logs an event by hand
 //      { action: 'item_add', register, title, rating?, owner?, due?, notes? } · { action: 'item_status', id, status: open|in_progress|done } · { action: 'item_delete', id } work the security programme registers
-//      { action: 'scan' } runs the self-scan now (the hourly job does the same) · { action: 'engagement', client, scope, signed_at?, expires_at? } adds a signed scope · { action: 'end_engagement', id }
+//      { action: 'scan' } runs the self-scan now (the hourly job does the same) · { action: 'engagement', client, scope, kind?, fee?, billing?, signed_at?, expires_at? } adds a signed scope (and links the client in the CRM) · { action: 'eng_item_add', engagement_id, kind: finding|work, title, severity?, remediation? } · { action: 'eng_item_set', id, status } · { action: 'eng_item_delete', id } · { action: 'eng_report', id, on } turns the client report link on or off · { action: 'eng_invoice', id } makes a DRAFT invoice in Finance → Invoices · { action: 'intel' } checks the threat feed now · { action: 'end_engagement', id }
 export async function GET(req: NextRequest) {
   const c = await requireOwner(req)
   if (!c) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
@@ -31,6 +33,12 @@ export async function POST(req: NextRequest) {
   if (b.action === 'item_add') { const r = await cyberRegisterAdd(c.uid, c.name || c.email, b); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
   if (b.action === 'item_status') { const r = await cyberRegisterSet(c.uid, String(b.id ?? ''), String(b.status ?? '')); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
   if (b.action === 'item_delete') { const r = await cyberRegisterDelete(c.uid, String(b.id ?? '')); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
+  if (b.action === 'eng_item_add') { const r = await engagementItemAdd(c.uid, c.name || c.email, b); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
+  if (b.action === 'eng_item_set') { const r = await engagementItemSet(c.uid, String(b.id ?? ''), String(b.status ?? '')); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
+  if (b.action === 'eng_item_delete') { const r = await engagementItemDelete(c.uid, String(b.id ?? '')); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
+  if (b.action === 'eng_report') { const r = await engagementReport(c.uid, String(b.id ?? ''), !!b.on); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
+  if (b.action === 'eng_invoice') { const r = await engagementInvoice(c.uid, c.name || c.email, String(b.id ?? '')); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
+  if (b.action === 'intel') { const r = await runIntelFeed(c.uid); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
   if (b.action === 'status') {
     const r = await cyberSetStatus(c.uid, c.name || c.email, String(b.status ?? ''), { id: b.id, kind: b.kind })
     return NextResponse.json(r, { status: r.error ? 400 : 200 })
@@ -39,13 +47,7 @@ export async function POST(req: NextRequest) {
     const r = await cyberLogEvent(c.uid, b, 'manual')
     return NextResponse.json(r, { status: r.error ? 400 : 200 })
   }
-  if (b.action === 'engagement') {
-    const client = String(b.client ?? '').trim().slice(0, 120), scope = String(b.scope ?? '').trim().slice(0, 2000)
-    if (!client || !scope) return NextResponse.json({ error: 'Client and scope are needed' }, { status: 400 })
-    const d = (v: any) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) ? String(v) : null)
-    const { error } = await db.from('cyber_engagements').insert({ business_id: c.uid, client, scope, signed_at: d(b.signed_at), expires_at: d(b.expires_at) })
-    return NextResponse.json({ ok: !error, error: error?.message }, { status: error ? 400 : 200 })
-  }
+  if (b.action === 'engagement') { const r = await engagementAdd(c.uid, b); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
   if (b.action === 'end_engagement') {
     const { error } = await db.from('cyber_engagements').update({ status: 'ended' }).eq('business_id', c.uid).eq('id', String(b.id ?? ''))
     return NextResponse.json({ ok: !error, error: error?.message }, { status: error ? 400 : 200 })
