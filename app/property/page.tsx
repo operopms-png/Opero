@@ -193,13 +193,16 @@ const GROUPS: { name: string; note: string; items: Item[] }[] = [
   ] },
 ]
 
+const GLABEL: Record<string, string> = { 'Developments': 'Projects from plan to sale', 'Clients & Relationships': 'Clients' }
+const glabel = (m: Mod, n: string) => m === 'str' && n === 'Vacation Rentals' ? 'Bookings and guests' : GLABEL[n] ?? n
+const MARKET = ['Map', 'Market rents', 'Market news', 'Areas', 'Property Intelligence (Jamaica)', 'Block availability']
 const C = { ink: '#10234d', text: '#34456b', muted: '#6b7a9f', blue: '#2f5bd6', soft: '#eaf0fd', line: '#e4e9f4' }
 const shadow = '0 1px 2px rgba(16,35,77,.04)'
 
 export default function PropertyHub() {
   const { role, modules: teamModules } = useRole()
   const roleModules = teamModules ?? ROLE_MODULES[role] ?? []
-  const [cat, setCat] = useState(0)
+  const [jobsOpen, setJobsOpen] = useState(false)
   const [q, setQ] = useState('')
   // First-login checklist: shown until the client has a property, a landlord and a tenant, or they hide it.
   const [counts, setCounts] = useState<{ props: number; landlords: number; tenants: number; currency: boolean } | null>(null)
@@ -227,7 +230,12 @@ export default function PropertyHub() {
   })).filter(g => g.items.length), [roleModules.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const found = term ? groups.flatMap(g => g.items).filter(i => i.name.toLowerCase().includes(term)) : []
-  const active = groups[Math.min(cat, Math.max(0, groups.length - 1))]
+  // Areas as cards: what is inside each, and everything that is shared across areas in its own box.
+  const isShared = (i: { name: string; shared?: boolean; targets: Target[]; href?: string }) => !!i.shared || i.name === 'Map' || (!i.targets.length && !!i.href)
+  const areaMods = (['pm', 'ea', 'str', 'dev', 'hotel', 'community'] as Mod[]).filter(has)
+  const areaGroups = (m: Mod) => groups.map(g => ({ name: g.name, items: g.items.filter(i => !isShared(i) && i.targets.some(t => t.mod === m)) })).filter(g => g.items.length)
+  const dashHref = (m: Mod) => { const t = groups.flatMap(g => g.items).find(i => i.name === 'Dashboard')?.targets.find(t => t.mod === m); return t ? HREF(t) : null }
+  const sharedItems = groups.flatMap(g => g.items).filter(isShared)
 
   const row = (i: Item) => (
     <div key={i.name} className="prop-row" style={{ display: 'grid', gridTemplateColumns: '190px minmax(0,1fr)', gap: 12, alignItems: 'center', padding: '17px 0', borderTop: `1px solid ${C.line}` }}>
@@ -272,9 +280,73 @@ export default function PropertyHub() {
             </div>
           )
         })()}
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: `1px solid ${C.line}`, borderRadius: 12, padding: '0 16px', marginBottom: 18, boxShadow: shadow }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.muted} strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <input value={q} onChange={e => setQ(e.target.value)} type="search" placeholder="Search any page, such as maintenance or viewings" aria-label="Search pages"
+            style={{ flex: 1, minWidth: 0, fontFamily: 'inherit', fontSize: 15, color: C.ink, background: 'none', border: 0, padding: '15px 0', outline: 0 }} />
+        </label>
+        {term ? (
+          <section style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14, padding: '22px 24px', minWidth: 0, boxShadow: shadow, marginBottom: 18 }}>
+            <h2 style={{ margin: 0, fontSize: 21, color: C.ink }}>Results</h2>
+            <p style={{ margin: '3px 0 14px', fontSize: 14, color: C.muted }}>{found.length} page{found.length === 1 ? '' : 's'} match</p>
+            {found.map(row)}
+          </section>
+        ) : (
+          <>
+            <div style={{ fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase', color: '#34508a', fontWeight: 700, margin: '0 2px 10px' }}>Your areas</div>
+            {areaMods.length === 0 && <p style={{ fontSize: 14, color: C.muted }}>No Real Estate Intelligence pages are available for your role.</p>}
+            <div className="prop-areas" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 16, marginBottom: 18 }}>
+              {areaMods.map(m => {
+                const gs = areaGroups(m), total = gs.reduce((s, g) => s + g.items.length, 0), dash = dashHref(m)
+                return (
+                  <div key={m} className="prop-area" style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14, boxShadow: '0 6px 20px rgba(47,91,214,.08)', overflow: 'hidden', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                    <Link href={dash ?? '#'} style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>
+                      <div style={{ padding: '14px 18px', borderBottom: '1px solid #C9DEF3', background: 'linear-gradient(135deg,#EAF3FC,#C9DEF3)' }}>
+                        <b style={{ display: 'block', fontSize: 15.5, color: '#1D4E89' }}>{AREA[m]}</b>
+                        <small style={{ display: 'block', fontSize: 12, color: '#4A6F98', marginTop: 2 }}>{MEANS[m]}</small>
+                      </div>
+                      <div style={{ padding: '14px 18px', minHeight: 96 }}>
+                        <div style={{ fontSize: 12, color: C.muted, marginBottom: 8 }}>{total > 1 ? `${total} pages` : 'Has its own dashboard and tabs'}</div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {total > 1 ? gs.map(g => <span key={g.name} style={{ fontSize: 12, background: C.soft, color: C.blue, padding: '4px 9px', borderRadius: 7, fontWeight: 600 }}>{glabel(m, g.name)}<span style={{ color: C.muted, fontWeight: 500, marginLeft: 4 }}>{g.items.length}</span></span>) : <span style={{ fontSize: 12, background: C.soft, color: C.blue, padding: '4px 9px', borderRadius: 7, fontWeight: 600 }}>Dashboard</span>}
+                        </div>
+                      </div>
+                    </Link>
+                    {dash && <Link href={dash} style={{ margin: '0 18px 16px', padding: '9px 12px', borderRadius: 9, background: '#1D4E89', color: '#fff', textAlign: 'center', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>Open {AREA[m]}</Link>}
+                  </div>
+                )
+              })}
+            </div>
+            {sharedItems.length > 0 && (
+              <>
+                <div style={{ fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase', color: '#34508a', fontWeight: 700, margin: '8px 2px 10px' }}>Shared</div>
+                <section aria-label="Shared across every area" style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14, boxShadow: '0 6px 20px rgba(47,91,214,.08)', overflow: 'hidden', marginBottom: 18 }}>
+                  <div style={{ padding: '16px 22px', borderBottom: '1px solid #C9DEF3', background: 'linear-gradient(135deg,#EAF3FC,#C9DEF3)' }}>
+                    <b style={{ display: 'block', fontSize: 15.5, color: '#1D4E89' }}>Shared across every area</b>
+                    <small style={{ display: 'block', fontSize: 12, color: '#4A6F98', marginTop: 2 }}>One set of records used by all your areas. Nothing here belongs to just one area.</small>
+                  </div>
+                  <div className="prop-shared" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
+                    {[['Market and places', sharedItems.filter(i => MARKET.includes(i.name))], ['People and company', sharedItems.filter(i => !MARKET.includes(i.name))]].map(([h, its]: any) => its.length > 0 && (
+                      <div key={h} style={{ padding: '16px 22px', borderTop: '0' }}>
+                        <div style={{ fontSize: 12, letterSpacing: '.08em', textTransform: 'uppercase', color: C.muted, fontWeight: 700, marginBottom: 10 }}>{h}</div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                          {its.map((i: any) => <Link key={i.name} href={i.href ?? HREF(i.targets[0])} style={{ fontSize: 14, color: C.text, border: `1px solid ${C.line}`, borderRadius: 9, padding: '7px 12px', background: '#fafcff', textDecoration: 'none' }}>{i.name}</Link>)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </>
+            )}
+          </>
+        )}
         <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14, padding: '16px 20px', marginBottom: 18, boxShadow: shadow }}>
-          <b style={{ display: 'block', color: C.ink, fontSize: 16, fontWeight: 700 }}>Where do I go?</b>
-          <p style={{ margin: '2px 0 12px', fontSize: 13.5, color: C.muted }}>Pick a job, then the area it is for: {(['pm', 'ea', 'str', 'dev', 'hotel', 'community'] as Mod[]).filter(has).map(m => AREA[m]).join(', ')}. Hover over an area to see what it means.</p>
+          <button type="button" aria-expanded={jobsOpen} onClick={() => setJobsOpen(o => !o)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center', gap: 12, boxSizing: 'border-box' }}>
+            <span><b style={{ color: C.ink, fontSize: 16, fontWeight: 700 }}>Where do I go?</b><span style={{ marginLeft: 10, fontSize: 13.5, color: C.muted }}>Pick a job and it opens the right page</span></span>
+            <span style={{ color: C.blue, fontSize: 13.5, fontWeight: 700 }}>{jobsOpen ? 'Hide ▴' : 'Show ▾'}</span>
+          </button>
+          {jobsOpen && <>
+          <p style={{ margin: '10px 0 12px', fontSize: 13.5, color: C.muted }}>Pick a job, then the area it is for: {(['pm', 'ea', 'str', 'dev', 'hotel', 'community'] as Mod[]).filter(has).map(m => AREA[m]).join(', ')}. Hover over an area to see what it means.</p>
           <div className="prop-tasks" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(250px,1fr))', gap: 10 }}>
             {TASKS.map(t => {
               const ts = t.targets.filter(x => has(x.mod))
@@ -289,41 +361,7 @@ export default function PropertyHub() {
               )
             })}
           </div>
-        </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: `1px solid ${C.line}`, borderRadius: 12, padding: '0 16px', marginBottom: 18, boxShadow: shadow }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.muted} strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-          <input value={q} onChange={e => setQ(e.target.value)} type="search" placeholder="Search any page, such as maintenance or viewings" aria-label="Search pages"
-            style={{ flex: 1, minWidth: 0, fontFamily: 'inherit', fontSize: 15, color: C.ink, background: 'none', border: 0, padding: '15px 0', outline: 0 }} />
-        </label>
-        <p className="prop-hint" style={{ display: 'none', margin: '0 2px 8px', fontSize: 12.5, color: C.muted }}>Swipe sideways for all {groups.length} areas, including Operations and Finance</p>
-        <div className="prop-grid" style={{ display: 'grid', gridTemplateColumns: '240px minmax(0,1fr)', gap: 18, alignItems: 'start' }}>
-          <nav aria-label="Real Estate Intelligence areas" className="prop-cats" style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14, padding: 8, display: 'flex', flexDirection: 'column', gap: 2, boxShadow: shadow }}>
-            {groups.map((g, i) => {
-              const on = !term && g === active
-              return (
-                <button key={g.name} type="button" aria-pressed={on} onClick={() => { setCat(i); setQ('') }}
-                  style={{ font: 'inherit', textAlign: 'left', border: 0, background: on ? C.soft : 'none', color: C.ink, padding: '11px 14px', borderRadius: 10, cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                  <b style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{g.name}</b>
-                  <small style={{ display: 'block', fontSize: 12.5, color: C.muted, marginTop: 2 }}>{g.items.length} pages</small>
-                </button>
-              )
-            })}
-          </nav>
-          <section style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14, padding: '22px 24px', minWidth: 0, boxShadow: shadow }}>
-            {term ? (
-              <div>
-                <h2 style={{ margin: 0, fontSize: 21, color: C.ink }}>Results</h2>
-                <p style={{ margin: '3px 0 14px', fontSize: 14, color: C.muted }}>{found.length} page{found.length === 1 ? '' : 's'} match</p>
-                {found.map(row)}
-              </div>
-            ) : active ? (
-              <div>
-                <h2 style={{ margin: 0, fontSize: 21, color: C.ink }}>{active.name}</h2>
-                <p style={{ margin: '3px 0 14px', fontSize: 14, color: C.muted }}>{active.note}</p>
-                {active.items.map(row)}
-              </div>
-            ) : <p style={{ fontSize: 14, color: C.muted }}>No Real Estate Intelligence pages are available for your role.</p>}
-          </section>
+          </>}
         </div>
         <GlanceTiles show={{ str: has('str'), pm: has('pm'), ea: has('ea'), dev: has('dev') }} />
       </div>
