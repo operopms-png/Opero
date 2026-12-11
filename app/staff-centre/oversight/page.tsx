@@ -96,6 +96,7 @@ export default function Dashboard() {
         .dash-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
         @media(max-width:900px){.dash-two{grid-template-columns:1fr}}
         .dash-cols{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px}
+        .dash-box{max-height:460px;overflow-y:auto;overscroll-behavior:contain}
         .dash-hero{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
         @media(max-width:1300px){.dash-grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
         @media(max-width:1100px){.dash-cols{grid-template-columns:1fr 1fr}}
@@ -155,7 +156,7 @@ export default function Dashboard() {
 
         <div className="dash-cols" style={{ marginTop: 16 }}>
           {/* Schedule */}
-          <div style={{ ...card, padding: '18px 20px' }}>
+          <div className="dash-box" style={{ ...card, padding: '18px 20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div><div style={{ fontSize: 14.5, fontWeight: 700, color: C.ink }}>{range === 'today' ? 'Today’s schedule' : range === 'week' ? 'This week’s schedule' : 'This month’s schedule'}</div><div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>Jamaica time</div></div>
               <Link href="/staff-centre/calendar" style={{ fontSize: 12.5, color: C.goldT, fontWeight: 600, textDecoration: 'none' }}>Open Schedule →</Link>
@@ -177,7 +178,7 @@ export default function Dashboard() {
           </div>
 
           {/* Needs attention */}
-          <div style={{ ...card, padding: '18px 20px' }}>
+          <div className="dash-box" style={{ ...card, padding: '18px 20px' }}>
             <div style={{ fontSize: 14.5, fontWeight: 700, color: C.ink }}>Needs attention</div><div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>Most urgent first</div>
             {!d ? <Skel n={4} /> : d.attention.length === 0 ? <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 14, padding: 12, borderRadius: 8, background: '#E6F7EF', color: '#0E7C55', fontSize: 13, fontWeight: 600 }}><Ico k="check" />Nothing waiting — all clear.</div>
               : d.attention.map((a: any, i: number) => { const tn = (TONE as any)[a.tone]; return (
@@ -189,7 +190,7 @@ export default function Dashboard() {
           </div>
 
           {/* Activity */}
-          <div style={{ ...card, padding: '18px 20px' }}>
+          <div className="dash-box" style={{ ...card, padding: '18px 20px' }}>
             <div style={{ fontSize: 14.5, fontWeight: 700, color: C.ink }}>Latest activity</div><div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>Across the portal</div>
             {!d ? <Skel n={5} /> : d.activity.length === 0 ? <Empty text="No activity yet." /> : d.activity.map((a: any, i: number) => (
               <Link key={i} href={a.href} className="dash-link" style={{ display: 'flex', gap: 10, padding: '9px 4px', borderBottom: '1px solid #F2F0EA', textDecoration: 'none', color: C.text, borderRadius: 4 }}>
