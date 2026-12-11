@@ -123,7 +123,7 @@ export const TAB_DESCRIPTIONS: Record<string, string> = {
   'dev:Dashboard': 'Progress across your development projects: budget, milestones and what needs attention.',
   'dev:Projects': 'Every development project with its main image, stage, budget and timeline.',
   'dev:Checklist': 'Each development\'s phases and steps, with savings towards the build, expenses logged against each step, and a Suggested phasing plan for paying for the build stage by stage.',
-  'dev:Budget': 'Planned and actual spend for each project, so you can see where you are against budget.',
+  'dev:Budget': 'Each agreed cost for a project with what you have paid, what is still outstanding and whether it is paid in full. Press + Pay to record a payment; it also counts in the project\'s Spent.',
   'dev:Investors': 'People who have invested in your developments, how much, and what they have been sent.',
   'dev:Rooms': 'The rooms of a project, such as the bedrooms of your house. Each room keeps its own spending and its own construction diagrams, and the spending is the project\'s own expenses so it is never counted twice.',
   'dev:Units': 'Units in each development: type, price and whether they are available, reserved or sold.',

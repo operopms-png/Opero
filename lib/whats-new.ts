@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-11', title: 'Paid and outstanding on a development', text: 'Each budget line under Developments → Finance → Budget now shows what you agreed, what you have paid and what is still outstanding, and a payment you record counts once in the project\'s Spent, the Projects cards and the Dashboard.' },
   { date: '2026-12-11', title: 'Rooms on a development', text: 'A new Rooms tab under Developments gives each room its own spending and construction diagrams, and your Porus Trinity Heights bedrooms are already in it.' },
   { date: '2026-12-11', title: 'Real Estate Intelligence by area', text: 'The page now shows a card for each area with what is inside it, and a separate Shared box for everything that works across every area.' },
   { date: '2026-12-11', title: 'Developments on the Dashboard', text: 'A new Developments box on the main Dashboard shows each project as a picture card with its status, steps done and spend.' },

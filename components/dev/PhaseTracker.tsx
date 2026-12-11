@@ -16,10 +16,10 @@ const eyebrow: React.CSSProperties = { fontSize: 11, fontWeight: 700, letterSpac
 const money = (n: number) => `${cur()}${Math.round(n).toLocaleString()}`
 const num = (v: any) => parseFloat(v) || 0
 
-export default function PhaseTracker({ projects, projectId, setProjectId, milestones, setMilestones, expenses, savings, approvals, team, phasing, rooms, otherSpent, budgetOf, accountId, reload, seed, seeding }: {
+export default function PhaseTracker({ projects, projectId, setProjectId, milestones, setMilestones, expenses, savings, approvals, team, phasing, rooms, budgetItems, otherSpent, budgetOf, accountId, reload, seed, seeding }: {
   projects: any[]; projectId: string; setProjectId: (id: string) => void
   milestones: any[]; setMilestones: (f: (p: any[]) => any[]) => void
-  expenses: any[]; savings: any[]; approvals: any[]; team?: any[]; phasing?: any[]; rooms?: any[]; otherSpent?: (id: string) => number; budgetOf: (id: string) => number
+  expenses: any[]; savings: any[]; approvals: any[]; team?: any[]; phasing?: any[]; rooms?: any[]; budgetItems?: any[]; otherSpent?: (id: string) => number; budgetOf: (id: string) => number
   accountId?: string; reload: () => Promise<void> | void; seed: (id: string) => void; seeding: boolean
 }) {
   const [open, setOpen] = useState<string | null>(null)
@@ -35,6 +35,7 @@ export default function PhaseTracker({ projects, projectId, setProjectId, milest
   const items = milestones.filter(m => m.project_id === projectId && m.phase)
     .sort((a, b) => (a.sort_order ?? 1e9) - (b.sort_order ?? 1e9))
   const pExp = expenses.filter(e => e.project_id === projectId)
+  const pBudget = (budgetItems || []).filter(b => b.project_id === projectId)
   const pRooms = (rooms || []).filter(r => r.project_id === projectId).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
   const pSav = savings.filter(s => s.project_id === projectId)
   const budget = budgetOf(projectId)
@@ -84,7 +85,7 @@ export default function PhaseTracker({ projects, projectId, setProjectId, milest
       user_id: accountId, project_id: projectId, milestone_id: m.id, phase: m.phase,
       description: (exp.description || m.name).trim(), amount: num(exp.amount),
       spent_on: exp.spent_on || new Date().toISOString().slice(0, 10), from_savings: exp.from_savings !== false,
-      room_id: exp.room_id || null,
+      room_id: exp.room_id || null, budget_item_id: exp.budget_item_id || null,
     }))
     if (ok) { setExpFor(null); setExp({}) }
   }
@@ -232,6 +233,7 @@ export default function PhaseTracker({ projects, projectId, setProjectId, milest
                                   <div><label style={lbl}>Amount ({cur()})</label><input type="number" style={inp} value={exp.amount ?? ''} onChange={e => setExp({ ...exp, amount: e.target.value })} /></div>
                                   <div><label style={lbl}>Date</label><input type="date" style={inp} value={exp.spent_on ?? ''} onChange={e => setExp({ ...exp, spent_on: e.target.value })} /></div>
                                   {pRooms.length > 0 && <div><label style={lbl}>Room (optional)</label><select style={inp} value={exp.room_id ?? ''} onChange={e => setExp({ ...exp, room_id: e.target.value })}><option value="">Not on a room</option>{pRooms.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>}
+                                  {pBudget.length > 0 && <div><label style={lbl}>Pays budget line (optional)</label><select style={inp} value={exp.budget_item_id ?? ''} onChange={e => setExp({ ...exp, budget_item_id: e.target.value })}><option value="">Not on a budget line</option>{pBudget.map(b => <option key={b.id} value={b.id}>{b.name.length > 48 ? b.name.slice(0, 48) + '…' : b.name}</option>)}</select></div>}
                                   <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, alignSelf: 'end', paddingBottom: 8 }}><input type="checkbox" checked={exp.from_savings !== false} onChange={e => setExp({ ...exp, from_savings: e.target.checked })} />Paid from savings</label>
                                   <div style={{ alignSelf: 'end' }}><button onClick={() => addExpense(item)} disabled={!exp.amount} style={{ width: '100%', padding: '8px', borderRadius: 8, border: 'none', background: '#2F6DB5', color: '#fff', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>Log expense</button></div>
                                 </div>

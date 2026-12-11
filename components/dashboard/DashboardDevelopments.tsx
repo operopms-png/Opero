@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { staffApi } from '@/lib/staff-api'
 
-type P = { id: string; name: string; location: string | null; status: string; image_url: string | null; budget: number; spent: number; steps: number; done: number; units: number; rooms?: number; bedrooms?: number }
+type P = { id: string; name: string; location: string | null; status: string; image_url: string | null; budget: number; spent: number; outstanding?: number; agreed?: number; steps: number; done: number; units: number; rooms?: number; bedrooms?: number }
 const BABY = 'linear-gradient(135deg,#EAF3FC,#C9DEF3)', INK = '#1D4E89', SUB = '#4A6F98', LINE = '#C9DEF3', NAVY = '#0f2150'
 const STATUS: Record<string, [string, string]> = { active: ['Active', '#16A34A'], planning: ['Planning', '#D97706'], proposed: ['Proposed', '#2F5BD6'], on_hold: ['On hold', '#6B7FAE'], completed: ['Completed', '#0E7C55'], cancelled: ['Cancelled', '#8A8F98'] }
 const pretty = (s: string) => STATUS[s] ?? [s.replace(/_/g, ' ').replace(/^./, m => m.toUpperCase()), '#6B7FAE']
@@ -50,6 +50,7 @@ export default function DashboardDevelopments() {
                     <span>{p.steps ? `${p.done} of ${p.steps} steps done` : 'No steps yet'}</span>
                     <span style={{ whiteSpace: 'nowrap' }}>{p.budget ? <><b style={{ color: NAVY, fontWeight: 600 }}>{f(p.spent)}</b> of {f(p.budget)}</> : <><b style={{ color: NAVY, fontWeight: 600 }}>{f(p.spent)}</b> spent</>}</span>
                   </div>
+                  {(p.outstanding ?? 0) > 0 && <div style={{ fontSize: 11.5, color: '#B54708', marginTop: 4, textAlign: 'right' }}>{f(p.outstanding as number)} still outstanding</div>}
                 </div>
               </Link>
             )

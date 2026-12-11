@@ -20,9 +20,9 @@ const KINDS = ['Bedroom', 'Bathroom', 'Kitchen', 'Living room', 'Dining room', '
 const FLOORS = ['Downstairs', 'Upstairs', 'Extension', 'Outside', 'Other']
 const isImg = (u: string) => /\.(jpe?g|png|webp|gif)(\?|$)/i.test(u || '')
 
-export default function RoomsPanel({ projects, projectId, setProjectId, rooms, expenses, documents, milestones, accountId, reload }: {
+export default function RoomsPanel({ projects, projectId, setProjectId, rooms, expenses, documents, milestones, budgetItems, accountId, reload }: {
   projects: any[]; projectId: string; setProjectId: (id: string) => void
-  rooms: any[]; expenses: any[]; documents: any[]; milestones: any[]
+  rooms: any[]; expenses: any[]; documents: any[]; milestones: any[]; budgetItems?: any[]
   accountId?: string; reload: () => Promise<void> | void
 }) {
   const [showAdd, setShowAdd] = useState(false)
@@ -81,7 +81,7 @@ export default function RoomsPanel({ projects, projectId, setProjectId, rooms, e
     const step = steps.find(s => s.id === exp.milestone_id)
     const ok = await run(supabase.from('dev_expenses').insert({
       user_id: accountId, project_id: projectId, room_id: room.id,
-      milestone_id: step?.id ?? null, phase: step?.phase ?? null,
+      milestone_id: step?.id ?? null, phase: step?.phase ?? null, budget_item_id: exp.budget_item_id || null,
       description: (exp.description || `${room.name} work`).trim(), amount: num(exp.amount),
       spent_on: exp.spent_on || new Date().toISOString().slice(0, 10), from_savings: exp.from_savings !== false,
     }))
@@ -227,6 +227,14 @@ export default function RoomsPanel({ projects, projectId, setProjectId, rooms, e
                             <select style={inp} value={exp.milestone_id ?? ''} onChange={e => setExp({ ...exp, milestone_id: e.target.value })}>
                               <option value="">Not tied to a step</option>
                               {steps.map(s => <option key={s.id} value={s.id}>{s.step_no ? `${s.step_no} ` : ''}{s.name}</option>)}
+                            </select>
+                          </div>
+                        )}
+                        {(budgetItems || []).some(b => b.project_id === projectId) && (
+                          <div style={{ gridColumn: '1 / -1' }}><label style={lbl}>Pays budget line (optional)</label>
+                            <select style={inp} value={exp.budget_item_id ?? ''} onChange={e => setExp({ ...exp, budget_item_id: e.target.value })}>
+                              <option value="">Not on a budget line</option>
+                              {(budgetItems || []).filter(b => b.project_id === projectId).map(b => <option key={b.id} value={b.id}>{b.name.length > 60 ? b.name.slice(0, 60) + '…' : b.name}</option>)}
                             </select>
                           </div>
                         )}

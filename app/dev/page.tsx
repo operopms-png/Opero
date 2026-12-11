@@ -14,6 +14,7 @@ import ModuleTabStrip from '@/components/ModuleTabStrip'
 import RecordTab from '@/components/pm/RecordTab'
 import { DEV_PIPELINE, DEV_LAND, DEV_PLANNING, DEV_DESIGNS, DEV_WORK_PACKAGES, DEV_TENDERS, DEV_FUNDING, DEV_RISKS, DEV_PROCUREMENT, DEV_TEAM, DEV_HANDOVER, DEV_SITE_ASSESSMENTS, DEV_STOCK, DEV_SCHEDULES, DEV_INSURANCE } from '@/lib/dev-record-tabs'
 import { CashFlowProfit, BuildToRent, DevReports, DevGlance } from '@/components/dev/DevTools'
+import { linePayable, projectPayables, STATE_LABEL } from '@/lib/dev-payables'
 import VendorsView from '@/components/vendors/VendorsView'
 import ServiceView from '@/components/vendors/ServiceView'
 
@@ -1051,7 +1052,7 @@ export default function DevPage() {
                     )}
                     <div style={{ display:'flex', justifyContent:'space-between', fontSize:12, color:'#667085', marginBottom:8 }}>
                       <span>Budget: {cur()}{pBudget.toLocaleString()}</span>
-                      <span>Spent: {cur()}{pSpent.toLocaleString()} ({pct}%)</span>
+                      <span>Spent: {cur()}{pSpent.toLocaleString()} ({pct}%){(() => { const o = projectPayables(budgetItems.filter(b=>b.project_id===p.id), devExpenses).outstanding; return o > 0 ? <span style={{ color:'#B54708', marginLeft:8 }}>· {cur()}{o.toLocaleString()} outstanding</span> : null })()}</span>
                     </div>
                     <div style={{ background:'#F2F4F7', borderRadius:100, height:6, marginBottom:12 }}>
                       <div style={{ background:pct>90?'#EF4444':pct>70?'#F59E0B':'#2F6DB5', borderRadius:100, height:6, width:`${Math.min(100,pct)}%` }} />
@@ -1081,6 +1082,9 @@ export default function DevPage() {
           const bExpenses = (selB==='all' ? devExpenses : devExpenses.filter(e=>e.project_id===selB)).reduce((s,e)=>s+(parseFloat(e.amount)||0),0)
           const bTagged = selB==='all' ? projects.reduce((s,pr)=>s+taggedSpent(pr.id),0) : taggedSpent(selB)
           const bActual = shownB.reduce((s,b)=>s+(b.actual??0),0) + bExpenses + bTagged
+          const bPay = projectPayables(shownB, devExpenses)
+          const STATE_COL: any = { planned:'#475467', none:'#B54708', part:'#B54708', paid:'#067647', over:'#B42318' }
+          const STATE_BG: any = { planned:'#F2F4F7', none:'#FEF0C7', part:'#FEF0C7', paid:'#D1FADF', over:'#FEE4E2' }
           return (
           <div>
             <div style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', marginBottom:14 }}>
@@ -1090,37 +1094,54 @@ export default function DevPage() {
                 <option value="all">All projects ({budgetItems.length})</option>
               </select>
             </div>
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:14, marginBottom:20 }}>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:14, marginBottom:20 }}>
               {[
-                { label:'Total Budgeted', value:`${cur()}${bBudget.toLocaleString()}`, color:'#323338' },
-                { label:'Total Actual', value:`${cur()}${bActual.toLocaleString()}`, color:'#F59E0B' },
-                { label:'Variance', value:`${cur()}${(bBudget-bActual).toLocaleString()}`, color:(bBudget-bActual)<0?'#EF4444':'#10B981' },
+                { label:'Agreed on these lines', value:`${cur()}${bPay.agreed.toLocaleString()}`, color:'#323338', sub:bPay.planned>0?`+ ${cur()}${bPay.planned.toLocaleString()} more planned, not yet agreed`:'What you have agreed to pay' },
+                { label:'Paid so far', value:`${cur()}${bPay.paid.toLocaleString()}`, color:'#10B981', sub:'Payments linked to a line' },
+                { label:'Still outstanding', value:`${cur()}${bPay.outstanding.toLocaleString()}`, color:bPay.outstanding>0?'#F59E0B':'#10B981', sub:'Agreed less paid' },
+                { label:'Total spent on project', value:`${cur()}${bActual.toLocaleString()}`, color:'#2F6DB5', sub:'Every cost, counted once' },
               ].map((c:any)=>(
                 <div key={c.label} style={{ background:'#fff', border:'1px solid #E4E7EC', borderRadius:12, padding:'20px 24px' }}>
                   <div style={{ fontSize:11, fontWeight:600, color:'#667085', textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:6 }}>{c.label}</div>
                   <div style={{ fontSize:26, fontWeight:800, color:c.color }}>{c.value}</div>
+                  <div style={{ fontSize:11, color:'#98A2B3', marginTop:4 }}>{c.sub}</div>
                 </div>
               ))}
             </div>
-            {(bExpenses > 0 || bTagged > 0) && <div style={{ fontSize:12, color:'#667085', marginBottom:12 }}>Total Actual includes {bExpenses > 0 ? `${cur()}${bExpenses.toLocaleString()} logged against phase steps on the Checklist` : ''}{bExpenses > 0 && bTagged > 0 ? ' and ' : ''}{bTagged > 0 ? `${cur()}${bTagged.toLocaleString()} from the Expenses tab tagged to this project` : ''}.</div>}
+            {(bExpenses > 0 || bTagged > 0) && <div style={{ fontSize:12, color:'#667085', marginBottom:12 }}>Total spent includes {bExpenses > 0 ? `${cur()}${bExpenses.toLocaleString()} logged as payments (Checklist, Rooms and + Pay)` : ''}{bExpenses > 0 && bTagged > 0 ? ' and ' : ''}{bTagged > 0 ? `${cur()}${bTagged.toLocaleString()} from the Expenses tab tagged to this project` : ''}.</div>}
             <div style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', overflow:'hidden' }}>
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 100px 100px 100px 80px', padding:'12px 20px', background:'#F9FAFB', borderBottom:'1px solid #E4E7EC', fontSize:12, fontWeight:600, color:'#667085', textTransform:'uppercase' }}>
-                <span>Item</span><span>Project</span><span>Category</span><span>Budgeted</span><span>Actual</span><span></span>
+              <div style={{ display:'grid', gridTemplateColumns:'1.7fr 1fr 100px 96px 96px 104px 108px 128px', padding:'12px 20px', background:'#F9FAFB', borderBottom:'1px solid #E4E7EC', fontSize:12, fontWeight:600, color:'#667085', textTransform:'uppercase' }}>
+                <span>Item</span><span>Project</span><span>Category</span><span>Agreed</span><span>Paid</span><span>Outstanding</span><span>Status</span><span></span>
               </div>
               {shownB.length===0 ? <div style={{ textAlign:'center', padding:60, color:'#98A2B3', fontSize:14 }}>No budget items yet</div> :
-              shownB.map(b=>(
-                <div key={b.id} style={{ display:'grid', gridTemplateColumns:'1fr 1fr 100px 100px 100px 80px', padding:'14px 20px', borderBottom:'1px solid #F2F4F7', fontSize:13, color:'#344054', alignItems:'center' }}>
-                  <span style={{ fontWeight:500, color:'#323338' }}>{b.name}</span>
-                  <span>{b.dev_projects?.name??'—'}</span>
-                  <span style={{ textTransform:'capitalize' }}>{b.category}</span>
-                  <span>{cur()}{(b.budgeted??0).toLocaleString()}</span>
-                  <span style={{ color:(b.actual??0)>(b.budgeted??0)?'#EF4444':'#10B981', fontWeight:600 }}>{cur()}{(b.actual??0).toLocaleString()}</span>
-                  <div style={{ display:'flex', gap:6 }}>
-                    <button onClick={()=>openEdit('budget',b)} style={{ fontSize:11, color:'#2F6DB5', background:'none', border:'1px solid #2F6DB5', borderRadius:6, padding:'3px 8px', cursor:'pointer' }}>Edit</button>
-                    <button onClick={()=>del('dev_budget_items',b.id)} style={{ fontSize:18, color:'#D1D5DB', background:'none', border:'none', cursor:'pointer' }}>×</button>
+              shownB.map(b=>{
+                const pay = linePayable(b, devExpenses)
+                const pays = devExpenses.filter(e=>e.budget_item_id===b.id).sort((x:any,y:any)=>String(y.spent_on||'').localeCompare(String(x.spent_on||'')))
+                return (
+                <div key={b.id} style={{ borderBottom:'1px solid #F2F4F7' }}>
+                  <div style={{ display:'grid', gridTemplateColumns:'1.7fr 1fr 100px 96px 96px 104px 108px 128px', padding:'14px 20px', fontSize:13, color:'#344054', alignItems:'center' }}>
+                    <span style={{ fontWeight:500, color:'#323338', paddingRight:10 }}>{b.name}</span>
+                    <span>{b.dev_projects?.name??'—'}</span>
+                    <span style={{ textTransform:'capitalize' }}>{String(b.category||'other').replace(/_/g,' ')}</span>
+                    <span>{cur()}{pay.agreed.toLocaleString()}</span>
+                    <span style={{ color:'#10B981', fontWeight:600 }}>{cur()}{pay.paid.toLocaleString()}</span>
+                    <span style={{ color:pay.outstanding>0?'#B54708':'#98A2B3', fontWeight:600 }}>{pay.state==='planned'?'—':`${cur()}${pay.outstanding.toLocaleString()}`}</span>
+                    <span><span style={{ fontSize:11, fontWeight:600, padding:'3px 9px', borderRadius:20, background:STATE_BG[pay.state], color:STATE_COL[pay.state], whiteSpace:'nowrap' }}>{STATE_LABEL[pay.state as keyof typeof STATE_LABEL]}</span></span>
+                    <div style={{ display:'flex', gap:6, alignItems:'center' }}>
+                      <button onClick={()=>{setModal('linepay');setEditId(null);setForm({budget_item_id:b.id,project_id:b.project_id,description:`Payment: ${b.name}`,spent_on:new Date().toISOString().slice(0,10),amount:pay.outstanding>0?pay.outstanding:''})}} style={{ fontSize:11, color:'#fff', background:'#2F6DB5', border:'1px solid #2F6DB5', borderRadius:6, padding:'3px 8px', cursor:'pointer' }}>+ Pay</button>
+                      <button onClick={()=>openEdit('budget',b)} style={{ fontSize:11, color:'#2F6DB5', background:'none', border:'1px solid #2F6DB5', borderRadius:6, padding:'3px 8px', cursor:'pointer' }}>Edit</button>
+                      <button onClick={()=>del('dev_budget_items',b.id)} style={{ fontSize:18, color:'#D1D5DB', background:'none', border:'none', cursor:'pointer' }}>×</button>
+                    </div>
                   </div>
+                  {(pays.length>0 || (b.actual??0)>0) && (
+                    <div style={{ padding:'0 20px 12px', display:'flex', flexWrap:'wrap', gap:'4px 18px', fontSize:11.5, color:'#667085' }}>
+                      {(b.actual??0)>0 && <span>Paid earlier (typed in): {cur()}{(b.actual??0).toLocaleString()}</span>}
+                      {pays.map((e:any)=><span key={e.id}>{e.spent_on||'—'} · {cur()}{(parseFloat(e.amount)||0).toLocaleString()}{e.notes?` · ${e.notes}`:''}</span>)}
+                    </div>
+                  )}
                 </div>
-              ))}
+                )
+              })}
             </div>
           </div>
           )
@@ -1261,13 +1282,13 @@ export default function DevPage() {
 
         {tab==='Checklist' && (
           <PhaseTracker projects={projects} projectId={checklistProjectId} setProjectId={setChecklistProjectId}
-            milestones={milestones} setMilestones={setMilestones} expenses={devExpenses} savings={savings} approvals={approvals} team={teamRows} phasing={phasing} rooms={rooms} otherSpent={(id:string)=>projectSpent(id) - devExpenses.filter((e:any)=>e.project_id===id).reduce((s:number,e:any)=>s+(parseFloat(e.amount)||0),0)}
+            milestones={milestones} setMilestones={setMilestones} expenses={devExpenses} savings={savings} approvals={approvals} team={teamRows} phasing={phasing} rooms={rooms} budgetItems={budgetItems} otherSpent={(id:string)=>projectSpent(id) - devExpenses.filter((e:any)=>e.project_id===id).reduce((s:number,e:any)=>s+(parseFloat(e.amount)||0),0)}
             budgetOf={projectBudget} accountId={acctId} reload={() => loadAll()} seed={seedChecklist} seeding={seeding} />
         )}
 
         {tab==='Rooms' && (
           <RoomsPanel projects={projects} projectId={checklistProjectId} setProjectId={setDevProject}
-            rooms={rooms} expenses={devExpenses} documents={documents} milestones={milestones} accountId={acctId} reload={() => loadAll()} />
+            rooms={rooms} expenses={devExpenses} documents={documents} milestones={milestones} budgetItems={budgetItems} accountId={acctId} reload={() => loadAll()} />
         )}
 
         {/* UNITS / PLOTS */}
@@ -1514,20 +1535,38 @@ export default function DevPage() {
               </select>
             </div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
-              <div><label style={lbl}>Budgeted ({cur()})</label><input type="number" style={inp} value={form.budgeted??''} onChange={e=>setForm({...form,budgeted:parseFloat(e.target.value)})}/></div>
-              <div><label style={lbl}>Actual ({cur()})</label><input type="number" style={inp} value={form.actual??''} onChange={e=>setForm({...form,actual:parseFloat(e.target.value)})}/></div>
+              <div><label style={lbl}>Agreed amount ({cur()})</label><input type="number" style={inp} value={form.budgeted??''} onChange={e=>setForm({...form,budgeted:parseFloat(e.target.value)})}/></div>
+              <div><label style={lbl}>Paid earlier, typed in ({cur()})</label><input type="number" style={inp} value={form.actual??''} onChange={e=>setForm({...form,actual:parseFloat(e.target.value)})}/></div>
             </div>
             <div><label style={lbl}>Status</label>
               <select style={{...inp,cursor:'pointer'}} value={form.status??'pending'} onChange={e=>setForm({...form,status:e.target.value})}>
-                <option value="pending">Pending</option>
-                <option value="active">Active</option>
-                <option value="paid">Paid</option>
+                <option value="pending">Planned (an estimate, not agreed yet)</option>
+                <option value="active">Agreed (you owe it until paid)</option>
+                <option value="paid">Paid in full</option>
               </select>
             </div>
           </div>
           <div style={{ display:'flex', gap:10, marginTop:24 }}>
             <button onClick={()=>{setModal(null);setEditId(null);setForm({})}} style={{ flex:1, padding:'10px', borderRadius:8, border:'1px solid #E5E7EB', background:'#fff', fontSize:14, cursor:'pointer', fontFamily:'inherit' }}>Cancel</button>
             <button onClick={()=>save('dev_budget_items',form)} disabled={saving||!form.name} style={{ flex:1, padding:'10px', borderRadius:8, border:'none', background:'#2F6DB5', color:'#fff', fontSize:14, fontWeight:500, cursor:'pointer', fontFamily:'inherit', opacity:saving||!form.name?0.6:1 }}>{saving?'Saving…':editId?'Save Changes':'Add Item'}</button>
+          </div>
+        </Modal>
+      )}
+
+      {modal==='linepay' && (
+        <Modal title="Add payment" onClose={()=>{setModal(null);setEditId(null);setForm({})}}>
+          <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
+            <div style={{ fontSize:13, color:'#344054', background:'#F2F4F7', borderRadius:8, padding:'10px 12px' }}>{form.description}</div>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+              <div><label style={lbl}>Amount paid ({cur()}) *</label><input type="number" style={inp} value={form.amount??''} onChange={e=>setForm({...form,amount:e.target.value})}/></div>
+              <div><label style={lbl}>Date paid</label><input type="date" style={inp} value={form.spent_on??''} onChange={e=>setForm({...form,spent_on:e.target.value})}/></div>
+            </div>
+            <div><label style={lbl}>Note (optional)</label><input style={inp} value={form.notes??''} onChange={e=>setForm({...form,notes:e.target.value})} placeholder="e.g. receipt number, J$ amount"/></div>
+            <div style={{ fontSize:12, color:'#667085' }}>This counts once: it lowers what is outstanding on this line and adds to the project's Spent.</div>
+          </div>
+          <div style={{ display:'flex', gap:10, marginTop:24 }}>
+            <button onClick={()=>{setModal(null);setEditId(null);setForm({})}} style={{ flex:1, padding:'10px', borderRadius:8, border:'1px solid #E5E7EB', background:'#fff', fontSize:14, cursor:'pointer', fontFamily:'inherit' }}>Cancel</button>
+            <button onClick={()=>save('dev_expenses',{project_id:form.project_id,budget_item_id:form.budget_item_id,description:form.description,amount:parseFloat(form.amount)||0,spent_on:form.spent_on,notes:form.notes,from_savings:false})} disabled={saving||!(parseFloat(form.amount)>0)} style={{ flex:1, padding:'10px', borderRadius:8, border:'none', background:'#2F6DB5', color:'#fff', fontSize:14, fontWeight:500, cursor:'pointer', fontFamily:'inherit', opacity:saving||!(parseFloat(form.amount)>0)?0.6:1 }}>{saving?'Saving…':'Save payment'}</button>
           </div>
         </Modal>
       )}
