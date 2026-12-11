@@ -185,7 +185,8 @@ export async function scanDependencies(): Promise<{ findings: Omit<Finding, 'sin
     for (const d of det) {
       if (!d) continue
       const sev = sevOf(d.v?.database_specific?.severity ?? '')
-      const fixed = (d.v?.affected ?? []).flatMap((a: any) => (a.ranges ?? []).flatMap((r: any) => (r.events ?? []).map((e: any) => e.fixed))).find(Boolean)
+      const allFixed: string[] = (d.v?.affected ?? []).flatMap((a: any) => (a.ranges ?? []).flatMap((r: any) => (r.events ?? []).map((e: any) => e.fixed))).filter(Boolean)
+      const fixed = allFixed.find(x => x.split('.')[0] === String(d.h.p.version).split('.')[0]) ?? allFixed[0] // the fix for the major version we actually run
       f.push(mk('dep:' + d.h.p.name, sev, `${d.h.p.name} ${d.h.p.version} has a known weakness`, `${String(d.v?.summary ?? d.h.id).slice(0, 160)} (${d.h.id}).`, { fp: `dep:${d.h.p.name}:${d.h.id}`, fix: fixed ? `Update ${d.h.p.name} to ${fixed} or newer, run the checks, then deploy.` : undefined }))
     }
     return { findings: f, checks: pkgs.length }
