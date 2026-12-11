@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-11', title: 'Cyber Center protects us first', text: 'Cyber Center → Our own protection now scans our website and portal every hour by itself, checks our inbox for scams, scores each site, explains every finding in plain English and sends a portal alert for anything new.' },
   { date: '2026-12-11', title: 'Platform Owner icons', text: 'Each Platform Owner tab now has its own icon (Customer Onboarding, Cash Safety, Cyber Center, Audit Log and Notes) instead of sharing the same one.' },
   { date: '2026-12-11', title: 'Cyber Center moves', text: 'The Cyber Center globe now spins faster and the Network Traffic lines ripple like radio waves while still showing your real readings.' },
   { date: '2026-12-11', title: 'Cyber Center', text: 'Settings → Platform Owner → Cyber Center is a new white threat monitor for NOVOURQ CYBER with a live attack globe, blocked and open incidents, network traffic, log storage, a world map of where threats come from, an events log and a signed scope register (platform owner only).' },

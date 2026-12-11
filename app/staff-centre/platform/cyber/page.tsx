@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { C, CrmPage, CrmHeader, Body, Loading, Empty } from '../../../../components/crm/Page'
 import { ownerFetch } from '../../../../lib/platform-fetch'
 import { Globe, DotMap, CYBER as K } from '../../../../components/cyber/Globe'
-import { KIND_LABEL, countryPoint, exampleDash, type CyberDash, type CyberEvent } from '../../../../lib/cyber-geo'
+import { KIND_LABEL, countryPoint, exampleDash, type CyberDash, type CyberEvent, type CyberFinding } from '../../../../lib/cyber-geo'
 
 const MONO = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 const num = (n: number) => n.toLocaleString('en-GB')
@@ -35,6 +35,14 @@ const pill = (st: string): React.CSSProperties => {
 }
 const input: React.CSSProperties = { padding: '8px 10px', borderRadius: 8, border: '1px solid ' + K.line, fontFamily: 'inherit', fontSize: 13, background: '#fff', color: K.ink, boxSizing: 'border-box', width: '100%' }
 const sel: React.CSSProperties = { padding: '7px 10px', borderRadius: 8, border: '1px solid ' + K.line, fontFamily: MONO, fontSize: 12.5, background: '#fff', color: K.ink }
+
+
+const scoreColor = (s: number | null) => s === null ? K.faint : s >= 90 ? K.green : s >= 70 ? K.amber : K.red
+const sevPill = (s: string): React.CSSProperties => { const m: Record<string, [string, string]> = { critical: ['#FDECEE', K.red], high: ['#FDECEE', K.red], medium: ['#FFF3E3', K.amber], low: ['#EEF2F7', K.muted] }; const [bg, fg] = m[s] ?? m.low; return { fontFamily: MONO, fontSize: 11, padding: '2px 9px', borderRadius: 999, background: bg, color: fg, border: '1px solid ' + fg + '33', textTransform: 'capitalize', whiteSpace: 'nowrap' } }
+function Ring({ score }: { score: number | null }) {
+  const r = 26, c = 2 * Math.PI * r, v = score ?? 0
+  return <svg width="68" height="68" viewBox="0 0 68 68" role="img" aria-label={`Security score ${score ?? 'not scanned yet'}`}><circle cx="34" cy="34" r={r} fill="none" stroke="#E9EFF7" strokeWidth="6" /><circle cx="34" cy="34" r={r} fill="none" stroke={scoreColor(score)} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} transform="rotate(-90 34 34)" /><text x="34" y="39" textAnchor="middle" fontFamily={MONO} fontSize="16" fill={K.ink}>{score ?? '–'}</text></svg>
+}
 
 function Tile({ icon, label, value, cur, prev, goodWhenUp, since }: { icon: string; label: string; value: number; cur: number; prev: number; goodWhenUp?: boolean; since: string }) {
   const pct = prev ? Math.round(((cur - prev) / prev) * 100) : null
@@ -130,6 +138,8 @@ export default function CyberCenterPage() {
   const [err, setErr] = useState('')
   const [demo, setDemo] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [scanning, setScanning] = useState(false)
+  const [scanMsg, setScanMsg] = useState('')
   const [f, setF] = useState({ client: '', scope: '', signed_at: '', expires_at: '' })
   const example = useMemo(() => exampleDash(), [])
 
@@ -140,6 +150,8 @@ export default function CyberCenterPage() {
   useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t) }, [load])
 
   const act = async (body: any) => { setBusy(true); const r = await ownerFetch('/api/platform/cyber', { method: 'POST', body: JSON.stringify(body) }); setBusy(false); if (!r.ok) setErr(r.data?.error || 'Could not save'); await load(); return r.ok }
+
+  const scanNow = async () => { setScanning(true); setScanMsg(''); const r = await ownerFetch('/api/platform/cyber', { method: 'POST', body: JSON.stringify({ action: 'scan' }) }); setScanning(false); setScanMsg(r.ok ? `Scan finished${r.data?.newAlerts ? `: ${r.data.newAlerts} new alert(s) sent to your portal` : ': nothing new found'}.` : (r.data?.error || 'Scan failed')); await load() }
 
   if (err && !d) return <CrmPage><CrmHeader theme="blue" title="Cyber Center" /><Body><Empty>{err}</Empty></Body></CrmPage>
   if (!d) return <Loading />
@@ -257,6 +269,69 @@ export default function CyberCenterPage() {
               )}
             </div>
           </div>
+        </div>
+
+
+        <div style={{ ...card, padding: '16px 18px', marginTop: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <div style={{ ...cap, fontSize: 14 }}>Our own protection</div>
+              <div style={{ fontSize: 12.5, color: K.muted, maxWidth: 680, lineHeight: 1.55, marginTop: 3 }}>NOVOURQ CYBER tests itself first. Every hour it scans our website and portal, checks our code libraries for known weaknesses, watches our email domains for forgery and our inbox for scams, then sends a portal alert for anything new. You do not need to do anything; open a finding to learn what it means.</div>
+            </div>
+            <button onClick={scanNow} disabled={scanning || demo} title={demo ? 'Preview only' : 'Runs the hourly scan now'} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: K.accent, color: '#fff', fontFamily: MONO, fontSize: 12.5, cursor: demo ? 'not-allowed' : 'pointer', opacity: scanning || demo ? 0.6 : 1 }}>{scanning ? 'Scanning…' : 'Scan now'}</button>
+          </div>
+          {scanMsg && <div style={{ fontSize: 12.5, color: K.muted, marginTop: 8 }}>{scanMsg}</div>}
+          {!demo && d.selfNeedsMigration && <div style={{ fontSize: 13, color: K.ink, marginTop: 12 }}>Run <b>migrations/cyber-self-protection.sql</b> in the Supabase SQL Editor to switch the self-scan on.</div>}
+          {v.targets.length === 0 && !d.selfNeedsMigration && <div style={{ fontSize: 13, color: K.faint, marginTop: 12 }}>The first scan runs within the hour, or press Scan now.</div>}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12, marginTop: 14 }}>
+            {v.targets.map(x => (
+              <div key={x.id} style={{ border: '1px solid ' + K.line, borderRadius: 10, padding: '12px 14px', display: 'flex', gap: 14, alignItems: 'center' }}>
+                <Ring score={x.score} />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 600, color: K.ink, fontSize: 14 }}>{x.label}</div>
+                  <div style={{ fontFamily: MONO, fontSize: 11.5, color: K.faint, overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.url.replace(/^https?:\/\//, '')}</div>
+                  <div style={{ fontFamily: MONO, fontSize: 11.5, color: K.muted, marginTop: 6 }}>{x.last_scan_at ? `Scanned ${ago(x.last_scan_at)} ago` : 'Not scanned yet'}{x.checks ? ` · ${x.passed} of ${x.checks} checks passed` : ''}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          {(() => {
+            const all: (CyberFinding & { site: string })[] = v.targets.flatMap(x => x.findings.map(f => ({ ...f, site: x.label }))).sort((a, b) => ['critical', 'high', 'medium', 'low'].indexOf(a.severity) - ['critical', 'high', 'medium', 'low'].indexOf(b.severity))
+            if (!v.targets.length) return null
+            if (!all.length) return <div style={{ fontSize: 13, color: K.green, marginTop: 14 }}>Everything checked is clean right now.</div>
+            return (
+              <div style={{ marginTop: 14 }}>
+                <div style={{ fontFamily: MONO, fontSize: 12, color: K.muted, marginBottom: 6 }}>Findings ({all.length}). Open one to learn about it.</div>
+                {all.map(f => (
+                  <details key={f.site + f.fp} style={{ borderTop: '1px solid #EDF2F9', padding: '8px 0' }}>
+                    <summary style={{ cursor: 'pointer', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', listStyle: 'none' }}>
+                      <span style={sevPill(f.severity)}>{f.severity}</span>
+                      <span style={{ fontSize: 13.5, color: K.ink, flex: 1, minWidth: 200 }}>{f.title}</span>
+                      <span style={{ fontFamily: MONO, fontSize: 11.5, color: K.faint }}>{f.site} · found {ago(f.since)} ago</span>
+                    </summary>
+                    <div style={{ display: 'grid', gap: 8, padding: '10px 0 4px 4px', fontSize: 13, lineHeight: 1.6, color: K.ink }}>
+                      <div style={{ color: K.muted }}>{f.detail}</div>
+                      <div><b>What this is.</b> {f.what}</div>
+                      <div><b>Why it matters.</b> {f.why}</div>
+                      <div><b>How it gets fixed.</b> {f.fix}</div>
+                      {f.ai_note && <div style={{ background: '#F4F8FD', border: '1px solid ' + K.line, borderRadius: 8, padding: '8px 12px' }}><b>Our AI analyst says.</b> {f.ai_note}</div>}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            )
+          })()}
+          {v.scams.length > 0 && (
+            <div style={{ marginTop: 16 }}>
+              <div style={{ fontFamily: MONO, fontSize: 12, color: K.muted, marginBottom: 6 }}>Scams caught in our inbox</div>
+              {v.scams.map(s => (
+                <details key={s.id} style={{ borderTop: '1px solid #EDF2F9', padding: '8px 0' }}>
+                  <summary style={{ cursor: 'pointer', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', listStyle: 'none' }}><span style={sevPill(s.severity)}>{s.severity}</span><span style={{ fontSize: 13.5, color: K.ink, flex: 1, minWidth: 200 }}>{s.title}</span><span style={{ fontFamily: MONO, fontSize: 11.5, color: K.faint }}>{ago(s.occurred_at)} ago</span></summary>
+                  <div style={{ fontSize: 13, lineHeight: 1.6, color: K.ink, padding: '8px 0 4px 4px' }}><div style={{ color: K.muted }}>{s.detail}</div><div style={{ marginTop: 6 }}><b>What to do.</b> Do not click links or open attachments. If it claims to be from someone you know, phone them on a number you already trust. Delete it or mark it as spam.</div></div>
+                </details>
+              ))}
+            </div>
+          )}
         </div>
 
         <div style={{ ...card, padding: '16px 18px', marginTop: 16 }}>

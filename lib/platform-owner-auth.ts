@@ -8,7 +8,12 @@ import { isPlatformOwnerEmail } from '@/lib/platform-owner'
 
 export async function requireOwner(req: NextRequest): Promise<Caller | null> {
   const c = await getCaller(req)
-  return c && isPlatformOwnerEmail(c.email) ? c : null
+  if (c && isPlatformOwnerEmail(c.email)) return c
+  // Someone is reaching for owner-only data: the Cyber Center records it (signed in = worth an alert, not signed in = noise).
+  const { cyberNoteAttack } = await import('@/lib/cyber')
+  if (c) await cyberNoteAttack(req, 'privilege_abuse', 'medium', 'A signed-in user tried to open owner-only data', `${c.email} called ${req.nextUrl.pathname}, which only the platform owner may use.`)
+  else await cyberNoteAttack(req, 'port_scan', 'low', 'Unsigned request to owner-only data', `Someone called ${req.nextUrl.pathname} without being signed in.`)
+  return null
 }
 
 // Readable names for client companies: the company name from their invoice settings,

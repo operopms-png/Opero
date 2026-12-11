@@ -2,11 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
 import { requireOwner } from '@/lib/platform-owner-auth'
 import { cyberDashboard, cyberLogEvent, cyberSetStatus } from '@/lib/cyber'
+import { runSelfScan } from '@/lib/cyber-scan'
+
+export const maxDuration = 60
 
 // Platform Owner → Cyber Center. Owner login only (requireOwner). Data is filed under the owner's own business.
 // GET ?days=1|7|30 &client=… &hours=1|24|168 (traffic window) gives the whole dashboard.
 // POST { action: 'status', id | kind, status } records a decision · { action: 'event', … } logs an event by hand
-//      { action: 'engagement', client, scope, signed_at?, expires_at? } adds a signed scope · { action: 'end_engagement', id }
+//      { action: 'scan' } runs the self-scan now (the hourly job does the same) · { action: 'engagement', client, scope, signed_at?, expires_at? } adds a signed scope · { action: 'end_engagement', id }
 export async function GET(req: NextRequest) {
   const c = await requireOwner(req)
   if (!c) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
@@ -20,6 +23,10 @@ export async function POST(req: NextRequest) {
   const c = await requireOwner(req)
   if (!c) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   const b = await req.json().catch(() => ({}))
+  if (b.action === 'scan') {
+    const r = await runSelfScan(c.uid, { deps: true })
+    return NextResponse.json(r, { status: 'error' in r ? 400 : 200 })
+  }
   if (b.action === 'status') {
     const r = await cyberSetStatus(c.uid, c.name || c.email, String(b.status ?? ''), { id: b.id, kind: b.kind })
     return NextResponse.json(r, { status: r.error ? 400 : 200 })

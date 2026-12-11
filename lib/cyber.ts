@@ -4,7 +4,8 @@
 // /api/cyber/ingest, from the AI agents, or are added by hand. Nothing here ever blocks traffic by itself: marking
 // an event Blocked records the decision, and a connected firewall or the monitoring tool does the actual blocking.
 import { serviceClient as db } from '@/lib/admin-auth'
-import { KIND_LABEL, countryPoint, type CyberDash, type CyberEvent } from '@/lib/cyber-geo'
+import { KIND_LABEL, countryPoint, type CyberDash, type CyberEvent, type CyberTarget } from '@/lib/cyber-geo'
+import { aiAlert } from '@/lib/push'
 
 const DAY = 86400000
 const SEVERITIES = ['low', 'medium', 'high', 'critical']
@@ -54,7 +55,7 @@ export async function cyberDashboard(biz: string, days = 1, client = '', traffic
   const now = Date.now()
   const since = new Date(now - days * DAY).toISOString()
   const prevSince = new Date(now - 2 * days * DAY).toISOString()
-  const empty: CyberDash = { days, clients: [], totals: zero(), previous: zero(), traffic: [], storage: null, distribution: [], events: [], engagements: [], hasData: false }
+  const empty: CyberDash = { targets: [], scams: [], days, clients: [], totals: zero(), previous: zero(), traffic: [], storage: null, distribution: [], events: [], engagements: [], hasData: false }
   const ev = await db.from('cyber_events').select('*').eq('business_id', biz).gte('occurred_at', prevSince).order('occurred_at', { ascending: false }).limit(20000)
   if (ev.error) return isMissingTable(ev.error) ? { ...empty, needsMigration: true } : empty
   let rows = (ev.data ?? []) as any[]
@@ -76,13 +77,16 @@ export async function cyberDashboard(biz: string, days = 1, client = '', traffic
     d.count += n(r.count); dist.set(code, d)
   }
   const eng = ((en.data ?? []) as any[])
+  const tg = await db.from('cyber_targets').select('id,label,url,kind,last_scan_at,score,findings,state').eq('business_id', biz).order('created_at', { ascending: true })
+  const targets: CyberTarget[] = ((tg.data ?? []) as any[]).map(x => ({ id: x.id, label: x.label, url: x.url, kind: x.kind, last_scan_at: x.last_scan_at, score: x.score, findings: x.findings ?? [], passed: n(x.state?.passed), checks: n(x.state?.checks) }))
   return {
     days, clients: Array.from(new Set([...clients, ...eng.map(e => e.client)])).sort(),
     totals: tally(cur), previous: tally(prev),
     traffic: ((mt.data ?? []) as any[]).map(m => ({ t: m.bucket, inbound: n(m.inbound_gbps), outbound: n(m.outbound_gbps) })),
     storage: st.data ? { used: n(st.data.used_tb), total: n(st.data.total_tb), compression: st.data.compression_pct === null ? null : n(st.data.compression_pct) } : null,
     distribution: Array.from(dist.values()).sort((a, b) => b.count - a.count).slice(0, 40),
-    events: cur.slice(0, 60) as CyberEvent[], engagements: eng, hasData: rows.length > 0,
+    events: cur.slice(0, 60) as CyberEvent[], engagements: eng, hasData: rows.length > 0 || targets.length > 0,
+    targets, selfNeedsMigration: !!tg.error && isMissingTable(tg.error), scams: rows.filter(r => r.kind === 'phishing' && r.source === 'scanner').slice(0, 8) as CyberEvent[],
   }
 }
 
@@ -94,11 +98,13 @@ export async function cyberSummaryText(biz: string): Promise<string> {
   const t = d.totals, p = d.previous
   const chg = (a: number, b: number) => (b ? `${a >= b ? '+' : ''}${Math.round(((a - b) / b) * 100)}% vs the day before` : 'no earlier day to compare')
   const open = d.events.filter(e => e.status === 'open').slice(0, 6)
+  const posture = d.targets.length ? 'Our own protection (hourly self-scan): ' + d.targets.map(x => `${x.label} scores ${x.score ?? '?'}/100 with ${x.findings.length} open finding(s)${x.findings[0] ? ', top: ' + x.findings[0].title : ''}`).join('; ') + '.' : ''
   return [
+    posture,
     `Last 24 hours: ${t.attacks} attacks detected (${chg(t.attacks, p.attacks)}), ${t.blocked} blocked, ${t.failedLogins} failed logins, ${t.open} open incidents.`,
     open.length ? 'Open now:\n' + open.map(e => `- [${e.id}] ${e.severity.toUpperCase()} ${e.title}${e.client ? ' (' + e.client + ')' : ''}${e.src_country ? ', from ' + e.src_country : ''}: ${e.detail ?? ''}`).join('\n') : 'No open events.',
     `Signed scopes on the register: ${d.engagements.filter(e => e.status === 'active').length} active. Nothing may be tested without one.`,
-  ].join('\n')
+  ].filter(Boolean).join('\n')
 }
 
 export async function cyberLogEvent(biz: string, raw: any, source: string) {
@@ -131,4 +137,25 @@ export async function ownerBusinessId(): Promise<string> {
     if (!data?.users?.length || data.users.length < 200) break
   }
   return ''
+}
+
+// A probe or attack on the portal itself (someone calling owner-only data, or guessing the intake key).
+// One event per source address per six hours with a running count, and one portal alert for the first.
+const noted = new Map<string, number>()
+export async function cyberNoteAttack(req: { headers: { get(k: string): string | null } }, kind: 'port_scan' | 'brute_force' | 'privilege_abuse', severity: 'low' | 'medium' | 'high', title: string, detail: string) {
+  try {
+    const ip = (req.headers.get('x-nf-client-connection-ip') || (req.headers.get('x-forwarded-for') ?? '').split(',')[0] || 'unknown').trim()
+    const key = kind + ip, now = Date.now()
+    if ((noted.get(key) ?? 0) > now - 600000) return
+    noted.set(key, now)
+    const biz = await ownerBusinessId(); if (!biz) return
+    const fp = `atk:${kind}:${ip}`
+    const { data: ex } = await db.from('cyber_events').select('id,count').eq('business_id', biz).eq('fingerprint', fp).gte('occurred_at', new Date(now - 6 * 3600000).toISOString()).limit(1)
+    if (ex?.length) { await db.from('cyber_events').update({ count: n(ex[0].count) + 1, occurred_at: new Date().toISOString() }).eq('id', ex[0].id); return }
+    let country = ''
+    try { country = JSON.parse(Buffer.from(req.headers.get('x-nf-geo') ?? '', 'base64').toString()).country?.code ?? '' } catch { /* no location header */ }
+    const r = await cyberLogEvent(biz, { kind, severity, title, detail, client: 'NOVOURQ portal', src_ip: ip, src_country: country, source: 'portal' }, 'portal')
+    if (r.id) await db.from('cyber_events').update({ fingerprint: fp }).eq('id', r.id)
+    if (severity !== 'low') await aiAlert(biz, `Security alert: ${title}`, detail, '/staff-centre/platform/cyber')
+  } catch { /* watching must never break a request */ }
 }

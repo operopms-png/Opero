@@ -6,7 +6,12 @@ export type CyberEvent = {
   dst_country?: string | null; dst_lat?: number | null; dst_lon?: number | null
   count: number; source?: string
 }
+export type CyberFinding = { id: string; fp: string; severity: 'low' | 'medium' | 'high' | 'critical'; title: string; detail: string; what: string; why: string; fix: string; since: string; ai_note?: string }
+export type CyberTarget = { id: string; label: string; url: string; kind: string; last_scan_at: string | null; score: number | null; findings: CyberFinding[]; passed: number; checks: number }
 export type CyberDash = {
+  targets: CyberTarget[]
+  scams: CyberEvent[]
+  selfNeedsMigration?: boolean
   needsMigration?: boolean
   days: number
   clients: string[]
@@ -72,5 +77,14 @@ export function exampleDash(): CyberDash {
     traffic, storage: { used: 2.04, total: 3, compression: 10 },
     distribution: dist.map(([c, n]) => { const p = countryPoint(c)!; return { country: c, lat: p.lat, lon: p.lon, count: n } }),
     events, engagements: [], hasData: true,
+    scams: [{ ...events[0], id: 'x-scam', kind: 'phishing', severity: 'high', status: 'open', title: 'Possible scam email: Urgent: your Microsoft 365 password expires', detail: 'From Microsoft Support <alerts@secure-mail-update.xyz>. Claims to be microsoft but is sent from secure-mail-update.xyz. Pressure wording: "password expires". A link shows microsoft.com but really goes to login-check.xyz.', occurred_at: new Date(now - 50 * m).toISOString() }],
+    targets: [
+      { id: 't1', label: 'NOVOURQ website', url: 'https://thenovourq.com', kind: 'website', last_scan_at: new Date(now - 12 * m).toISOString(), score: 87, passed: 21, checks: 24, findings: [
+        { id: 'dmarc_weak:thenovourq.com', fp: 'dmarc_weak:thenovourq.com', severity: 'low', title: 'thenovourq.com: DMARC only monitors', detail: 'v=DMARC1; p=none', what: 'The DMARC record only monitors (p=none) and blocks nothing.', why: 'Fake emails pretending to be you still get delivered.', fix: 'After a few weeks of clean reports, change p=none to p=quarantine, then p=reject.', since: new Date(now - 9 * 864e5).toISOString() },
+        { id: 'csp', fp: 'csp', severity: 'low', title: 'thenovourq.com: no Content-Security-Policy', detail: 'No limit on which scripts may run on the page.', what: 'There is no Content-Security-Policy header.', why: 'It limits which scripts may run on the page, so a hacker who injects a script cannot easily steal data.', fix: 'Add a policy gradually: start in report-only mode, list the scripts you really use, then enforce.', since: new Date(now - 9 * 864e5).toISOString() },
+        { id: 'tls_expiry:thenovourq.com', fp: 'tls_expiry:thenovourq.com', severity: 'medium', title: 'thenovourq.com: certificate expires in 18 days', detail: 'It should renew itself, so check that it is.', what: 'The HTTPS certificate is close to expiring.', why: 'When it expires, every visitor gets a full-page security warning and stops trusting the site.', fix: "Normally automatic. If it is not renewing, recheck the domain's DNS and certificate settings.", ai_note: 'This is not urgent yet, because these certificates usually renew themselves. Open your hosting dashboard this week and confirm auto-renew is on.', since: new Date(now - 1 * 864e5).toISOString() },
+      ] },
+      { id: 't2', label: 'NOVOURQ portal', url: 'https://app.thenovourq.com', kind: 'portal', last_scan_at: new Date(now - 12 * m).toISOString(), score: 100, passed: 52, checks: 52, findings: [] },
+    ],
   }
 }

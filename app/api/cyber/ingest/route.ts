@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
-import { normaliseEvent, ownerBusinessId } from '@/lib/cyber'
+import { normaliseEvent, ownerBusinessId, cyberNoteAttack } from '@/lib/cyber'
 import { timingSafeEqual } from 'crypto'
 
 // Cyber Center intake for monitoring tools (Wazuh, scripts, the AI agents' own scanners).
@@ -13,7 +13,10 @@ export async function POST(req: NextRequest) {
   const key = process.env.CYBER_INGEST_KEY ?? ''
   const given = req.headers.get('x-cyber-key') ?? ''
   const a = Buffer.from(given), b = Buffer.from(key)
-  if (!key || a.length !== b.length || !timingSafeEqual(a, b)) return NextResponse.json({ error: 'Not authorized' }, { status: 401 })
+  if (!key || a.length !== b.length || !timingSafeEqual(a, b)) {
+    if (given) await cyberNoteAttack(req, 'brute_force', 'medium', 'Wrong key sent to the Cyber Center intake', 'Someone tried to send events to /api/cyber/ingest with a key that does not match.')
+    return NextResponse.json({ error: 'Not authorized' }, { status: 401 })
+  }
   const biz = await ownerBusinessId()
   if (!biz) return NextResponse.json({ error: 'Platform owner account not found' }, { status: 500 })
   const body = await req.json().catch(() => ({}))
