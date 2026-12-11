@@ -8,6 +8,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { C, CrmPage, CrmHeader, Body, Loading, Empty } from '../../../../components/crm/Page'
 import { ownerFetch } from '../../../../lib/platform-fetch'
 import { Globe, DotMap, CYBER as K } from '../../../../components/cyber/Globe'
+import { Programme } from '../../../../components/cyber/Programme'
+import { exampleItems, type RegItem } from '../../../../lib/cyber-programme'
 import { KIND_LABEL, countryPoint, exampleDash, type CyberDash, type CyberEvent, type CyberFinding } from '../../../../lib/cyber-geo'
 
 const MONO = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
@@ -137,6 +139,7 @@ export default function CyberCenterPage() {
   const [d, setD] = useState<CyberDash | null>(null)
   const [err, setErr] = useState('')
   const [demo, setDemo] = useState(false)
+  const [pItems, setPItems] = useState<RegItem[]>(() => exampleItems())
   const [busy, setBusy] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [scanMsg, setScanMsg] = useState('')
@@ -333,6 +336,13 @@ export default function CyberCenterPage() {
             </div>
           )}
         </div>
+
+        {!demo && d.programmeNeedsMigration && <div style={{ ...card, padding: '12px 16px', marginTop: 16, fontSize: 13.5, color: K.ink }}>Run <b>migrations/cyber-programme.sql</b> in the Supabase SQL Editor to switch on the Security programme registers. Press Preview example to see how they will look.</div>}
+        {(demo || !d.programmeNeedsMigration) && <Programme items={demo ? pItems : v.items} readOnly={busy}
+          input={{ items: demo ? pItems : v.items, scanScores: v.targets.map(x => x.score ?? 0), lastScanAt: v.targets[0]?.last_scan_at ?? null, events30d: v.events.length, resolved30d: v.events.filter(e => e.status !== 'open').length, hasScope: v.engagements.length > 0 }}
+          onAdd={(register, f) => demo ? setPItems(x => [...x, { id: 'n' + Date.now(), register, title: f.title, status: 'open', rating: f.rating as RegItem['rating'], owner: f.owner || null, due: f.due || null, notes: null }]) : act({ action: 'item_add', register, title: f.title, rating: f.rating, owner: f.owner, due: f.due })}
+          onStatus={(id, status) => demo ? setPItems(x => x.map(i => i.id === id ? { ...i, status } : i)) : act({ action: 'item_status', id, status })}
+          onDelete={id => demo ? setPItems(x => x.filter(i => i.id !== id)) : act({ action: 'item_delete', id })} />}
 
         <div style={{ ...card, padding: '16px 18px', marginTop: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 6 }}>

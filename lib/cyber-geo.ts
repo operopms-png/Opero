@@ -1,4 +1,5 @@
 // Cyber Center: shared types and country positions. No imports, so the page and the server can both use it.
+import type { RegItem } from './cyber-programme'
 export type CyberEvent = {
   id: string; occurred_at: string; kind: string; severity: 'low' | 'medium' | 'high' | 'critical'; status: 'open' | 'resolved' | 'blocked' | 'ignored'
   title: string; detail?: string | null; client?: string | null; asset?: string | null; src_ip?: string | null
@@ -9,6 +10,8 @@ export type CyberEvent = {
 export type CyberFinding = { id: string; fp: string; severity: 'low' | 'medium' | 'high' | 'critical'; title: string; detail: string; what: string; why: string; fix: string; since: string; ai_note?: string }
 export type CyberTarget = { id: string; label: string; url: string; kind: string; last_scan_at: string | null; score: number | null; findings: CyberFinding[]; passed: number; checks: number }
 export type CyberDash = {
+  items: RegItem[]
+  programmeNeedsMigration?: boolean
   targets: CyberTarget[]
   scams: CyberEvent[]
   selfNeedsMigration?: boolean
@@ -78,6 +81,7 @@ export function exampleDash(): CyberDash {
     distribution: dist.map(([c, n]) => { const p = countryPoint(c)!; return { country: c, lat: p.lat, lon: p.lon, count: n } }),
     events, engagements: [], hasData: true,
     scams: [{ ...events[0], id: 'x-scam', kind: 'phishing', severity: 'high', status: 'open', title: 'Possible scam email: Urgent: your Microsoft 365 password expires', detail: 'From Microsoft Support <alerts@secure-mail-update.xyz>. Claims to be microsoft but is sent from secure-mail-update.xyz. Pressure wording: "password expires". A link shows microsoft.com but really goes to login-check.xyz.', occurred_at: new Date(now - 50 * m).toISOString() }],
+    items: [],
     targets: [
       { id: 't1', label: 'NOVOURQ website', url: 'https://thenovourq.com', kind: 'website', last_scan_at: new Date(now - 12 * m).toISOString(), score: 87, passed: 21, checks: 24, findings: [
         { id: 'dmarc_weak:thenovourq.com', fp: 'dmarc_weak:thenovourq.com', severity: 'low', title: 'thenovourq.com: DMARC only monitors', detail: 'v=DMARC1; p=none', what: 'The DMARC record only monitors (p=none) and blocks nothing.', why: 'Fake emails pretending to be you still get delivered.', fix: 'After a few weeks of clean reports, change p=none to p=quarantine, then p=reject.', since: new Date(now - 9 * 864e5).toISOString() },

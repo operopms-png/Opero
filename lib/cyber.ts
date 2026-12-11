@@ -6,6 +6,7 @@
 import { serviceClient as db } from '@/lib/admin-auth'
 import { KIND_LABEL, countryPoint, type CyberDash, type CyberEvent, type CyberTarget } from '@/lib/cyber-geo'
 import { aiAlert } from '@/lib/push'
+import { ALL_REGISTERS, posture, type RegItem } from '@/lib/cyber-programme'
 
 const DAY = 86400000
 const SEVERITIES = ['low', 'medium', 'high', 'critical']
@@ -55,7 +56,7 @@ export async function cyberDashboard(biz: string, days = 1, client = '', traffic
   const now = Date.now()
   const since = new Date(now - days * DAY).toISOString()
   const prevSince = new Date(now - 2 * days * DAY).toISOString()
-  const empty: CyberDash = { targets: [], scams: [], days, clients: [], totals: zero(), previous: zero(), traffic: [], storage: null, distribution: [], events: [], engagements: [], hasData: false }
+  const empty: CyberDash = { items: [], targets: [], scams: [], days, clients: [], totals: zero(), previous: zero(), traffic: [], storage: null, distribution: [], events: [], engagements: [], hasData: false }
   const ev = await db.from('cyber_events').select('*').eq('business_id', biz).gte('occurred_at', prevSince).order('occurred_at', { ascending: false }).limit(20000)
   if (ev.error) return isMissingTable(ev.error) ? { ...empty, needsMigration: true } : empty
   let rows = (ev.data ?? []) as any[]
@@ -77,6 +78,8 @@ export async function cyberDashboard(biz: string, days = 1, client = '', traffic
     d.count += n(r.count); dist.set(code, d)
   }
   const eng = ((en.data ?? []) as any[])
+  const pr = await db.from('cyber_register_items').select('id,register,title,status,rating,owner,due,notes').eq('business_id', biz).order('created_at', { ascending: true }).limit(5000)
+  const items = ((pr.data ?? []) as any[]) as RegItem[]
   const tg = await db.from('cyber_targets').select('id,label,url,kind,last_scan_at,score,findings,state').eq('business_id', biz).order('created_at', { ascending: true })
   const targets: CyberTarget[] = ((tg.data ?? []) as any[]).map(x => ({ id: x.id, label: x.label, url: x.url, kind: x.kind, last_scan_at: x.last_scan_at, score: x.score, findings: x.findings ?? [], passed: n(x.state?.passed), checks: n(x.state?.checks) }))
   return {
@@ -86,8 +89,19 @@ export async function cyberDashboard(biz: string, days = 1, client = '', traffic
     storage: st.data ? { used: n(st.data.used_tb), total: n(st.data.total_tb), compression: st.data.compression_pct === null ? null : n(st.data.compression_pct) } : null,
     distribution: Array.from(dist.values()).sort((a, b) => b.count - a.count).slice(0, 40),
     events: cur.slice(0, 60) as CyberEvent[], engagements: eng, hasData: rows.length > 0 || targets.length > 0,
+    items, programmeNeedsMigration: !!pr.error && isMissingTable(pr.error),
     targets, selfNeedsMigration: !!tg.error && isMissingTable(tg.error), scams: rows.filter(r => r.kind === 'phishing' && r.source === 'scanner').slice(0, 8) as CyberEvent[],
   }
+}
+
+// The security programme in a few lines for the AI: the five scores, and every open register item with its id.
+export function programmeText(d: CyberDash): string {
+  if (d.programmeNeedsMigration) return 'The security programme registers are not set up yet: migrations/cyber-programme.sql has not been run in Supabase.'
+  const areas = posture({ items: d.items, scanScores: d.targets.map(x => x.score ?? 0), lastScanAt: d.targets[0]?.last_scan_at ?? null, events30d: d.events.length, resolved30d: d.events.filter(e => e.status !== 'open').length, hasScope: d.engagements.length > 0 })
+  const open = d.items.filter(i => i.status !== 'done').slice(0, 25)
+  const label = (id: string) => ALL_REGISTERS.find(r => r.id === id)?.label ?? id
+  return 'Security programme (Settings, Platform Owner, Cyber Center, Security programme). Scores out of 5: ' + areas.map(a => `${a.label} ${a.score.toFixed(1)}`).join(', ') + '. Registers you can add to (use the id): ' + ALL_REGISTERS.map(r => `${r.id}=${r.label}`).join('; ') + '.\n' +
+    (open.length ? 'Open register items:\n' + open.map(i => `- [${i.id}] ${label(i.register)}: ${i.title}${i.rating ? ' (' + i.rating + ' risk)' : ''}${i.owner ? ', owner ' + i.owner : ''}${i.due ? ', due ' + i.due : ''}, ${i.status}`).join('\n') : 'No open register items.')
 }
 
 // A short plain-English picture for The Holy Trinity and The Holy Ghost. Platform owner only.
@@ -99,8 +113,10 @@ export async function cyberSummaryText(biz: string): Promise<string> {
   const chg = (a: number, b: number) => (b ? `${a >= b ? '+' : ''}${Math.round(((a - b) / b) * 100)}% vs the day before` : 'no earlier day to compare')
   const open = d.events.filter(e => e.status === 'open').slice(0, 6)
   const posture = d.targets.length ? 'Our own protection (hourly self-scan): ' + d.targets.map(x => `${x.label} scores ${x.score ?? '?'}/100 with ${x.findings.length} open finding(s)${x.findings[0] ? ', top: ' + x.findings[0].title : ''}`).join('; ') + '.' : ''
+  const prog = programmeText(d)
   return [
     posture,
+    prog,
     `Last 24 hours: ${t.attacks} attacks detected (${chg(t.attacks, p.attacks)}), ${t.blocked} blocked, ${t.failedLogins} failed logins, ${t.open} open incidents.`,
     open.length ? 'Open now:\n' + open.map(e => `- [${e.id}] ${e.severity.toUpperCase()} ${e.title}${e.client ? ' (' + e.client + ')' : ''}${e.src_country ? ', from ' + e.src_country : ''}: ${e.detail ?? ''}`).join('\n') : 'No open events.',
     `Signed scopes on the register: ${d.engagements.filter(e => e.status === 'active').length} active. Nothing may be tested without one.`,
@@ -158,4 +174,28 @@ export async function cyberNoteAttack(req: { headers: { get(k: string): string |
     if (r.id) await db.from('cyber_events').update({ fingerprint: fp }).eq('id', r.id)
     if (severity !== 'low') await aiAlert(biz, `Security alert: ${title}`, detail, '/staff-centre/platform/cyber')
   } catch { /* watching must never break a request */ }
+}
+
+// Security programme registers. Owner only; the caller has already checked. Same rules for the page, The Holy Trinity and The Holy Ghost.
+const REG_IDS = new Set(ALL_REGISTERS.map(r => r.id))
+const RATINGS = ['low', 'medium', 'high']
+const REG_STATUS = ['open', 'in_progress', 'done']
+export async function cyberRegisterAdd(biz: string, who: string, raw: any) {
+  const register = s(raw.register, 40).toLowerCase(), title = s(raw.title, 300)
+  if (!REG_IDS.has(register)) return { error: 'Unknown register. Use one of: ' + ALL_REGISTERS.map(r => r.id).join(', ') }
+  if (!title) return { error: 'A title is needed' }
+  const rating = RATINGS.includes(String(raw.rating)) ? String(raw.rating) : null
+  const status = REG_STATUS.includes(String(raw.status)) ? String(raw.status) : 'open'
+  const due = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.due ?? '')) ? String(raw.due) : null
+  const { data, error } = await db.from('cyber_register_items').insert({ business_id: biz, register, title, status, rating, owner: s(raw.owner, 120) || null, due, notes: s(raw.notes, 2000) || null, created_by: s(who, 120) }).select('id').single()
+  return { id: data?.id as string | undefined, error: error?.message }
+}
+export async function cyberRegisterSet(biz: string, id: string, status: string) {
+  if (!REG_STATUS.includes(status)) return { updated: 0, error: 'Status must be open, in_progress or done' }
+  const { data, error } = await db.from('cyber_register_items').update({ status, updated_at: new Date().toISOString() }).eq('business_id', biz).eq('id', id).select('id')
+  return { updated: data?.length ?? 0, error: error?.message }
+}
+export async function cyberRegisterDelete(biz: string, id: string) {
+  const { error } = await db.from('cyber_register_items').delete().eq('business_id', biz).eq('id', id)
+  return { error: error?.message }
 }

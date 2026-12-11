@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
 import { requireOwner } from '@/lib/platform-owner-auth'
-import { cyberDashboard, cyberLogEvent, cyberSetStatus } from '@/lib/cyber'
+import { cyberDashboard, cyberLogEvent, cyberSetStatus, cyberRegisterAdd, cyberRegisterSet, cyberRegisterDelete } from '@/lib/cyber'
 import { runSelfScan } from '@/lib/cyber-scan'
 
 export const maxDuration = 60
@@ -9,6 +9,7 @@ export const maxDuration = 60
 // Platform Owner → Cyber Center. Owner login only (requireOwner). Data is filed under the owner's own business.
 // GET ?days=1|7|30 &client=… &hours=1|24|168 (traffic window) gives the whole dashboard.
 // POST { action: 'status', id | kind, status } records a decision · { action: 'event', … } logs an event by hand
+//      { action: 'item_add', register, title, rating?, owner?, due?, notes? } · { action: 'item_status', id, status: open|in_progress|done } · { action: 'item_delete', id } work the security programme registers
 //      { action: 'scan' } runs the self-scan now (the hourly job does the same) · { action: 'engagement', client, scope, signed_at?, expires_at? } adds a signed scope · { action: 'end_engagement', id }
 export async function GET(req: NextRequest) {
   const c = await requireOwner(req)
@@ -27,6 +28,9 @@ export async function POST(req: NextRequest) {
     const r = await runSelfScan(c.uid, { deps: true })
     return NextResponse.json(r, { status: 'error' in r ? 400 : 200 })
   }
+  if (b.action === 'item_add') { const r = await cyberRegisterAdd(c.uid, c.name || c.email, b); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
+  if (b.action === 'item_status') { const r = await cyberRegisterSet(c.uid, String(b.id ?? ''), String(b.status ?? '')); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
+  if (b.action === 'item_delete') { const r = await cyberRegisterDelete(c.uid, String(b.id ?? '')); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
   if (b.action === 'status') {
     const r = await cyberSetStatus(c.uid, c.name || c.email, String(b.status ?? ''), { id: b.id, kind: b.kind })
     return NextResponse.json(r, { status: r.error ? 400 : 200 })

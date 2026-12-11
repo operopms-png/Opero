@@ -274,7 +274,7 @@ async function creatorDealFromReply(c: NonNullable<Awaited<ReturnType<typeof get
 async function cyberFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
   let out = text
   const arg = (m: RegExpMatchArray, k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
-  for (const tag of ['CYBER_EVENT', 'CYBER_DECIDE', 'CYBER_SCAN']) {
+  for (const tag of ['CYBER_EVENT', 'CYBER_DECIDE', 'CYBER_SCAN', 'CYBER_ITEM']) {
     const m = out.match(new RegExp('\\[\\[' + tag + '((?:"[^"]*"|[^\\]"])*)\\]\\]'))
     if (!m) continue
     out = out.replace(new RegExp('\\s*\\[\\[' + tag + '(?:"[^"]*"|[^\\]"])*\\]\\]\\s*', 'g'), '\n').trim()
@@ -286,6 +286,9 @@ async function cyberFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller
         const { runSelfScan } = await import('@/lib/cyber-scan')
         const r: any = await runSelfScan(c.uid, { deps: true })
         out += r.error ? `\n\n(${r.error})` : `\n\nScan finished: ${r.newAlerts} new alert(s). ` + (r.results ?? []).map((x: any) => `${x.label} scores ${x.score}/100 with ${x.findings} finding(s)`).join('; ') + '. Details are in Settings → Platform Owner → Cyber Center, under Our own protection.'
+      } else if (tag === 'CYBER_ITEM') {
+        const r: any = arg(m, 'id') ? await cy.cyberRegisterSet(c.uid, arg(m, 'id'), arg(m, 'status')) : await cy.cyberRegisterAdd(c.uid, 'The Holy Trinity', { register: arg(m, 'register'), title: arg(m, 'title'), rating: arg(m, 'rating'), owner: arg(m, 'owner'), due: arg(m, 'due'), notes: arg(m, 'notes') })
+        out += r.error ? `\n\n(I could not do that: ${r.error})` : arg(m, 'id') && !r.updated ? '\n\n(No register item matched that.)' : '\n\nDone. It is in Settings → Platform Owner → Cyber Center → Security programme.'
       } else if (tag === 'CYBER_EVENT') {
         const r = await cy.cyberLogEvent(c.uid, { kind: arg(m, 'kind'), severity: arg(m, 'severity'), title: arg(m, 'title'), detail: arg(m, 'detail'), client: arg(m, 'client'), src_country: arg(m, 'src_country'), dst_country: arg(m, 'dst_country'), src_ip: arg(m, 'src_ip'), count: Number(arg(m, 'count')) || 1 }, 'ai')
         out += r.error ? `\n\n(I could not log that: ${r.error})` : '\n\nLogged in Settings → Platform Owner → Cyber Center.'
