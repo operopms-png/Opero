@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-11', title: 'Rooms on a development', text: 'A new Rooms tab under Developments gives each room its own spending and construction diagrams, and your Porus Trinity Heights bedrooms are already in it.' },
   { date: '2026-12-11', title: 'Real Estate Intelligence by area', text: 'The page now shows a card for each area with what is inside it, and a separate Shared box for everything that works across every area.' },
   { date: '2026-12-11', title: 'Developments on the Dashboard', text: 'A new Developments box on the main Dashboard shows each project as a picture card with its status, steps done and spend.' },
   { date: '2026-12-11', title: 'Dashboard boxes now match in size', text: 'Today\'s schedule, Needs attention and Latest activity on the main Dashboard stay one height and scroll inside, so a long list no longer stretches the page.' },

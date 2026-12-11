@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { staffApi } from '@/lib/staff-api'
 
-type P = { id: string; name: string; location: string | null; status: string; image_url: string | null; budget: number; spent: number; steps: number; done: number; units: number }
+type P = { id: string; name: string; location: string | null; status: string; image_url: string | null; budget: number; spent: number; steps: number; done: number; units: number; rooms?: number; bedrooms?: number }
 const BABY = 'linear-gradient(135deg,#EAF3FC,#C9DEF3)', INK = '#1D4E89', SUB = '#4A6F98', LINE = '#C9DEF3', NAVY = '#0f2150'
 const STATUS: Record<string, [string, string]> = { active: ['Active', '#16A34A'], planning: ['Planning', '#D97706'], proposed: ['Proposed', '#2F5BD6'], on_hold: ['On hold', '#6B7FAE'], completed: ['Completed', '#0E7C55'], cancelled: ['Cancelled', '#8A8F98'] }
 const pretty = (s: string) => STATUS[s] ?? [s.replace(/_/g, ' ').replace(/^./, m => m.toUpperCase()), '#6B7FAE']
@@ -43,6 +43,7 @@ export default function DashboardDevelopments() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 8 }}>
                     <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: 5, background: col, color: '#fff', fontSize: 11, fontWeight: 600 }}>{label}</span>
                     {p.units > 0 && <span style={{ fontSize: 11.5, color: '#6b7fae' }}>{p.units} {p.units === 1 ? 'unit' : 'units'}</span>}
+                    {p.units === 0 && (p.bedrooms ?? 0) > 0 && <span style={{ fontSize: 11.5, color: '#6b7fae' }}>{p.bedrooms} {p.bedrooms === 1 ? 'bedroom' : 'bedrooms'}</span>}
                   </div>
                   <div style={{ height: 6, borderRadius: 3, background: '#e8eef8', marginTop: 10, overflow: 'hidden' }}><i style={{ display: 'block', height: '100%', width: `${pct}%`, background: '#2f5bd6' }} /></div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 11.5, color: '#6b7fae', marginTop: 6 }}>

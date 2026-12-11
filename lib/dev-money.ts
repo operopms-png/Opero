@@ -54,7 +54,30 @@ export async function devMoneySummary(businessId: string): Promise<string> {
   }).filter(Boolean)
   const phasing = await devPhasingSummary(businessId, projects, items || [], exps || [], sav || [])
   const docs = await devDocsSummary(businessId, projects)
-  return base + phasing + docs + (lines.length ? '\n\nLinked records (each is tied to a checklist step, so finishing the record ticks the step and ticking the step updates the record; project status moves forward by itself as phases complete):\n' + lines.join('\n') : '')
+  const roomsTxt = await devRoomsSummary(businessId, projects)
+  return base + phasing + docs + roomsTxt + (lines.length ? '\n\nLinked records (each is tied to a checklist step, so finishing the record ticks the step and ticking the step updates the record; project status moves forward by itself as phases complete):\n' + lines.join('\n') : '')
+}
+
+// Rooms (Real Estate Intelligence → Developments → Projects → Rooms): each room's spend (its tagged expenses) and its construction diagrams.
+async function devRoomsSummary(businessId: string, projects: any[]): Promise<string> {
+  const { data: rooms } = await db.from('dev_rooms').select('id,project_id,name,kind,floor,budget,sort_order').eq('user_id', businessId)
+  if (!rooms?.length) return ''
+  const [{ data: exps }, { data: docs }] = await Promise.all([
+    db.from('dev_expenses').select('room_id,amount').eq('user_id', businessId).not('room_id', 'is', null),
+    db.from('dev_documents').select('room_id,name').eq('user_id', businessId).not('room_id', 'is', null),
+  ])
+  const lines = projects.map((p: any) => {
+    const rs = rooms.filter((r: any) => r.project_id === p.id).sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+    if (!rs.length) return ''
+    const beds = rs.filter((r: any) => r.kind === 'Bedroom').length
+    const parts = rs.map((r: any) => {
+      const spent = (exps || []).filter((x: any) => x.room_id === r.id).reduce((s: number, x: any) => s + n(x.amount), 0)
+      const d = (docs || []).filter((x: any) => x.room_id === r.id)
+      return `${r.name} (${String(r.kind).toLowerCase()}${r.floor ? ', ' + String(r.floor).toLowerCase() : ''}): spent ${gbp(spent)}${n(r.budget) ? ` of ${gbp(n(r.budget))}` : ''}; ${d.length} diagram${d.length === 1 ? '' : 's'}${d.length ? ' (' + d.map((x: any) => x.name).join(', ') + ')' : ''}`
+    })
+    return `- ${p.name}: ${rs.length} rooms${beds ? `, ${beds} bedroom${beds === 1 ? '' : 's'}` : ''}. ${parts.join('; ')}`
+  }).filter(Boolean)
+  return lines.length ? '\n\n## Developments — Rooms (Real Estate Intelligence → Developments → Projects → Rooms; room spend is the same expenses as the Checklist and counts once in the project\'s Spent)\n' + lines.join('\n') : ''
 }
 
 // Documents (Real Estate Intelligence → Developments → Documents): names only, so the AI can say where a drawing set or contract is.
@@ -132,6 +155,35 @@ async function findStep(c: Caller, projectId: string, step?: string) {
   return hit.length === 1 ? { step: hit[0] } : { error: hit.length ? `Which step: ${hit.slice(0, 6).map((m: any) => `${m.step_no || ''} ${m.name}`.trim()).join('; ')}?` : `No step matches "${step}".` }
 }
 
+async function findRoom(c: Caller, projectId: string, room?: string) {
+  const q = String(room || '').trim().toLowerCase()
+  const { data } = await db.from('dev_rooms').select('id,name,kind').eq('user_id', c.businessId).eq('project_id', projectId)
+  const list = data || []
+  if (!list.length) return { error: 'That project has no rooms yet. Add one first in Developments → Projects → Rooms.' }
+  if (!q) return { error: `Which room? ${list.map((r: any) => r.name).join(', ')}.` }
+  const exact = list.filter((r: any) => String(r.name).toLowerCase() === q)
+  const hit = exact.length ? exact : list.filter((r: any) => String(r.name).toLowerCase().includes(q))
+  return hit.length === 1 ? { room: hit[0] } : { error: hit.length ? `Which room: ${hit.map((r: any) => r.name).join(', ')}?` : `No room called "${room}". Rooms: ${list.map((r: any) => r.name).join(', ')}.` }
+}
+
+// Add a room to a development project (Developments → Projects → Rooms). It only adds a name to a list.
+export async function addDevRoom(c: Caller, i: { project?: string; name?: string; kind?: string; floor?: string; budget?: number }): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {
+  const name = String(i.name || '').trim()
+  if (!name) return { ok: false, error: 'Give the room a name.' }
+  const f = await findProject(c, i.project)
+  if ('error' in f) return { ok: false, error: f.error as string }
+  const { data: ex } = await db.from('dev_rooms').select('id,name,sort_order').eq('user_id', c.businessId).eq('project_id', f.project.id)
+  if ((ex || []).some((r: any) => String(r.name).toLowerCase() === name.toLowerCase())) return { ok: false, error: `${f.project.name} already has a room called ${name}.` }
+  const kinds = ['Bedroom', 'Bathroom', 'Kitchen', 'Living room', 'Dining room', 'Hallway', 'Garage', 'Other']
+  const kind = kinds.find(k => k.toLowerCase() === String(i.kind || '').trim().toLowerCase()) || 'Bedroom'
+  const budget = Number(i.budget)
+  const { error } = await db.from('dev_rooms').insert({
+    user_id: c.businessId, project_id: f.project.id, name, kind, floor: i.floor?.trim() || null,
+    budget: Number.isFinite(budget) && budget > 0 ? budget : null, sort_order: Math.max(0, ...(ex || []).map((r: any) => r.sort_order ?? 0)) + 1,
+  })
+  return error ? { ok: false, error: error.message } : { ok: true, summary: `${name} (${kind.toLowerCase()}) added to ${f.project.name}` }
+}
+
 export async function addDevSaving(c: Caller, i: { project?: string; amount: number; note?: string; date?: string }): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {
   const amount = Number(i.amount)
   if (!Number.isFinite(amount) || amount === 0) return { ok: false, error: 'Give the amount saved as a number.' }
@@ -141,18 +193,29 @@ export async function addDevSaving(c: Caller, i: { project?: string; amount: num
   return error ? { ok: false, error: error.message } : { ok: true, summary: `${gbp(amount)} added to savings for ${f.project.name}` }
 }
 
-export async function addDevExpense(c: Caller, i: { project?: string; step?: string; amount: number; description?: string; from_savings?: boolean; date?: string }): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {
+export async function addDevExpense(c: Caller, i: { project?: string; step?: string; room?: string; amount: number; description?: string; from_savings?: boolean; date?: string }): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {
   const amount = Number(i.amount)
   if (!Number.isFinite(amount) || amount <= 0) return { ok: false, error: 'Give the expense amount as a number.' }
   const f = await findProject(c, i.project)
   if ('error' in f) return { ok: false, error: f.error as string }
-  const s = await findStep(c, f.project.id, i.step)
-  if ('error' in s) return { ok: false, error: s.error as string }
+  // An expense can belong to a checklist step, to a room (Developments → Projects → Rooms), or both. Same row, so it counts once in the project's Spent.
+  let room: any = null
+  if (i.room?.trim()) {
+    const r = await findRoom(c, f.project.id, i.room)
+    if ('error' in r) return { ok: false, error: r.error as string }
+    room = r.room
+  }
+  let step: any = null
+  if (i.step?.trim() || !room) {
+    const s = await findStep(c, f.project.id, i.step)
+    if ('error' in s) return { ok: false, error: s.error as string }
+    step = s.step
+  }
   const { error } = await db.from('dev_expenses').insert({
-    user_id: c.businessId, project_id: f.project.id, milestone_id: s.step.id, phase: s.step.phase,
-    description: (i.description || s.step.name).trim(), amount, from_savings: i.from_savings !== false, ...(i.date ? { spent_on: i.date } : {}),
+    user_id: c.businessId, project_id: f.project.id, milestone_id: step?.id ?? null, phase: step?.phase ?? null, room_id: room?.id ?? null,
+    description: (i.description || step?.name || `${room.name} work`).trim(), amount, from_savings: i.from_savings !== false, ...(i.date ? { spent_on: i.date } : {}),
   })
-  return error ? { ok: false, error: error.message } : { ok: true, summary: `${gbp(amount)} logged against step ${s.step.step_no || ''} ${s.step.name} on ${f.project.name}`.replace(/\s+/g, ' ') }
+  return error ? { ok: false, error: error.message } : { ok: true, summary: `${gbp(amount)} logged on ${f.project.name}${room ? ` for the ${room.name}` : ''}${step ? ` against step ${step.step_no || ''} ${step.name}` : ''}`.replace(/\s+/g, ' ') }
 }
 
 export async function completeDevStep(c: Caller, i: { project?: string; step?: string; done?: boolean }): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {

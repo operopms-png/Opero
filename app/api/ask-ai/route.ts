@@ -273,18 +273,19 @@ async function creatorDealFromReply(c: NonNullable<Awaited<ReturnType<typeof get
 async function devMoneyFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
   let out = text
   const arg = (m: RegExpMatchArray, k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
-  for (const tag of ['DEV_SAVING', 'DEV_EXPENSE', 'DEV_STEP_DONE', 'DEV_PHASING_SUGGEST', 'DEV_PHASING']) {
+  for (const tag of ['DEV_SAVING', 'DEV_EXPENSE', 'DEV_ROOM', 'DEV_STEP_DONE', 'DEV_PHASING_SUGGEST', 'DEV_PHASING']) {
     const m = out.match(new RegExp('\\[\\[' + tag + '((?:"[^"]*"|[^\\]"])*)\\]\\]'))
     if (!m) continue
     out = out.replace(new RegExp('\\s*\\[\\[' + tag + '(?:"[^"]*"|[^\\]"])*\\]\\]\\s*', 'g'), '\n').trim()
     try {
       const d = await import('@/lib/dev-money')
       const r = tag === 'DEV_SAVING' ? await d.addDevSaving(c, { project: arg(m, 'project'), amount: Number(arg(m, 'amount')), note: arg(m, 'note') })
-        : tag === 'DEV_EXPENSE' ? await d.addDevExpense(c, { project: arg(m, 'project'), step: arg(m, 'step'), amount: Number(arg(m, 'amount')), description: arg(m, 'description'), from_savings: !/^(no|false|0)$/i.test(arg(m, 'from_savings')) })
+        : tag === 'DEV_EXPENSE' ? await d.addDevExpense(c, { project: arg(m, 'project'), step: arg(m, 'step'), room: arg(m, 'room'), amount: Number(arg(m, 'amount')), description: arg(m, 'description'), from_savings: !/^(no|false|0)$/i.test(arg(m, 'from_savings')) })
+        : tag === 'DEV_ROOM' ? await d.addDevRoom(c, { project: arg(m, 'project'), name: arg(m, 'name'), kind: arg(m, 'kind'), floor: arg(m, 'floor'), budget: Number(arg(m, 'budget')) })
         : tag === 'DEV_PHASING_SUGGEST' ? await d.suggestDevPhasing(c, { project: arg(m, 'project') })
         : tag === 'DEV_PHASING' ? await d.setDevPhasing(c, { project: arg(m, 'project'), stage: arg(m, 'stage'), amount: Number(arg(m, 'amount')) })
         : await d.completeDevStep(c, { project: arg(m, 'project'), step: arg(m, 'step') })
-      out += r.ok ? `\n\nSaved: ${r.summary}. Check it in Real Estate Intelligence → Developments → Projects → Checklist.` : `\n\n(I could not save that: ${r.error})`
+      out += r.ok ? `\n\nSaved: ${r.summary}. Check it in Real Estate Intelligence → Developments → Projects → ${tag === 'DEV_ROOM' || (tag === 'DEV_EXPENSE' && arg(m, 'room')) ? 'Rooms' : 'Checklist'}.` : `\n\n(I could not save that: ${r.error})`
     } catch (e: any) { out += `\n\n(I could not save that: ${e?.message || 'something went wrong'})` }
   }
   return out

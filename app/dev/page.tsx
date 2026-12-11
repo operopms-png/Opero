@@ -9,6 +9,7 @@ import CompanyDocsPanel from '@/components/CompanyDocsPanel'
 import FeasibilityTab from '@/components/dev/FeasibilityTab'
 import InvestmentLadder from '@/components/dev/InvestmentLadder'
 import PhaseTracker from '@/components/dev/PhaseTracker'
+import RoomsPanel from '@/components/dev/RoomsPanel'
 import ModuleTabStrip from '@/components/ModuleTabStrip'
 import RecordTab from '@/components/pm/RecordTab'
 import { DEV_PIPELINE, DEV_LAND, DEV_PLANNING, DEV_DESIGNS, DEV_WORK_PACKAGES, DEV_TENDERS, DEV_FUNDING, DEV_RISKS, DEV_PROCUREMENT, DEV_TEAM, DEV_HANDOVER, DEV_SITE_ASSESSMENTS, DEV_STOCK, DEV_SCHEDULES, DEV_INSURANCE } from '@/lib/dev-record-tabs'
@@ -16,7 +17,7 @@ import { CashFlowProfit, BuildToRent, DevReports, DevGlance } from '@/components
 import VendorsView from '@/components/vendors/VendorsView'
 import ServiceView from '@/components/vendors/ServiceView'
 
-const TABS = ['Dashboard','Projects','Checklist','Budget','Investors','Documents','Company SOPs','Contract Templates','Expenses','Banking','Reports','Milestones','Feasibility','Investment Ladder','Pipeline','Land & Sites','Planning & Approvals','Design','Project Team','Construction Schedule','Procurement','Handover','Build-to-Rent','Tenders & Agreements','Risk Register','Project Finance','Cash Flow & Profit','Development Reports','Site Assessments','Stock & Materials','Team Schedule','Insurance & Regulations']
+const TABS = ['Dashboard','Projects','Rooms','Checklist','Budget','Investors','Documents','Company SOPs','Contract Templates','Expenses','Banking','Reports','Milestones','Feasibility','Investment Ladder','Pipeline','Land & Sites','Planning & Approvals','Design','Project Team','Construction Schedule','Procurement','Handover','Build-to-Rent','Tenders & Agreements','Risk Register','Project Finance','Cash Flow & Profit','Development Reports','Site Assessments','Stock & Materials','Team Schedule','Insurance & Regulations']
 const DEV_SHARED_TOOLS: Record<string,string> = {
   'Tasks':'/staff-centre/tasks','Approvals':'/staff-centre/approvals','Calendar':'/staff-centre/calendar','CRM':'/staff-centre/crm',
   'Inbox':'/staff-centre/inbox','Email':'/staff-centre/email','Workflows':'/staff-centre/ai-command-centre/workflows','AI Assistant':'/staff-centre/ai-command-centre',
@@ -26,7 +27,7 @@ const DEV_SHARED_TOOLS: Record<string,string> = {
 const DEV_NAV_GROUPS = [
   { label: 'OVERVIEW', items: ['Dashboard'] },
   { label: 'PIPELINE', items: ['Pipeline','Land & Sites','Site Assessments'] },
-  { label: 'PROJECTS', items: ['Projects','Units','Checklist','Milestones','Feasibility','Investment Ladder','Planning & Approvals','Design','Project Team','Team Schedule'] },
+  { label: 'PROJECTS', items: ['Projects','Units','Rooms','Checklist','Milestones','Feasibility','Investment Ladder','Planning & Approvals','Design','Project Team','Team Schedule'] },
   { label: 'CONSTRUCTION', items: ['Construction Schedule','Procurement','Handover','Build-to-Rent','Stock & Materials'] },
   { label: 'OPERATIONS', items: ['Contractors','Service','Snagging','Tenders & Agreements'] },
   { label: 'COMPLIANCE', items: ['Compliance','Health & Safety','Risk Register','Insurance & Regulations'] },
@@ -220,6 +221,7 @@ export default function DevPage() {
   const [acctId, setAcctId] = useState('')
   const [projFilter, setProjFilter] = useState('all')
   const [units, setUnits] = useState<any[]>([])
+  const [rooms, setRooms] = useState<any[]>([])
   const [openDesc, setOpenDesc] = useState<Record<string, boolean>>({})
   const [compliance, setCompliance] = useState<any[]>([])
   const [snags, setSnags] = useState<any[]>([])
@@ -317,6 +319,7 @@ export default function DevPage() {
     setMilestones(m.data ?? [])
     setExpenses(ex.data ?? [])
     setUnits(un.data ?? [])
+    { const rr = await supabase.from('dev_rooms').select('*').eq('user_id',userId).order('sort_order'); setRooms(rr.data ?? []) }
     setCompliance(cp.data ?? [])
     setSnags(sn.data ?? [])
     setHealthSafety(hs.data ?? [])
@@ -1036,9 +1039,9 @@ export default function DevPage() {
                         {String(p.description).length > 140 && <button onClick={()=>setOpenDesc(o=>({...o,[p.id]:!o[p.id]}))} style={{ marginTop:4, fontSize:12, color:'#2F6DB5', background:'none', border:'none', padding:0, cursor:'pointer', fontFamily:'inherit' }}>{openDesc[p.id]?'Show less':'Read more'}</button>}
                       </div>
                     )}
-                    {(p.land_size_sqft || p.building_size_sqft || units.some(u=>u.project_id===p.id)) && (
+                    {(p.land_size_sqft || p.building_size_sqft || units.some(u=>u.project_id===p.id) || rooms.some(r=>r.project_id===p.id)) && (
                       <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:1, background:'#E4E7EC', border:'1px solid #E4E7EC', borderRadius:8, overflow:'hidden', marginBottom:14 }}>
-                        {[['Land', p.land_size_sqft ? Number(p.land_size_sqft).toLocaleString()+' sq ft' : '—'],['Building', p.building_size_sqft ? Number(p.building_size_sqft).toLocaleString()+' sq ft' : '—'],['Units', String(units.filter(u=>u.project_id===p.id).length)]].map(([l,v])=>(
+                        {[['Land', p.land_size_sqft ? Number(p.land_size_sqft).toLocaleString()+' sq ft' : '—'],['Building', p.building_size_sqft ? Number(p.building_size_sqft).toLocaleString()+' sq ft' : '—'],(units.some(u=>u.project_id===p.id) ? ['Units', String(units.filter(u=>u.project_id===p.id).length)] : rooms.some(r=>r.project_id===p.id&&r.kind==='Bedroom') ? ['Bedrooms', String(rooms.filter(r=>r.project_id===p.id&&r.kind==='Bedroom').length)] : ['Rooms', String(rooms.filter(r=>r.project_id===p.id).length)])].map(([l,v])=>(
                           <div key={l} style={{ background:'#F9FAFB', padding:'8px 10px' }}>
                             <div style={{ fontSize:10, letterSpacing:'.06em', textTransform:'uppercase', color:'#98A2B3', fontWeight:600 }}>{l}</div>
                             <div style={{ fontSize:13, fontWeight:600, color:'#323338', marginTop:2 }}>{v}</div>
@@ -1258,8 +1261,13 @@ export default function DevPage() {
 
         {tab==='Checklist' && (
           <PhaseTracker projects={projects} projectId={checklistProjectId} setProjectId={setChecklistProjectId}
-            milestones={milestones} setMilestones={setMilestones} expenses={devExpenses} savings={savings} approvals={approvals} team={teamRows} phasing={phasing} otherSpent={(id:string)=>projectSpent(id) - devExpenses.filter((e:any)=>e.project_id===id).reduce((s:number,e:any)=>s+(parseFloat(e.amount)||0),0)}
+            milestones={milestones} setMilestones={setMilestones} expenses={devExpenses} savings={savings} approvals={approvals} team={teamRows} phasing={phasing} rooms={rooms} otherSpent={(id:string)=>projectSpent(id) - devExpenses.filter((e:any)=>e.project_id===id).reduce((s:number,e:any)=>s+(parseFloat(e.amount)||0),0)}
             budgetOf={projectBudget} accountId={acctId} reload={() => loadAll()} seed={seedChecklist} seeding={seeding} />
+        )}
+
+        {tab==='Rooms' && (
+          <RoomsPanel projects={projects} projectId={checklistProjectId} setProjectId={setDevProject}
+            rooms={rooms} expenses={devExpenses} documents={documents} milestones={milestones} accountId={acctId} reload={() => loadAll()} />
         )}
 
         {/* UNITS / PLOTS */}
