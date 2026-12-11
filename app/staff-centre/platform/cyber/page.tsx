@@ -4,7 +4,7 @@
 // the security events log, and the register of signed scopes (nothing is tested without one).
 // Owner login only. Events come from monitoring tools via /api/cyber/ingest, the AI agents, or by hand.
 // Preview example fills the page with made-up figures in the browser only; nothing is saved.
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { C, CrmPage, CrmHeader, Body, Loading, Empty } from '../../../../components/crm/Page'
 import { ownerFetch } from '../../../../lib/platform-fetch'
 import { Globe, DotMap, CYBER as K } from '../../../../components/cyber/Globe'
@@ -58,7 +58,36 @@ function Traffic({ pts, hours, setHours }: { pts: CyberDash['traffic']; hours: n
   const W = 560, H = 190, L = 34, B = 24, T = 12, R = 10
   const max = Math.max(0.5, ...pts.flatMap(p => [p.inbound, p.outbound])) * 1.15
   const X = (i: number) => L + (pts.length < 2 ? 0 : (i / (pts.length - 1)) * (W - L - R)), Y = (v: number) => T + (1 - v / max) * (H - T - B)
-  const line = (k: 'inbound' | 'outbound') => pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p[k]).toFixed(1)).join(' ')
+  const refs = useRef<Record<string, SVGPathElement | null>>({})
+  // Radio-wave motion: the real readings are the carrier; small travelling ripples and two fading echoes ride on top of each line.
+  useEffect(() => {
+    if (pts.length < 2) return
+    let raf = 0
+    const N = 150
+    const val = (k: 'inbound' | 'outbound', u: number) => { const f = u * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), m = (1 - Math.cos((f - i) * Math.PI)) / 2; return pts[i][k] * (1 - m) + pts[i + 1][k] * m }
+    const build = (k: 'inbound' | 'outbound', amp: number, ph: number, tm: number) => {
+      let d = ''
+      for (let s = 0; s <= N; s++) {
+        const u = s / N, x = L + u * (W - L - R)
+        const wave = amp * Math.sin(u * 40 - tm / 340 + ph) * (0.55 + 0.45 * Math.sin(u * 9 + tm / 1100))
+        d += (s ? 'L' : 'M') + x.toFixed(1) + ' ' + (Y(val(k, u)) + wave).toFixed(1) + ' '
+      }
+      return d
+    }
+    const set = (id: string, d: string) => refs.current[id]?.setAttribute('d', d)
+    const frame = (tm: number) => {
+      raf = requestAnimationFrame(frame)
+      if (document.hidden) return
+      const inb = build('inbound', 3.4, 0, tm)
+      set('in', inb); set('area', inb + ` L${X(pts.length - 1)} ${H - B} L${X(0)} ${H - B} Z`)
+      set('out', build('outbound', 3.4, 1.6, tm))
+      set('in2', build('inbound', 8, 1.1, tm)); set('in3', build('inbound', 14, 2.3, tm))
+      set('out2', build('outbound', 8, 2.7, tm)); set('out3', build('outbound', 14, 3.9, tm))
+    }
+    raf = requestAnimationFrame(frame)
+    return () => cancelAnimationFrame(raf)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pts, max])
   const last = pts.at(-1), cur = hi !== null ? pts[hi] : last
   const tick = (iso: string) => hours > 24 ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   return (
@@ -78,9 +107,13 @@ function Traffic({ pts, hours, setHours }: { pts: CyberDash['traffic']; hours: n
           onMouseMove={e => { const r = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W; setHi(Math.max(0, Math.min(pts.length - 1, Math.round(((x - L) / (W - L - R)) * (pts.length - 1))))) }} onMouseLeave={() => setHi(null)}>
           <defs><linearGradient id="cyIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={K.cyan} stopOpacity="0.22" /><stop offset="1" stopColor={K.cyan} stopOpacity="0" /></linearGradient></defs>
           {[0, 0.25, 0.5, 0.75, 1].map(f => <g key={f}><line x1={L} x2={W - R} y1={Y(max * f)} y2={Y(max * f)} stroke="#EDF2F9" /><text x={L - 6} y={Y(max * f) + 3} fontSize="9.5" textAnchor="end" fill={K.faint} fontFamily={MONO}>{(max * f).toFixed(1)}</text></g>)}
-          <path d={line('inbound') + ` L${X(pts.length - 1)} ${H - B} L${X(0)} ${H - B} Z`} fill="url(#cyIn)" />
-          <path d={line('inbound')} fill="none" stroke={K.cyan} strokeWidth="2" strokeLinejoin="round" />
-          <path d={line('outbound')} fill="none" stroke={K.violet} strokeWidth="2" strokeLinejoin="round" />
+          <path ref={el => { refs.current.area = el }} fill="url(#cyIn)" />
+          <path ref={el => { refs.current.in3 = el }} fill="none" stroke={K.cyan} strokeWidth="1" strokeOpacity="0.22" strokeLinejoin="round" />
+          <path ref={el => { refs.current.in2 = el }} fill="none" stroke={K.cyan} strokeWidth="1.2" strokeOpacity="0.42" strokeLinejoin="round" />
+          <path ref={el => { refs.current.in = el }} fill="none" stroke={K.cyan} strokeWidth="2" strokeLinejoin="round" />
+          <path ref={el => { refs.current.out3 = el }} fill="none" stroke={K.violet} strokeWidth="1" strokeOpacity="0.22" strokeLinejoin="round" />
+          <path ref={el => { refs.current.out2 = el }} fill="none" stroke={K.violet} strokeWidth="1.2" strokeOpacity="0.42" strokeLinejoin="round" />
+          <path ref={el => { refs.current.out = el }} fill="none" stroke={K.violet} strokeWidth="2" strokeLinejoin="round" />
           {[0, 0.25, 0.5, 0.75, 1].map(f => { const i = Math.round(f * (pts.length - 1)); return <text key={f} x={X(i)} y={H - 7} fontSize="9.5" fill={K.faint} fontFamily={MONO} textAnchor={f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}>{tick(pts[i].t)}</text> })}
           {hi !== null && <g><line x1={X(hi)} x2={X(hi)} y1={T} y2={H - B} stroke={K.faint} strokeDasharray="3 3" /><circle cx={X(hi)} cy={Y(pts[hi].inbound)} r="4" fill="#fff" stroke={K.cyan} strokeWidth="2" /><circle cx={X(hi)} cy={Y(pts[hi].outbound)} r="4" fill="#fff" stroke={K.violet} strokeWidth="2" /></g>}
         </svg>

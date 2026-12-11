@@ -49,7 +49,7 @@ export function Globe({ events, height = 460 }: { events: CyberEvent[]; height?:
       if (document.hidden) return
       const dt = last ? Math.min(60, now - last) : 16; last = now
       const s = state.current
-      if (!s.drag) s.lon += dt * 0.004
+      if (!s.drag) s.lon += dt * 0.012
       const R = Math.min(w, h) * 0.42, cx = w * 0.5, cy = h * 0.5
       const l0 = s.lon * RAD, p0 = s.lat * RAD
       const sinp0 = Math.sin(p0), cosp0 = Math.cos(p0)
