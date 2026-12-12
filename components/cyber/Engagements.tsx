@@ -60,7 +60,7 @@ export function Engagements({ engagements, items, demo, busy, origin, act }: { e
                 <span style={{ fontFamily: MONO, fontSize: 11.5, color: K.muted }}>{fnd.filter(f => f.status === 'open').length} open findings · {wrk.filter(w => w.status !== 'done').length} open work</span>
                 <span style={{ fontFamily: MONO, fontSize: 11.5, color: e.status === 'active' ? K.green : K.faint }}>{e.status}</span>
               </div>
-              <div style={{ fontSize: 12.5, color: K.muted, marginTop: 3 }}>{e.scope}</div>
+              <div style={{ fontSize: 12.5, color: K.muted, marginTop: 3, overflowWrap: 'anywhere' }}>{e.scope}</div>
               <div style={{ fontFamily: MONO, fontSize: 11.5, color: K.faint, marginTop: 3 }}>{e.signed_at ? 'Signed ' + e.signed_at : 'Not signed'}{e.expires_at ? ' · expires ' + e.expires_at : ''}{e.crm_contact_id ? ' · in CRM' : ''}{e.invoices ? ` · ${e.invoices} invoice(s): ${money(e.invoiced, e.currency)} raised, ${money(e.paid, e.currency)} paid` : ''}</div>
               {open === e.id && (
                 <div style={{ marginTop: 12, borderTop: '1px solid ' + K.line, paddingTop: 12 }}>
@@ -81,7 +81,7 @@ export function Engagements({ engagements, items, demo, busy, origin, act }: { e
                       <button disabled={off} aria-label="Remove" onClick={() => act2({ action: 'eng_item_delete', id: i.id })} style={{ border: 'none', background: 'none', color: K.faint, cursor: 'pointer', fontSize: 15 }}>×</button>
                     </div>
                   ))}
-                  <form onSubmit={ev => { ev.preventDefault(); if (!fi.title.trim() || off) return; act2({ action: 'eng_item_add', engagement_id: e.id, kind: 'finding', ...fi }); setFi({ ...fi, title: '', remediation: '' }) }} style={{ display: 'grid', gridTemplateColumns: 'minmax(160px,2fr) 110px minmax(160px,2fr) auto', gap: 8, margin: '8px 0 14px' }}>
+                  <form onSubmit={ev => { ev.preventDefault(); if (!fi.title.trim() || off) return; act2({ action: 'eng_item_add', engagement_id: e.id, kind: 'finding', ...fi }); setFi({ ...fi, title: '', remediation: '' }) }} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 8, margin: '8px 0 14px' }}>
                     <input style={inp} placeholder="Finding, e.g. Admin login has no two-step sign-in" value={fi.title} onChange={x => setFi({ ...fi, title: x.target.value })} />
                     <select style={inp} value={fi.severity} onChange={x => setFi({ ...fi, severity: x.target.value })}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select>
                     <input style={inp} placeholder="How it gets fixed" value={fi.remediation} onChange={x => setFi({ ...fi, remediation: x.target.value })} />
@@ -98,7 +98,7 @@ export function Engagements({ engagements, items, demo, busy, origin, act }: { e
                       <button disabled={off} aria-label="Remove" onClick={() => act2({ action: 'eng_item_delete', id: i.id })} style={{ border: 'none', background: 'none', color: K.faint, cursor: 'pointer', fontSize: 15 }}>×</button>
                     </div>
                   ))}
-                  <form onSubmit={ev => { ev.preventDefault(); if (!wi.title.trim() || off) return; act2({ action: 'eng_item_add', engagement_id: e.id, kind: 'work', ...wi }); setWi({ title: '', due: '' }) }} style={{ display: 'grid', gridTemplateColumns: 'minmax(200px,3fr) 150px auto', gap: 8, marginTop: 8 }}>
+                  <form onSubmit={ev => { ev.preventDefault(); if (!wi.title.trim() || off) return; act2({ action: 'eng_item_add', engagement_id: e.id, kind: 'work', ...wi }); setWi({ title: '', due: '' }) }} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 8, marginTop: 8 }}>
                     <input style={inp} placeholder="Work item, e.g. External scan of their website" value={wi.title} onChange={x => setWi({ ...wi, title: x.target.value })} />
                     <input style={inp} type="date" title="Due" value={wi.due} onChange={x => setWi({ ...wi, due: x.target.value })} />
                     <button type="submit" disabled={off} style={btn(off)}>Add work</button>

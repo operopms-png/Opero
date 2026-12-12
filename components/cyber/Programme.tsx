@@ -111,7 +111,7 @@ export function Programme({ items, input, readOnly, onAdd, onStatus, onDelete }:
             </tbody>
           </table>
         </div>
-        <form onSubmit={e => { e.preventDefault(); if (!f.title.trim() || readOnly) return; onAdd(sel, f); setF({ ...f, title: '' }) }} style={{ display: 'grid', gridTemplateColumns: 'minmax(180px,3fr) 110px minmax(90px,1fr) 140px auto', gap: 8, marginTop: 12 }}>
+        <form onSubmit={e => { e.preventDefault(); if (!f.title.trim() || readOnly) return; onAdd(sel, f); setF({ ...f, title: '' }) }} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 8, marginTop: 12 }}>
           <input style={inp} placeholder={reg.titleHint} value={f.title} onChange={e => setF({ ...f, title: e.target.value })} />
           <select style={inp} value={f.rating} onChange={e => setF({ ...f, rating: e.target.value })}><option value="low">Low risk</option><option value="medium">Medium risk</option><option value="high">High risk</option></select>
           <input style={inp} placeholder="Owner" value={f.owner} onChange={e => setF({ ...f, owner: e.target.value })} />
