@@ -7,7 +7,7 @@ import { DOMAINS, ALL_REGISTERS, posture, type RegItem, type RegStatus, type Pos
 
 const MONO = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 const card: React.CSSProperties = { background: '#fff', border: '1px solid ' + K.line, borderRadius: 12, boxShadow: '0 1px 2px rgba(31,58,95,0.04), 0 6px 18px rgba(31,58,95,0.05)' }
-const inp: React.CSSProperties = { padding: '8px 10px', borderRadius: 8, border: '1px solid ' + K.line, fontFamily: 'inherit', fontSize: 13, background: '#fff', color: K.ink, boxSizing: 'border-box', width: '100%' }
+const inp: React.CSSProperties = { minWidth: 0, maxWidth: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid ' + K.line, fontFamily: 'inherit', fontSize: 13, background: '#fff', color: K.ink, boxSizing: 'border-box', width: '100%' }
 const col = (s: number) => s >= 4 ? K.green : s >= 2.5 ? K.amber : K.red
 const ST: Record<RegStatus, [string, string, string]> = { open: ['Open', '#FFF3E3', K.amber], in_progress: ['In progress', '#EAF2FD', K.accent], done: ['Done', '#E6F6EE', K.green] }
 const NEXT: Record<RegStatus, RegStatus> = { open: 'in_progress', in_progress: 'done', done: 'open' }
