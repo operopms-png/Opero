@@ -12,6 +12,19 @@ export const STAGE_AUDIENCES = ['Professionals', 'Relocating families', 'Flexibl
 export const STAGE_REFS = ['dev_unit', 'dev_room', 'client_property', 'deal'] as const
 export type StageRef = typeof STAGE_REFS[number]
 const DAILY_LIMIT = 30
+export const HOUSE = 'house'   // the Style value that means "this company's own house style"
+
+export async function getHouseStyle(businessId: string) {
+  const { data } = await db.from('house_styles').select('name,brief,reference_urls,updated_at').eq('business_id', businessId).maybeSingle()
+  return data && (data.brief || (data.reference_urls || []).length) ? data : null
+}
+export async function saveHouseStyle(c: Caller, i: { name?: string; brief?: string; reference_urls?: string[] }) {
+  const own = SRC_PREFIX()
+  const refs = (i.reference_urls || []).filter(u => typeof u === 'string' && u.startsWith(own)).slice(0, 4)
+  const row = { business_id: c.businessId, name: (i.name || 'House style').trim().slice(0, 40) || 'House style', brief: (i.brief || '').trim().slice(0, 2000), reference_urls: refs, updated_by: c.email || c.name || null, updated_at: new Date().toISOString() }
+  const { error } = await db.from('house_styles').upsert(row, { onConflict: 'business_id' })
+  return error ? { ok: false as const, error: error.message } : { ok: true as const, row }
+}
 const SRC_PREFIX = () => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/pm-files/`
 
 export type StageInput = { refType: string; refId: string; refLabel?: string; sourceUrl: string; style?: string; roomType?: string; audience?: string; note?: string }
@@ -27,11 +40,14 @@ export async function stageImage(c: Caller, i: StageInput): Promise<{ ok: true; 
   const { count } = await db.from('staged_images').select('id', { count: 'exact', head: true }).eq('business_id', c.businessId).gte('created_at', since.toISOString())
   if ((count ?? 0) >= DAILY_LIMIT) return { ok: false, error: `Daily limit of ${DAILY_LIMIT} staged photos reached for your company. It resets tomorrow.` }
 
-  const style = STAGE_STYLES.includes(i.style || '') ? i.style! : 'Modern'
+  const house = i.style === HOUSE ? await getHouseStyle(c.businessId) : null
+  if (i.style === HOUSE && !house) return { ok: false, error: 'Set up your house style first (Edit house style), or pick another style.' }
+  const style = house ? `${house.name} house style` : STAGE_STYLES.includes(i.style || '') ? i.style! : 'Modern'
   const room = STAGE_ROOMS.includes(i.roomType || '') ? i.roomType! : 'Living room'
   const aud = STAGE_AUDIENCES.includes(i.audience || '') ? i.audience! : 'Professionals'
   const extra = (i.note || '').replace(/[\r\n]+/g, ' ').slice(0, 200)
-  const prompt = `Furnish this photo of an empty space as a ${room.toLowerCase()} in a ${style.toLowerCase()} style, ready for ${aud.toLowerCase()} to live in. Add only furniture, rugs, lighting, curtains, plants and decor. Keep the walls, windows, doors, floor, ceiling, camera angle, perspective and natural light exactly as they are. Do not change the structure or add rooms. Realistic photograph, no text, no people.${extra ? ' Extra wishes: ' + extra : ''}`
+  const houseText = house ? ` Follow this house style exactly, so the home is recognisable as ours: ${house.brief}${(house.reference_urls || []).length ? ' The extra images are style references only: copy their colours, materials, furniture style and mood, never their room layout or architecture.' : ''}` : ''
+  const prompt = `Furnish this photo of an empty space as a ${room.toLowerCase()} in a ${house ? 'signature' : style.toLowerCase()} style, ready for ${aud.toLowerCase()} to live in. Add only furniture, rugs, lighting, curtains, plants and decor. Keep the walls, windows, doors, floor, ceiling, camera angle, perspective and natural light exactly as they are. Do not change the structure or add rooms. Realistic photograph, no text, no people.${houseText}${extra ? ' Extra wishes: ' + extra : ''}`
 
   let row: any
   try {
@@ -43,7 +59,12 @@ export async function stageImage(c: Caller, i: StageInput): Promise<{ ok: true; 
     form.append('model', 'gpt-image-1')
     form.append('prompt', prompt)
     form.append('size', 'auto')
-    form.append('image', new Blob([buf], { type: src.headers.get('content-type') || 'image/jpeg' }), 'room.jpg')
+    form.append('image[]', new Blob([buf], { type: src.headers.get('content-type') || 'image/jpeg' }), 'room.jpg')
+    for (const [n, u] of ((house?.reference_urls || []) as string[]).entries()) {
+      if (!u.startsWith(SRC_PREFIX())) continue
+      const rr = await fetch(u).catch(() => null)
+      if (rr?.ok) form.append('image[]', new Blob([await rr.arrayBuffer()], { type: rr.headers.get('content-type') || 'image/jpeg' }), `ref${n}.jpg`)
+    }
     const r = await fetch('https://api.openai.com/v1/images/edits', { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: form })
     const j: any = await r.json().catch(() => ({}))
     if (!r.ok) return { ok: false, error: j?.error?.message ? `The image service said: ${String(j.error.message).slice(0, 200)}` : 'The image service could not furnish that photo' }

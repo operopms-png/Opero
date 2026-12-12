@@ -35,6 +35,12 @@ export default function VirtualStaging({ refType, refId, refLabel, photos = [], 
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [big, setBig] = useState<Item | null>(null)
+  const [house, setHouse] = useState<{ name: string; brief: string; reference_urls: string[] } | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [hn, setHn] = useState(''); const [hb, setHb] = useState(''); const [hr, setHr] = useState<string[]>([])
+  const [hmsg, setHmsg] = useState('')
+  const picked = useRef(false)
+  const refFile = useRef<HTMLInputElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const mine = photos.filter((p): p is string => !!p && p.startsWith(OWN()))
 
@@ -42,7 +48,7 @@ export default function VirtualStaging({ refType, refId, refLabel, photos = [], 
     try {
       const r = await fetch(`/api/virtual-staging?ref_type=${refType}&ref_id=${encodeURIComponent(refId)}`, { headers: await hdr() })
       const d = await r.json()
-      if (r.ok) { setItems(d.items || []); setOpts(d.options); setReady(!!d.ready); onCount?.((d.items || []).length) }
+      if (r.ok) { setItems(d.items || []); setOpts(d.options); setReady(!!d.ready); setHouse(d.house || null); if (d.house && !picked.current) { picked.current = true; setStyle('house') } onCount?.((d.items || []).length) }
     } catch { /* the panel still shows */ }
   }, [refType, refId, onCount])
   useEffect(() => { load() }, [load])
@@ -68,6 +74,21 @@ export default function VirtualStaging({ refType, refId, refLabel, photos = [], 
     } catch (e: any) { setErr(e?.message || 'Something went wrong') }
     setBusy(false)
   }
+  function openHouse() { setHn(house?.name || 'NOVOURQ'); setHb(house?.brief || ''); setHr(house?.reference_urls || []); setHmsg(''); setEditing(e => !e) }
+  async function addRef(f: File | undefined) {
+    if (!f || hr.length >= 4) return
+    const path = `virtual-staging-style/${Date.now()}-${Math.random().toString(36).slice(2)}.${f.name.split('.').pop()}`
+    const { error } = await supabase.storage.from('pm-files').upload(path, f)
+    if (error) { setHmsg('Could not upload that photo: ' + error.message); return }
+    setHr(x => [...x, supabase.storage.from('pm-files').getPublicUrl(path).data.publicUrl])
+  }
+  async function saveHouse() {
+    setHmsg('')
+    const r = await fetch('/api/virtual-staging', { method: 'POST', headers: await hdr(), body: JSON.stringify({ action: 'save_house_style', name: hn, brief: hb, reference_urls: hr }) })
+    const d = await r.json().catch(() => ({}))
+    if (!r.ok) { setHmsg(d.error || 'Could not save'); return }
+    setHouse(d.house); setStyle('house'); picked.current = true; setEditing(false)
+  }
   async function del(id: string) {
     if (!confirm('Delete this furnished photo?')) return
     await fetch('/api/virtual-staging', { method: 'POST', headers: await hdr(), body: JSON.stringify({ action: 'delete', id }) })
@@ -83,9 +104,30 @@ export default function VirtualStaging({ refType, refId, refLabel, photos = [], 
       {!ready && <div style={{ fontSize: 12, color: '#B54708', background: '#FEF0C7', borderRadius: 8, padding: '8px 10px', margin: '8px 0' }}>The image service key has not been added on the server yet, so photos cannot be furnished until it is.</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 10, margin: '10px 0' }}>
         <div><label style={lbl}>Room</label><select value={room} onChange={e => setRoom(e.target.value)} style={sel}>{opts.rooms.map(o => <option key={o}>{o}</option>)}</select></div>
-        <div><label style={lbl}>Style</label><select value={style} onChange={e => setStyle(e.target.value)} style={sel}>{opts.styles.map(o => <option key={o}>{o}</option>)}</select></div>
+        <div><label style={lbl}>Style</label><select value={style} onChange={e => setStyle(e.target.value)} style={sel}>{house && <option value="house">{house.name} house style</option>}{opts.styles.map(o => <option key={o}>{o}</option>)}</select>
+          <button type="button" onClick={openHouse} style={{ fontSize: 11.5, color: BLUE, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0 0', fontFamily: 'inherit' }}>{house ? 'Edit house style' : 'Set up your house style'}</button></div>
         <div><label style={lbl}>Furnished for</label><select value={aud} onChange={e => setAud(e.target.value)} style={sel}>{opts.audiences.map(o => <option key={o}>{o}</option>)}</select></div>
       </div>
+      {editing && (
+        <div style={{ background: '#fff', border: `1px solid ${BLUE}`, borderRadius: 10, padding: 12, margin: '0 0 12px' }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#323338', marginBottom: 2 }}>House style</div>
+          <div style={{ fontSize: 12, color: '#667085', marginBottom: 8 }}>Describe the look you want every property to share, and add up to 4 reference photos. Every furnish in this style follows it, so your homes are recognisable at a glance.</div>
+          <label style={lbl}>Name</label><input value={hn} onChange={e => setHn(e.target.value)} maxLength={40} style={{ ...sel, marginBottom: 8 }} />
+          <label style={lbl}>The look, in words (colours, materials, furniture, a signature piece in every room)</label>
+          <textarea value={hb} onChange={e => setHb(e.target.value)} maxLength={2000} rows={7} style={{ ...sel, resize: 'vertical', marginBottom: 8 }} />
+          <label style={lbl}>Reference photos ({hr.length}/4)</label>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+            {hr.map(u => <span key={u} style={{ position: 'relative' }}><img src={u} alt="" style={{ width: 72, height: 54, objectFit: 'cover', borderRadius: 8, display: 'block' }} /><button type="button" onClick={() => setHr(x => x.filter(y => y !== u))} aria-label="Remove" style={{ position: 'absolute', top: -6, right: -6, width: 18, height: 18, borderRadius: 9, border: 'none', background: '#EF4444', color: '#fff', fontSize: 11, cursor: 'pointer', lineHeight: '18px', padding: 0 }}>×</button></span>)}
+            {hr.length < 4 && <button type="button" onClick={() => refFile.current?.click()} style={{ fontSize: 12, fontWeight: 600, color: BLUE, background: '#fff', border: `1px dashed ${BLUE}`, borderRadius: 8, padding: '14px 12px', cursor: 'pointer' }}>+ Add reference</button>}
+            <input ref={refFile} type="file" accept="image/*" hidden onChange={e => { addRef(e.target.files?.[0]); e.target.value = '' }} />
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button type="button" onClick={saveHouse} disabled={!hb.trim() && hr.length === 0} style={{ fontSize: 13, fontWeight: 600, color: '#fff', background: !hb.trim() && hr.length === 0 ? '#98A2B3' : BLUE, border: 'none', borderRadius: 8, padding: '8px 14px', cursor: 'pointer' }}>Save house style</button>
+            <button type="button" onClick={() => setEditing(false)} style={{ fontSize: 13, color: '#475467', background: 'none', border: 'none', cursor: 'pointer' }}>Cancel</button>
+            {hmsg && <span style={{ fontSize: 12, color: '#B42318' }}>{hmsg}</span>}
+          </div>
+        </div>
+      )}
       <label style={lbl}>Photo of the empty room</label>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
         {[...new Set([...mine, ...(src && !mine.includes(src) ? [src] : [])])].map(p => (
