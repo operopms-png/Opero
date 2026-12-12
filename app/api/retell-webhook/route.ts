@@ -10,6 +10,7 @@ type CustomAnalysisData = {
   callback_number?: string
   reason?: string
   caller_type?: string
+  department?: string
 }
 
 type RetellCall = {
@@ -70,6 +71,16 @@ export async function POST(request: NextRequest) {
     businessId = data?.business_id ?? null
   }
 
+  // Which of the company's departments Nova said the call is for (a custom analysis field called "department" set up in Retell).
+  // It is matched to the company's own Departments list by name; a name that is not on the list is kept as spoken. Nothing said
+  // leaves any department staff already chose untouched.
+  let department: string | null = String(customAnalysisData?.department ?? '').trim().slice(0, 60) || null
+  if (department && businessId) {
+    const { data: ds } = await supabase.from('call_departments').select('name').eq('business_id', businessId)
+    const hit = (ds ?? []).find((d: { name: string }) => d.name.toLowerCase() === department!.toLowerCase())
+    if (hit) department = hit.name
+  }
+
   const { error } = await supabase.from('phone_calls').upsert({
     call_id: call.call_id,
     ...(businessId ? { business_id: businessId } : {}),
@@ -86,6 +97,7 @@ export async function POST(request: NextRequest) {
     callback_number: customAnalysisData?.callback_number ?? null,
     reason: customAnalysisData?.reason ?? null,
     caller_type: customAnalysisData?.caller_type ?? null,
+    ...(department ? { department } : {}),
     extracted: customAnalysisData ?? null,
     recording_url: call.recording_url ?? null,
     disconnection_reason: call.disconnection_reason ?? null,

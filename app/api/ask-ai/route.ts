@@ -90,6 +90,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await creatorDealFromReply(c, r.text)
     r.text = await cyberFromReply(c, r.text)
     r.text = await purchaseRequestFromReply(c, r.text)
+    r.text = await callDepartmentFromReply(c, r.text)
     r.text = await devMoneyFromReply(c, r.text)
     r.text = await newsCountryFromReply(c, r.text)
     r.text = await socialPostFromReply(c, r.text)
@@ -242,6 +243,25 @@ async function socialPostFromReply(c: NonNullable<Awaited<ReturnType<typeof getC
     const r = await queueSocialPost(c.businessId, { platform: arg('platform'), text: arg('text') })
     return out + (r.ok ? `\n\nQueued: ${r.summary}. It is waiting in The Holy Trinity → AI Approvals.` : `\n\n(I could not queue it: ${r.error})`)
   } catch (e: any) { return out + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added a [[CALL_DEPARTMENT …]] or [[REMOVE_CALL_DEPARTMENT …]] line, edit the company's call departments (AI Call Line → Departments). It only edits the list that tags calls.
+async function callDepartmentFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  let out = text
+  for (const tag of ['CALL_DEPARTMENT', 'REMOVE_CALL_DEPARTMENT']) {
+    const m = out.match(new RegExp('\\[\\[' + tag + '((?:"[^"]*"|[^\\]"])*)\\]\\]'))
+    if (!m) continue
+    out = out.replace(new RegExp('\\s*\\[\\[' + tag + '(?:"[^"]*"|[^\\]"])*\\]\\]\\s*', 'g'), '\n').trim()
+    const arg = (k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+    try {
+      const cd = await import('@/lib/call-departments')
+      const r = tag === 'CALL_DEPARTMENT'
+        ? await cd.saveDepartment(c, { name: arg('name'), new_name: arg('new_name'), extension: arg('extension'), phone: arg('number'), handles: arg('handles'), make_default: arg('default'), active: arg('active') })
+        : await cd.removeDepartment(c, arg('name'))
+      out += r.ok ? `\n\nDone: ${r.summary}. See it in Human Intelligence Hub → Inbox → AI Call Line → Departments. Set the same in your phone system and Retell, as I cannot change those.` : `\n\n(I could not change the departments: ${r.error})`
+    } catch (e: any) { out += `\n\n(I could not change the departments: ${e?.message || 'something went wrong'})` }
+  }
+  return out
 }
 
 // If the AI added the [[REQUEST_PURCHASE …]] line, raise a Purchase in Finance → Approvals. It never buys anything; the owner approves it.
