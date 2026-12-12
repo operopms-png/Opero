@@ -4,7 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
-  { date: '2026-12-12', title: 'House style for Virtual Staging', text: 'Set a house style once, with your own words and reference photos, and every furnished room follows it so your properties are recognisable at a glance; NOVOURQ has its own.' },
+  { date: '2026-12-12', title: 'House style for Virtual Staging', text: 'Set a house style once, with your own words and reference photos, and every furnished room follows it so your properties are recognisable at a glance; NOVOURQ has its own, with a navy wall behind every bed. A house style can now colour a feature wall.' },
   { date: '2026-12-12', title: 'Virtual Staging', text: 'Press Furnish on a development unit or room, a client property or a saved deal, upload a photo of the empty room, pick a style and see it furnished before you buy a single piece of furniture.' },
   { date: '2026-12-12', title: 'NOVOURQ CYBER client portal', text: 'Cyber Center → Client Portal can now give each client their own sign-in to see only their findings, work and invoices, and you can open it to see exactly what they see.' },
   { date: '2026-12-11', title: 'Cyber Center business targets', text: 'Cyber Center → Business targets shows recurring revenue, growth milestones, the accreditation roadmap and a service price list that fills the fee when you add a client.' },

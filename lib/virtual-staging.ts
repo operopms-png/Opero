@@ -47,7 +47,7 @@ export async function stageImage(c: Caller, i: StageInput): Promise<{ ok: true; 
   const aud = STAGE_AUDIENCES.includes(i.audience || '') ? i.audience! : 'Professionals'
   const extra = (i.note || '').replace(/[\r\n]+/g, ' ').slice(0, 200)
   const houseText = house ? ` Follow this house style exactly, so the home is recognisable as ours: ${house.brief}${(house.reference_urls || []).length ? ' The extra images are style references only: copy their colours, materials, furniture style and mood, never their room layout or architecture.' : ''}` : ''
-  const prompt = `Furnish this photo of an empty space as a ${room.toLowerCase()} in a ${house ? 'signature' : style.toLowerCase()} style, ready for ${aud.toLowerCase()} to live in. Add only furniture, rugs, lighting, curtains, plants and decor. Keep the walls, windows, doors, floor, ceiling, camera angle, perspective and natural light exactly as they are. Do not change the structure or add rooms. Realistic photograph, no text, no people.${houseText}${extra ? ' Extra wishes: ' + extra : ''}`
+  const prompt = `Furnish this photo of an empty space as a ${room.toLowerCase()} in a ${house ? 'signature' : style.toLowerCase()} style, ready for ${aud.toLowerCase()} to live in. Add only furniture, rugs, lighting, curtains, plants and decor. Keep the windows, doors, floor, ceiling, wall positions, camera angle, perspective and natural light exactly as they are${house ? ', and change a wall colour only where the house style says to' : ', and keep the wall colours as they are'}. Do not change the structure or add rooms. Realistic photograph, no text, no people.${houseText}${extra ? ' Extra wishes: ' + extra : ''}`
 
   let row: any
   try {
