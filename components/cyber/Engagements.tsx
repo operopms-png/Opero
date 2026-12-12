@@ -35,7 +35,7 @@ export function Engagements({ engagements, items, demo, busy, origin, act }: { e
     <div id="cyber-engagements" style={{ ...card, padding: '16px 18px', marginTop: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
         <div>
-          <div style={{ fontFamily: MONO, fontSize: 14, color: K.ink, fontWeight: 500 }}>Client engagements</div>
+          <div style={{ fontFamily: MONO, fontSize: 14, color: K.ink, fontWeight: 500 }}>Client Portal: engagements and client reports</div>
           <div style={{ fontSize: 12.5, color: K.muted, maxWidth: 700, lineHeight: 1.55, marginTop: 3 }}>Each client we work for. Nothing is scanned or tested for a client until their signed scope is here. Clients are linked to the CRM, billing goes through Finance → Invoices as drafts for you to send, and each client can have a private, read-only report link.</div>
         </div>
         <div style={{ display: 'flex', gap: 18, fontFamily: MONO, fontSize: 12, color: K.muted }}>

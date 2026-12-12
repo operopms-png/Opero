@@ -202,7 +202,7 @@ export default function CyberCenterPage() {
             const intel = v.items.filter(i => i.register === 'intel' && i.status !== 'done').length, pol = v.items.filter(i => i.register === 'policies' && i.status !== 'done').length
             const act2 = v.engagements.filter(e => e.status === 'active'), mrr = act2.filter(e => e.billing === 'monthly').reduce((a, e) => a + (e.fee ?? 0), 0)
             const tiles: { t: string; s: string; n: string; sub: string; href: string }[] = [
-              { t: 'Client Portal', s: 'Customer accounts and reports', n: String(act2.length), sub: act2.filter(e => e.report_on).length + ' with a report link', href: '#cyber-engagements' },
+              { t: 'Client Portal', s: 'Customer accounts and reports', n: String(act2.length), sub: act2.filter(e => e.report_on).length + ' with a report link · tap to open', href: '#cyber-engagements' },
               { t: 'Security Operations', s: 'Alerts and investigations', n: String(v.totals.open), sub: 'open incidents', href: '#cyber-events' },
               { t: 'Vulnerability Centre', s: 'Findings and remediation', n: String(own + cli), sub: `${own} ours · ${cli} clients`, href: '#cyber-protection' },
               { t: 'Threat Intelligence', s: 'Threat reports and monitoring', n: String(intel), sub: 'open indicators, checked daily', href: '#cyber-programme' },
