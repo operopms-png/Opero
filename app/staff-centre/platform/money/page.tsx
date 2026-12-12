@@ -5,6 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { C, CrmPage, CrmHeader, Body, Loading, Empty, Stat, Modal, btn, input, label } from '../../../../components/crm/Page'
 import { ownerFetch } from '../../../../lib/platform-fetch'
+import StatementImport from '../../../../components/money/StatementImport'
 import { CATEGORIES, SYM, addMonths, conv, curOk, debtSummary, money, mk, payoffPlan, savingsSummary, spendingSummary, type Debt, type Entry, type Goal, type Pay, type Rates, type Spend } from '../../../../lib/owner-money-calc'
 
 type Data = { settings: { base_currency: string; monthly_budget: number | null }; spending: Spend[]; debts: Debt[]; payments: Pay[]; goals: Goal[]; entries: Entry[]; rates: Rates }
@@ -80,6 +81,7 @@ export default function MoneyPage() {
   const M = (v: number) => money(v, base)
   const months = Array.from(new Set([mk(new Date().toISOString()), ...d.spending.map(x => mk(x.spent_on))])).sort().reverse()
   const rows = d.spending.filter(x => mk(x.spent_on) === month && (catF === 'All' || x.category === catF))
+  const imports = Object.values(d.spending.reduce((a: Record<string, { id: string; name: string; n: number; last: string }>, x) => { if (x.import_batch) { const e = a[x.import_batch] || (a[x.import_batch] = { id: x.import_batch, name: x.source || 'Statement', n: 0, last: x.spent_on }); e.n++; if (x.spent_on > e.last) e.last = x.spent_on } return a }, {})).sort((p, q) => q.last.localeCompare(p.last)).slice(0, 4)
   const debtName = (id: string) => d.debts.find(x => x.id === id)?.name || 'Debt'
   const maxTrend = Math.max(1, ...sp.trend.map(t => t.spending + t.debts))
   const cats = Object.entries(sp.byCat).sort((a, b) => b[1] - a[1])
@@ -140,15 +142,19 @@ export default function MoneyPage() {
             <select value={catF} onChange={e => setCatF(e.target.value)} style={{ ...input, width: 'auto' }}>{['All', ...CATEGORIES].map(c => <option key={c}>{c}</option>)}</select>
             <div style={{ flex: 1 }} />
             <span style={{ fontSize: 13, color: C.muted }}>{rows.length} item{rows.length === 1 ? '' : 's'}, {M(rows.reduce((s, x) => s + conv(x.amount, x.currency, base, d.rates), 0))}</span>
+            <button style={btn('ghost')} onClick={() => setModal({ kind: 'import' })}>Import statement</button>
             <button style={btn('gold')} onClick={() => setModal({ kind: 'spend', row: { date: today(), currency: base, category: 'Other' } })}>+ Add spending</button>
           </div>
+          {imports.length > 0 && <div style={{ fontSize: 12.5, color: C.muted, marginBottom: 10, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span>Recent imports:</span>{imports.map(b => <span key={b.id} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', border: '1px solid ' + C.border, borderRadius: 14, padding: '2px 4px 2px 10px', background: '#fff' }}>{b.name}, {b.n} item{b.n === 1 ? '' : 's'}{del === 'import' + b.id ? <button style={{ ...btn('danger', true), fontWeight: 600 }} onClick={() => remove('import', b.id)}>Remove all {b.n}?</button> : <button style={btn('ghost', true)} onClick={() => setDel('import' + b.id)}>Undo</button>}</span>)}
+          </div>}
           <div style={{ fontSize: 12, color: C.faint, marginBottom: 10 }}>Debt payments are logged under Debts and are not repeated here.</div>
           {rows.length === 0 ? <Empty>Nothing logged for {monthName(month)}{catF !== 'All' ? ' in ' + catF : ''}.</Empty> : (
             <div style={{ ...card, padding: 0, overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5 }}>
               <thead><tr style={{ background: '#F5F6F8', textAlign: 'left', color: C.muted, fontSize: 12 }}>{['Date', 'Where', 'Category', 'Note', 'Amount', ''].map((h, i) => <th key={i} style={{ padding: '10px 14px', fontWeight: 600, textAlign: h === 'Amount' ? 'right' : 'left' }}>{h}</th>)}</tr></thead>
               <tbody>{rows.map(x => <tr key={x.id} style={{ borderTop: '1px solid ' + C.row }}>
                 <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>{new Date(x.spent_on + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</td>
-                <td style={{ padding: '10px 14px', fontWeight: 500 }}>{x.merchant || '—'}</td><td style={{ padding: '10px 14px' }}>{x.category}</td>
+                <td style={{ padding: '10px 14px', fontWeight: 500 }}>{x.merchant || '—'}{x.import_batch && x.source ? <div style={{ fontSize: 11.5, color: C.faint, fontWeight: 400 }}>{x.source}</div> : null}</td><td style={{ padding: '10px 14px' }}>{x.category}</td>
                 <td style={{ padding: '10px 14px', color: C.muted }}>{x.note || ''}</td>
                 <td style={{ padding: '10px 14px', textAlign: 'right', fontWeight: 600, whiteSpace: 'nowrap' }}>{money(x.amount, x.currency)}</td>
                 <td style={{ padding: '10px 14px', whiteSpace: 'nowrap', textAlign: 'right' }}><button style={btn('ghost', true)} onClick={() => setModal({ kind: 'spend', row: { ...x, date: x.spent_on } })}>Edit</button> <DelBtn id={x.id} kind="spend" /></td>
@@ -226,6 +232,7 @@ export default function MoneyPage() {
 
       {modal?.kind === 'settings' && <FormModal title="Currency and monthly budget" init={{ base_currency: d.settings.base_currency, monthly_budget: d.settings.monthly_budget ?? '' }} onClose={() => setModal(null)}
         fields={[{ k: 'base_currency', l: 'Show totals in', type: 'select', options: CURS, half: true }, { k: 'monthly_budget', l: 'Monthly spending budget (optional)', type: 'number', half: true }]} note="Everything you log keeps its own currency and is converted into this one for totals." onSave={save('POST', { kind: 'settings' })} />}
+      {modal?.kind === 'import' && <StatementImport base={base} onClose={() => setModal(null)} onChanged={load} />}
       {modal?.kind === 'spend' && <FormModal title={modal.row?.id ? 'Edit spending' : 'Add spending'} init={modal.row} fields={spendFields} onClose={() => setModal(null)} onSave={modal.row?.id ? save('PATCH', { kind: 'spend', id: modal.row.id }) : save('POST', { kind: 'spend' })} />}
       {modal?.kind === 'debt' && <FormModal title="Add a debt" init={modal.row} fields={debtFields} onClose={() => setModal(null)} onSave={save('POST', { kind: 'debt' })} />}
       {modal?.kind === 'debtEdit' && <FormModal title="Edit debt" init={modal.row} fields={debtFields} note="Change the amount still owed here if interest or fees have added to it." onClose={() => setModal(null)} onSave={save('PATCH', { kind: 'debt', id: modal.row.id })} />}

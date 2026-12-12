@@ -2,6 +2,7 @@
 // reached through requireOwner (the API route) or the owner-only AI checks. Never counted in any company's Finance.
 import { serviceClient as db } from '@/lib/admin-auth'
 import { ratesPerGBP } from '@/lib/currency'
+import { parseStatement } from '@/lib/owner-money-import'
 import { curOk, money, mk, debtSummary, payoffPlan, savingsSummary, spendingSummary, CATEGORIES, type Debt, type Entry, type Goal, type Pay, type Spend } from '@/lib/owner-money-calc'
 
 const num = (v: any) => { const n = Number(String(v ?? '').replace(/[^0-9.\-]/g, '')); return Number.isFinite(n) ? n : NaN }
@@ -100,6 +101,11 @@ export async function moneyDelete(email: string, kind: string, id: string): Prom
     if (d) await db.from('owner_debts').update({ balance: Math.min(Number(d.original_amount), Number(d.balance) + Number(p.amount)), closed_at: null, updated_at: new Date().toISOString() }).eq('id', p.debt_id).eq('owner_email', email)
     return { ok: true }
   }
+  if (kind === 'import') { // undo one whole statement import (id = the import's batch id)
+    if (!id) return fail('Not found.')
+    const { data, error } = await db.from('owner_spending').delete().eq('owner_email', email).eq('import_batch', id).select('id')
+    return error ? fail('Could not undo that import.') : { ok: true, text: `${(data ?? []).length} imported items removed.` }
+  }
   const tbl: Record<string, string> = { spend: 'owner_spending', debt: 'owner_debts', goal: 'owner_savings_goals', entry: 'owner_savings_entries' }
   if (!tbl[kind]) return fail('Unknown action.')
   const { error } = await db.from(tbl[kind]).delete().eq('id', id).eq('owner_email', email)
@@ -122,4 +128,52 @@ export async function moneySummaryText(email: string) {
   L.push(`Savings: ${money(sv.total, b)} saved across ${sv.goals.length} goal(s), averaging ${money(sv.monthlyRate, b)} a month over the last 3 months.`)
   for (const g of sv.goals) L.push(`- ${g.name}: ${money(g.saved, g.currency)}${g.target_amount ? ' of ' + money(Number(g.target_amount), g.currency) + ' (' + Math.round(g.pct ?? 0) + '%)' : ''}${g.target_date ? ', by ' + g.target_date : ''}.`)
   return L.join('\n')
+}
+
+
+// ---------- Statement import (CSV) ----------
+// Preview first (nothing saved), then commit. The uploaded text is parsed and thrown away: only the tidy rows are saved.
+// Safe to upload the same statement twice: rows already imported are skipped, and so are rows you had already typed in by hand.
+export async function statementImport(email: string, text: string, o: { filename?: string; currency?: string; flip?: boolean; commit?: boolean; label?: string }) {
+  if (!text || typeof text !== 'string') return { error: 'Choose a CSV statement to import.' } as any
+  if (text.length > 3_000_000) return { error: 'That file is too big. Download a shorter period, for example 12 months, and try again.' } as any
+  const base = (await db.from('owner_money_settings').select('base_currency').eq('owner_email', email).maybeSingle()).data?.base_currency
+  const res = parseStatement(text, { currency: o.currency || base, flip: !!o.flip })
+  if (res.error) return { error: res.error } as any
+  if (res.rows.length > 6000) return { error: 'That file has more than 6,000 rows. Download a shorter period and try again.' } as any
+  const dates = res.rows.map(x => x.date).sort()
+  const from = dates[0], to = dates[dates.length - 1]
+  let ex: any[] = []
+  if (res.rows.length) {
+    const { data } = await db.from('owner_spending').select('import_key, spent_on, amount, currency').eq('owner_email', email).gte('spent_on', from).lte('spent_on', to).limit(10000)
+    ex = data ?? []
+  }
+  const haveKey = new Set(ex.filter(x => x.import_key).map(x => x.import_key as string))
+  const manual = new Map<string, number>()
+  for (const x of ex) if (!x.import_key) { const k = `${x.spent_on}|${Number(x.amount).toFixed(2)}|${x.currency}`; manual.set(k, (manual.get(k) || 0) + 1) }
+  const fresh: typeof res.rows = []; let dupes = 0, handAdded = 0
+  for (const x of res.rows) {
+    if (haveKey.has(x.key)) { dupes++; continue }
+    const mk2 = `${x.date}|${x.amount.toFixed(2)}|${x.currency}`
+    if ((manual.get(mk2) || 0) > 0) { manual.set(mk2, (manual.get(mk2) || 0) - 1); handAdded++; continue }
+    fresh.push(x)
+  }
+  const totals: Record<string, number> = {}; const cats: Record<string, number> = {}
+  for (const x of fresh) { totals[x.currency] = Math.round(((totals[x.currency] || 0) + x.amount) * 100) / 100; cats[x.category] = (cats[x.category] || 0) + 1 }
+  const out: any = {
+    file: o.filename || 'statement.csv', read: res.read, direction: res.direction, warnings: res.warnings, from, to,
+    counts: { new: fresh.length, alreadyImported: dupes, alreadyAddedByHand: handAdded, ...res.skipped },
+    totals, categories: cats, sample: fresh.slice(0, 8).map(x => ({ date: x.date, merchant: x.merchant, category: x.category, amount: x.amount, currency: x.currency })),
+  }
+  if (!o.commit) return out
+  if (!fresh.length) return { ...out, inserted: 0 }
+  const batch = crypto.randomUUID(); const source = String(o.label || '').trim().slice(0, 80) || String(o.filename || '').slice(0, 80) || null
+  let inserted = 0
+  for (let i = 0; i < fresh.length; i += 400) {
+    const chunk = fresh.slice(i, i + 400).map(x => ({ owner_email: email, spent_on: x.date, amount: x.amount, currency: x.currency, category: x.category, merchant: x.merchant, note: x.note, import_key: x.key, import_batch: batch, source }))
+    const { data, error } = await db.from('owner_spending').upsert(chunk, { onConflict: 'owner_email,import_key', ignoreDuplicates: true }).select('id')
+    if (error) return { error: 'Could not save the import. Nothing more was added, and you can undo what was.', batch, inserted } as any
+    inserted += (data ?? []).length
+  }
+  return { ...out, inserted, batch }
 }

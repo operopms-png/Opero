@@ -5,7 +5,7 @@ import { ratesPerGBP } from '@/lib/currency'
 
 // Platform Owner → My Money: the owner's personal spending, debts and savings. Owner login only; every row
 // belongs to the signed-in owner's email.  GET all · POST {kind: spend|debt|payment|goal|entry|settings, ...} ·
-// PATCH {kind: spend|debt|goal, id, ...} · DELETE ?kind=spend|debt|payment|goal|entry&id=
+// PATCH {kind: spend|debt|goal, id, ...} · DELETE ?kind=spend|debt|payment|goal|entry|import&id= (import = undo a whole statement import by its batch id)
 const bad = (e: string, s = 400) => NextResponse.json({ error: e }, { status: s })
 export async function GET(req: NextRequest) {
   const o = await requireOwner(req); if (!o) return bad('Not authorized', 403)
