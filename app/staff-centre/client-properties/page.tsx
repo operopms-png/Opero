@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { supabase } from '../../../lib/supabase'
 import { cur, codeOf } from '../../../lib/company-currency'
 import { TextButton } from '../../../components/TextComposer'
+import VirtualStaging from '../../../components/VirtualStaging'
 import { C, CrmPage, CrmHeader, Body, Stat, Empty, Modal, Loading, btn, input, label } from '../../../components/crm/Page'
 
 type P = any
@@ -342,6 +343,7 @@ function Detail({ id, back }: { id: string; back: () => void }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(380px,100%),1fr))', gap: 16, marginTop: 16, alignItems: 'start' }}>
           <div style={{ display: 'grid', gap: 16, gridColumn: 'span 1', minWidth: 0 }}>
             <Gallery p={p} onPhotos={photos => update({ photos })} />
+            <div style={{ ...card, padding: '4px 16px 16px' }}><VirtualStaging refType="client_property" refId={p.id} refLabel={p.address || 'Client property'} photos={p.photos || []} /></div>
             <div style={{ ...card, padding: '18px 20px' }}>
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
                 <div style={{ fontSize: 15, fontWeight: 700 }}>Property</div>

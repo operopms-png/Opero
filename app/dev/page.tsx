@@ -17,6 +17,7 @@ import { CashFlowProfit, BuildToRent, DevReports, DevGlance } from '@/components
 import { linePayable, projectPayables, STATE_LABEL } from '@/lib/dev-payables'
 import VendorsView from '@/components/vendors/VendorsView'
 import ServiceView from '@/components/vendors/ServiceView'
+import VirtualStaging from '@/components/VirtualStaging'
 
 const TABS = ['Dashboard','Projects','Rooms','Checklist','Budget','Investors','Documents','Company SOPs','Contract Templates','Expenses','Banking','Reports','Milestones','Feasibility','Investment Ladder','Pipeline','Land & Sites','Planning & Approvals','Design','Project Team','Construction Schedule','Procurement','Handover','Build-to-Rent','Tenders & Agreements','Risk Register','Project Finance','Cash Flow & Profit','Development Reports','Site Assessments','Stock & Materials','Team Schedule','Insurance & Regulations']
 const DEV_SHARED_TOOLS: Record<string,string> = {
@@ -196,6 +197,7 @@ function CashFlowTab({transactions}:{transactions:any[]}) {
 }
 export default function DevPage() {
   const [tab, setTab] = useState('Dashboard')
+  const [stageUnit, setStageUnit] = useState<string | null>(null)
   useEffect(() => { const t = new URLSearchParams(window.location.search).get('tab'); if (t && TABS.includes(t)) setTab(t) }, [])
 
   useEffect(() => { window.scrollTo(0, 0) }, [tab])
@@ -1334,7 +1336,8 @@ export default function DevPage() {
             <div style={{ display:'flex', flexDirection:'column' as const, gap:8 }}>
               {shownUnits.length===0 ? <div style={{ textAlign:'center' as const, padding:80, color:'#98A2B3', fontSize:14 }}>No units yet — add the individual plots/units that make up a project.</div> :
               [...shownUnits].sort((x:any,y:any)=>String(x.unit_number).localeCompare(String(y.unit_number),undefined,{numeric:true})).map((u:any)=>(
-                <div key={u.id} style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'16px 20px', display:'flex', alignItems:'center', gap:16 }}>
+                <div key={u.id}>
+                <div style={{ background:'#fff', borderRadius:12, border:'1px solid #E4E7EC', padding:'16px 20px', display:'flex', alignItems:'center', gap:16 }}>
                   {u.image_url
                     ? <img src={u.image_url} alt={`Unit ${u.unit_number}`} style={{ width:64, height:48, borderRadius:8, objectFit:'cover', flexShrink:0 }} />
                     : <div style={{ width:44, height:44, borderRadius:10, background:'#EDE9FE', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, fontSize:14, color:'#2F6DB5', flexShrink:0 }}>{u.unit_number?.slice(0,3)}</div>}
@@ -1348,7 +1351,10 @@ export default function DevPage() {
                     <span style={{ fontSize:11, fontWeight:600, padding:'2px 8px', borderRadius:20, background:UNIT_STATUS_COLORS[u.status]?.bg??'#F3F4F6', color:UNIT_STATUS_COLORS[u.status]?.color??'#6B7280' }}>{u.status}</span>
                   </div>
                   <button onClick={()=>{const{dev_projects,...clean}=u;setForm(clean);setEditId(u.id);setModal('unit')}} style={{ fontSize:12, color:'#2F6DB5', background:'none', border:'1px solid #2F6DB5', borderRadius:6, padding:'4px 10px', cursor:'pointer' }}>Edit</button>
+                  <button onClick={()=>setStageUnit(stageUnit===u.id?null:u.id)} style={{ fontSize:12, color:'#2F6DB5', background:'#EAF3FC', border:'1px solid #CFE1F5', borderRadius:6, padding:'4px 10px', cursor:'pointer' }}>{stageUnit===u.id?'Close':'Furnish'}</button>
                   <button onClick={()=>del('dev_units',u.id)} style={{ fontSize:12, color:'#EF4444', background:'none', border:'none', cursor:'pointer' }}>Delete</button>
+                </div>
+                {stageUnit===u.id && <VirtualStaging refType="dev_unit" refId={u.id} refLabel={`${u.dev_projects?.name??''} · Unit ${u.unit_number}`.trim()} photos={[u.image_url]} defaultRoom="Whole studio" />}
                 </div>
               ))}
             </div>

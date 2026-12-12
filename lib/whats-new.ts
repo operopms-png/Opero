@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-12', title: 'Virtual Staging', text: 'Press Furnish on a development unit or room, a client property or a saved deal, upload a photo of the empty room, pick a style and see it furnished before you buy a single piece of furniture.' },
   { date: '2026-12-12', title: 'NOVOURQ CYBER client portal', text: 'Cyber Center → Client Portal can now give each client their own sign-in to see only their findings, work and invoices, and you can open it to see exactly what they see.' },
   { date: '2026-12-11', title: 'Cyber Center business targets', text: 'Cyber Center → Business targets shows recurring revenue, growth milestones, the accreditation roadmap and a service price list that fills the fee when you add a client.' },
   { date: '2026-12-11', title: 'Cyber Center command', text: 'Cyber Center now has Command tiles, Client engagements with fees, findings, work and private client reports, draft invoices into Finance, and a daily threat intelligence check.' },

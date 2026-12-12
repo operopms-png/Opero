@@ -36,6 +36,7 @@ const STRATEGIES = [
 import { DEAL_STAGES, STAGE_COLOR } from '@/lib/deal-stages'
 import FindDeals from '@/components/invest/FindDeals'
 import Goals from '@/components/invest/Goals'
+import VirtualStaging from '@/components/VirtualStaging'
 const SECTIONS = ['Deal Analyser','Find Deals','Goals','Saved Deals','Watchlist']
 
 // Money fields converted when you switch currency
@@ -104,6 +105,7 @@ export default function InvestPage() {
   const [marketEstimate, setMarketEstimate] = useState<string|null>(null)
   const [estimating, setEstimating] = useState(false)
   const [estimateError, setEstimateError] = useState<string|null>(null)
+  const [stageDeal,setStageDeal]=useState<string|null>(null)
   const [savedDeals, setSavedDeals] = useState<any[]>([])
   const [stageFilter, setStageFilter] = useState<string>('All')
   const [stageBusy, setStageBusy] = useState<string|null>(null)
@@ -916,7 +918,7 @@ export default function InvestPage() {
             ):(
               <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:16}}>
                 {savedDeals.filter(d=>stageFilter==='All'||(d.stage||'Found')===stageFilter).map(d=>(
-                  <div key={d.id} style={{background:'#fff',borderRadius:8,border:'1px solid #E6E9EF',padding:24,overflow:'hidden'}}>
+                  <div key={d.id} style={{background:'#fff',borderRadius:8,border:'1px solid #E6E9EF',padding:24,overflow:'hidden',gridColumn:stageDeal===d.id?'1 / -1':undefined}}>
                     {d.listing?.photos?.[0]&&<img src={d.listing.photos[0]} alt="" style={{display:'block',width:'calc(100% + 48px)',height:150,objectFit:'cover',margin:'-24px -24px 16px'}}/>}
                     <div style={{display:'flex',justifyContent:'space-between',marginBottom:12}}>
                       <div style={{fontSize:14,fontWeight:600,color:'#323338'}}>{d.address||'Deal #'+d.id}</div>
@@ -935,6 +937,10 @@ export default function InvestPage() {
                       {d.source==='agent'&&d.submittedBy&&<div style={{fontSize:11,color:'#676879',marginTop:6}}>Submitted by {d.submittedBy.name}{d.submittedBy.company?` (${d.submittedBy.company})`:''} · {d.submittedBy.email||d.submittedBy.phone}</div>}
                       {d.propertyId&&<a href="/property" style={{display:'block',fontSize:12,color:'#2F6DB5',marginTop:6}}>Added to Real Estate Intelligence →</a>}
                       {d.screening?.status&&(d.stage||'Found')==='Screened'&&<div style={{fontSize:11,color:'#676879',marginTop:6}}>AI screening: {d.screening.status==='PASS'?'Go':d.screening.status==='REJECT'?'No-go':'Review'}</div>}
+                    </div>
+                    <div style={{marginTop:10}}>
+                      <button onClick={()=>setStageDeal(stageDeal===d.id?null:d.id)} style={{fontSize:12,fontWeight:600,color:BLUE,background:'#EAF3FC',border:'1px solid #CFE1F5',borderRadius:6,padding:'5px 10px',cursor:'pointer',fontFamily:'inherit'}}>{stageDeal===d.id?'Close furnishing':'Furnish: see it furnished'}</button>
+                      {stageDeal===d.id&&<VirtualStaging refType="deal" refId={String(d.id)} refLabel={d.address||'Saved deal'} photos={d.listing?.photos||[]} defaultRoom={d.strategy==='r2r'?'Whole studio':'Living room'}/>}
                     </div>
                     <div style={{fontSize:11,color:'#9699A6',marginTop:8}}>Saved {d.savedAt}</div>
                   </div>

@@ -51,6 +51,7 @@ export async function portalContext(c: Caller): Promise<string> {
   try { const { areasSummary } = await import('@/lib/areas'); out.push(await areasSummary(biz)) } catch { /* Areas is optional */ }
   try { const { marketRentsSummary } = await import('@/lib/market-rents'); const mr = await marketRentsSummary(biz); if (mr) out.push(mr) } catch { /* Market Rents is optional */ }
   try { const { newsSummary } = await import('@/lib/market-news'); out.push(await newsSummary(biz)) } catch { /* Market News is optional */ }
+  try { const { stagedSummary } = await import('@/lib/virtual-staging'); const vs = await stagedSummary(biz); if (vs) out.push(vs) } catch { /* Virtual Staging is optional */ }
   try { const { blocksSummary } = await import('@/lib/blocks'); const bs = await blocksSummary(biz); if (bs) out.push(bs) } catch { /* Block Availability is optional */ }
   try { const { intelSummary } = await import('@/lib/intel'); const is = await intelSummary(biz); if (is) out.push(is) } catch { /* Property Intelligence is optional */ }
   try { const { leadSummary } = await import('@/lib/lead-score'); const l = await leadSummary(biz); if (l) out.push(l) } catch { /* lead scores are optional */ }

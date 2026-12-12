@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { cur } from '@/lib/company-currency'
+import VirtualStaging from '@/components/VirtualStaging'
 
 // Real Estate Intelligence -> Developments -> Projects -> Rooms.
 // The rooms of a project (dev_rooms), each with its own spend and its own construction diagrams.
@@ -33,6 +34,7 @@ export default function RoomsPanel({ projects, projectId, setProjectId, rooms, e
   const [exp, setExp] = useState<any>({})
   const [allFor, setAllFor] = useState<string | null>(null)
   const [dgFor, setDgFor] = useState<string | null>(null)
+  const [stageFor, setStageFor] = useState<string | null>(null)
   const [dgName, setDgName] = useState('')
   const [busy, setBusy] = useState('')
   const [showUntagged, setShowUntagged] = useState(false)
@@ -256,6 +258,15 @@ export default function RoomsPanel({ projects, projectId, setProjectId, rooms, e
                         {rExp.length > 3 && <button onClick={() => setAllFor(allFor === r.id ? null : r.id)} style={{ fontSize: 12, color: '#2F6DB5', background: 'none', border: 'none', cursor: 'pointer', padding: '6px 0 0', fontFamily: 'inherit' }}>{allFor === r.id ? 'Show fewer' : `Show all ${rExp.length}`}</button>}
                       </div>
                     )}
+                  </div>
+
+                  {/* Virtual Staging: how this room could be furnished */}
+                  <div style={{ padding: '0 16px 14px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                      <div style={eyebrow}>Virtual Staging</div>
+                      <button onClick={() => setStageFor(stageFor === r.id ? null : r.id)} style={btn('#EAF3FC', '#2F6DB5', '1px solid #CFE1F5')}>{stageFor === r.id ? 'Close' : 'Furnish this room'}</button>
+                    </div>
+                    {stageFor === r.id && <VirtualStaging refType="dev_room" refId={r.id} refLabel={`${project?.name ?? ''} · ${r.name}`.trim()} photos={rDocs.filter(d => isImg(d.url)).map(d => d.url)} defaultRoom={['Bedroom', 'Kitchen', 'Living room', 'Dining room', 'Bathroom'].includes(r.kind) ? r.kind : 'Living room'} />}
                   </div>
 
                   {/* Diagrams */}
