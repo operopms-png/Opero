@@ -7,6 +7,7 @@ import { serviceClient as db } from '@/lib/admin-auth'
 import { KIND_LABEL, countryPoint, type CyberDash, type CyberEvent, type CyberTarget } from '@/lib/cyber-geo'
 import { aiAlert } from '@/lib/push'
 import { engagementsFull } from '@/lib/cyber-engage'
+import { ROADMAP } from '@/lib/cyber-business'
 import { ALL_REGISTERS, posture, type RegItem } from '@/lib/cyber-programme'
 
 const DAY = 86400000
@@ -109,7 +110,8 @@ export function programmeText(d: CyberDash): string {
 export function engagementsText(d: CyberDash): string {
   const act = d.engagements.filter(e => e.status === 'active')
   if (!act.length) return d.commandNeedsMigration ? 'Client engagements are not fully set up: migrations/cyber-command.sql has not been run in Supabase.' : 'No active client engagements.'
-  return 'Client engagements (Settings, Platform Owner, Cyber Center, Client engagements):\n' + act.map(e => {
+  const mrr = act.filter(e => e.billing === 'monthly' && e.fee).reduce((a, e) => a + (e.fee ?? 0), 0), inv = d.engagements.reduce((a, e) => a + e.invoiced, 0), paid = d.engagements.reduce((a, e) => a + e.paid, 0)
+  return `Business targets: monthly recurring revenue £${mrr}, annual £${mrr * 12}, ${act.length} active client(s), £${Math.max(0, inv - paid)} invoiced but unpaid. Milestones: first paying customer, 5 recurring customers, £2,000 a month, 15 customers, £8,000 a month. Accreditation roadmap: Cyber Essentials, Cyber Essentials Plus, ISO 27001, CREST (tracked in the policies register).\nClient engagements (Settings, Platform Owner, Cyber Center, Client engagements):\n` + act.map(e => {
     const its = d.engItems.filter(i => i.engagement_id === e.id), fo = its.filter(i => i.kind === 'finding' && i.status === 'open'), wo = its.filter(i => i.kind === 'work' && i.status !== 'done')
     return `- [${e.id}] ${e.client}: ${e.kind}${e.fee ? ', ' + e.currency + ' ' + e.fee + (e.billing === 'monthly' ? ' a month' : '') : ''}; invoiced ${e.invoiced}, paid ${e.paid}; ${fo.length} open finding(s), ${wo.length} open work item(s)${fo.slice(0, 3).map(f => `\n    finding [${f.id}] ${f.severity}: ${f.title}`).join('')}${wo.slice(0, 3).map(w => `\n    work [${w.id}] ${w.title}`).join('')}`
   }).join('\n')
@@ -210,4 +212,18 @@ export async function cyberRegisterSet(biz: string, id: string, status: string) 
 export async function cyberRegisterDelete(biz: string, id: string) {
   const { error } = await db.from('cyber_register_items').delete().eq('business_id', biz).eq('id', id)
   return { error: error?.message }
+}
+
+// Put the accreditation roadmap into the Security programme → Policies and compliance register, once each. Safe to press again.
+export async function cyberRoadmapSeed(biz: string, who: string) {
+  const have = await db.from('cyber_register_items').select('title').eq('business_id', biz).eq('register', 'policies').limit(2000)
+  if (have.error) return { added: 0, error: have.error.message }
+  const seen = new Set(((have.data ?? []) as any[]).map(x => String(x.title)))
+  let added = 0
+  for (const r of ROADMAP) {
+    if (seen.has(r.title)) continue
+    const ins = await db.from('cyber_register_items').insert({ business_id: biz, register: 'policies', title: r.title, status: 'open', rating: 'medium', owner: 'Comply', notes: r.note, created_by: s(who, 120) })
+    if (!ins.error) added++
+  }
+  return { added, error: undefined as string | undefined }
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
 import { requireOwner } from '@/lib/platform-owner-auth'
-import { cyberDashboard, cyberLogEvent, cyberSetStatus, cyberRegisterAdd, cyberRegisterSet, cyberRegisterDelete } from '@/lib/cyber'
+import { cyberRoadmapSeed, cyberDashboard, cyberLogEvent, cyberSetStatus, cyberRegisterAdd, cyberRegisterSet, cyberRegisterDelete } from '@/lib/cyber'
 import { runSelfScan } from '@/lib/cyber-scan'
 import { engagementAdd, engagementItemAdd, engagementItemSet, engagementItemDelete, engagementReport, engagementInvoice } from '@/lib/cyber-engage'
 import { runIntelFeed } from '@/lib/cyber-intel'
@@ -38,6 +38,7 @@ export async function POST(req: NextRequest) {
   if (b.action === 'eng_item_delete') { const r = await engagementItemDelete(c.uid, String(b.id ?? '')); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
   if (b.action === 'eng_report') { const r = await engagementReport(c.uid, String(b.id ?? ''), !!b.on); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
   if (b.action === 'eng_invoice') { const r = await engagementInvoice(c.uid, c.name || c.email, String(b.id ?? '')); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
+  if (b.action === 'roadmap') { const r = await cyberRoadmapSeed(c.uid, c.name || c.email); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
   if (b.action === 'intel') { const r = await runIntelFeed(c.uid); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
   if (b.action === 'status') {
     const r = await cyberSetStatus(c.uid, c.name || c.email, String(b.status ?? ''), { id: b.id, kind: b.kind })

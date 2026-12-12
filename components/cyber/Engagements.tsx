@@ -4,6 +4,7 @@
 import React, { useState } from 'react'
 import { CYBER as K } from './Globe'
 import type { CyberEngagement, EngItem } from '../../lib/cyber-geo'
+import { CATALOGUE } from '../../lib/cyber-business'
 
 const MONO = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 const card: React.CSSProperties = { background: '#fff', border: '1px solid ' + K.line, borderRadius: 12, boxShadow: '0 1px 2px rgba(31,58,95,0.04), 0 6px 18px rgba(31,58,95,0.05)' }
@@ -111,6 +112,7 @@ export function Engagements({ engagements, items, demo, busy, origin, act }: { e
 
       <div style={{ fontFamily: MONO, fontSize: 12.5, color: K.ink, margin: '16px 0 6px' }}>Add a client</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 8 }}>
+        <select style={inp} defaultValue="" onChange={e => { const sv = CATALOGUE.find(x => x.id === e.target.value); if (sv) setNf({ ...nf, kind: sv.kind, fee: String(sv.fee), billing: sv.billing }) }}><option value="">Service (fills the fee)</option>{CATALOGUE.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
         <input style={inp} placeholder="Client" value={nf.client} onChange={e => setNf({ ...nf, client: e.target.value })} />
         <input style={inp} placeholder="Scope: domains, IP ranges, systems" value={nf.scope} onChange={e => setNf({ ...nf, scope: e.target.value })} />
         <select style={inp} value={nf.kind} onChange={e => setNf({ ...nf, kind: e.target.value })}>{Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
