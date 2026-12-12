@@ -9,6 +9,7 @@ import { CATALOGUE } from '../../lib/cyber-business'
 
 const MONO = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 const card: React.CSSProperties = { background: '#fff', border: '1px solid ' + K.line, borderRadius: 12, boxShadow: '0 1px 2px rgba(31,58,95,0.04), 0 6px 18px rgba(31,58,95,0.05)' }
+const dateFix: React.CSSProperties = { WebkitAppearance: 'none', appearance: 'none', height: 36, display: 'block', minWidth: 0, width: '100%', maxWidth: '100%', textAlign: 'left' }
 const inp: React.CSSProperties = { minWidth: 0, maxWidth: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid ' + K.line, fontFamily: 'inherit', fontSize: 13, background: '#fff', color: K.ink, boxSizing: 'border-box', width: '100%' }
 const KIND: Record<string, string> = { monitoring: 'Managed monitoring', pentest: 'Penetration test', consultancy: 'Consultancy', compliance: 'Compliance support', other: 'Other' }
 const sevC = (s: string | null) => s === 'critical' || s === 'high' ? K.red : s === 'medium' ? K.amber : K.muted
@@ -120,7 +121,7 @@ export function Engagements({ engagements, items, demo, busy, origin, act, onCha
                   ))}
                   <form onSubmit={ev => { ev.preventDefault(); if (!wi.title.trim() || off) return; act2({ action: 'eng_item_add', engagement_id: e.id, kind: 'work', ...wi }); setWi({ title: '', due: '' }) }} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 8, marginTop: 8 }}>
                     <input style={inp} placeholder="Work item, e.g. External scan of their website" value={wi.title} onChange={x => setWi({ ...wi, title: x.target.value })} />
-                    <input style={inp} type="date" title="Due" value={wi.due} onChange={x => setWi({ ...wi, due: x.target.value })} />
+                    <input style={{ ...inp, ...dateFix }} type="date" title="Due" value={wi.due} onChange={x => setWi({ ...wi, due: x.target.value })} />
                     <button type="submit" disabled={off} style={btn(off)}>Add work</button>
                   </form>
                 </div>
@@ -138,8 +139,8 @@ export function Engagements({ engagements, items, demo, busy, origin, act, onCha
         <select style={inp} value={nf.kind} onChange={e => setNf({ ...nf, kind: e.target.value })}>{Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <input style={inp} type="number" min="0" placeholder="Fee" value={nf.fee} onChange={e => setNf({ ...nf, fee: e.target.value })} />
         <select style={inp} value={nf.billing} onChange={e => setNf({ ...nf, billing: e.target.value })}><option value="one_off">One-off</option><option value="monthly">Monthly</option></select>
-        <label style={{ fontSize: 11.5, color: K.muted, display: 'grid', gap: 3, minWidth: 0 }}>Date signed<input style={inp} type="date" value={nf.signed_at} onChange={e => setNf({ ...nf, signed_at: e.target.value })} /></label>
-        <label style={{ fontSize: 11.5, color: K.muted, display: 'grid', gap: 3, minWidth: 0 }}>Expires<input style={inp} type="date" value={nf.expires_at} onChange={e => setNf({ ...nf, expires_at: e.target.value })} /></label>
+        <label style={{ fontSize: 11.5, color: K.muted, display: 'grid', gap: 3, minWidth: 0 }}>Date signed<input style={{ ...inp, ...dateFix }} type="date" value={nf.signed_at} onChange={e => setNf({ ...nf, signed_at: e.target.value })} /></label>
+        <label style={{ fontSize: 11.5, color: K.muted, display: 'grid', gap: 3, minWidth: 0 }}>Expires<input style={{ ...inp, ...dateFix }} type="date" value={nf.expires_at} onChange={e => setNf({ ...nf, expires_at: e.target.value })} /></label>
         <button disabled={off || !nf.client.trim() || !nf.scope.trim()} onClick={async () => { const r: any = await act({ action: 'engagement', ...nf }); if (r) setNf({ client: '', scope: '', kind: 'monitoring', fee: '', billing: 'one_off', signed_at: '', expires_at: '' }) }} style={btn(off || !nf.client.trim() || !nf.scope.trim(), true)}>Add client</button>
       </div>
     </div>

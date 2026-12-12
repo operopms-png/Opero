@@ -7,6 +7,7 @@ import { DOMAINS, ALL_REGISTERS, posture, type RegItem, type RegStatus, type Pos
 
 const MONO = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 const card: React.CSSProperties = { background: '#fff', border: '1px solid ' + K.line, borderRadius: 12, boxShadow: '0 1px 2px rgba(31,58,95,0.04), 0 6px 18px rgba(31,58,95,0.05)' }
+const dateFix: React.CSSProperties = { WebkitAppearance: 'none', appearance: 'none', height: 36, display: 'block', minWidth: 0, width: '100%', maxWidth: '100%', textAlign: 'left' }
 const inp: React.CSSProperties = { minWidth: 0, maxWidth: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid ' + K.line, fontFamily: 'inherit', fontSize: 13, background: '#fff', color: K.ink, boxSizing: 'border-box', width: '100%' }
 const col = (s: number) => s >= 4 ? K.green : s >= 2.5 ? K.amber : K.red
 const ST: Record<RegStatus, [string, string, string]> = { open: ['Open', '#FFF3E3', K.amber], in_progress: ['In progress', '#EAF2FD', K.accent], done: ['Done', '#E6F6EE', K.green] }
@@ -115,7 +116,7 @@ export function Programme({ items, input, readOnly, onAdd, onStatus, onDelete }:
           <input style={inp} placeholder={reg.titleHint} value={f.title} onChange={e => setF({ ...f, title: e.target.value })} />
           <select style={inp} value={f.rating} onChange={e => setF({ ...f, rating: e.target.value })}><option value="low">Low risk</option><option value="medium">Medium risk</option><option value="high">High risk</option></select>
           <input style={inp} placeholder="Owner" value={f.owner} onChange={e => setF({ ...f, owner: e.target.value })} />
-          <input style={inp} type="date" title="Due date" value={f.due} onChange={e => setF({ ...f, due: e.target.value })} />
+          <input style={{ ...inp, ...dateFix }} type="date" title="Due date" value={f.due} onChange={e => setF({ ...f, due: e.target.value })} />
           <button type="submit" disabled={readOnly} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: K.accent, color: '#fff', fontFamily: MONO, fontSize: 12.5, cursor: 'pointer' }}>Add</button>
         </form>
       </div>
