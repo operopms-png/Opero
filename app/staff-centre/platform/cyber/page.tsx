@@ -65,8 +65,11 @@ function Tile({ icon, label, value, cur, prev, goodWhenUp, since }: { icon: stri
   )
 }
 
-function Traffic({ pts, hours, setHours }: { pts: CyberDash['traffic']; hours: number; setHours: (h: number) => void }) {
+function Traffic({ pts: readings, hours, setHours }: { pts: CyberDash['traffic']; hours: number; setHours: (h: number) => void }) {
   const [hi, setHi] = useState<number | null>(null)
+  const real = readings.length >= 2
+  // With no readings yet, draw the graph on a flat zero line so it is always there; it only rises when real traffic is sent in.
+  const pts = useMemo(() => real ? readings : [0, 1, 2, 3, 4].map(i => ({ t: new Date(Date.now() - hours * 3600000 * (1 - i / 4)).toISOString(), inbound: 0, outbound: 0 })), [readings, real, hours])
   const W = 560, H = 190, L = 34, B = 24, T = 12, R = 10
   const max = Math.max(0.5, ...pts.flatMap(p => [p.inbound, p.outbound])) * 1.15
   const X = (i: number) => L + (pts.length < 2 ? 0 : (i / (pts.length - 1)) * (W - L - R)), Y = (v: number) => T + (1 - v / max) * (H - T - B)
@@ -111,10 +114,11 @@ function Traffic({ pts, hours, setHours }: { pts: CyberDash['traffic']; hours: n
         </div>
       </div>
       <div style={{ display: 'flex', gap: 22, margin: '10px 0 2px', fontFamily: MONO }}>
-        <div><div style={{ fontSize: 11.5, color: K.cyan }}>● Inbound</div><div style={{ fontSize: 19, color: K.ink }}>{cur ? cur.inbound.toFixed(2) : '—'} <span style={{ fontSize: 11, color: K.faint }}>Gbps</span></div></div>
-        <div><div style={{ fontSize: 11.5, color: K.violet }}>● Outbound</div><div style={{ fontSize: 19, color: K.ink }}>{cur ? cur.outbound.toFixed(2) : '—'} <span style={{ fontSize: 11, color: K.faint }}>Gbps</span></div></div>
+        <div><div style={{ fontSize: 11.5, color: K.cyan }}>● Inbound</div><div style={{ fontSize: 19, color: K.ink }}>{real && cur ? cur.inbound.toFixed(2) : '—'} <span style={{ fontSize: 11, color: K.faint }}>Gbps</span></div></div>
+        <div><div style={{ fontSize: 11.5, color: K.violet }}>● Outbound</div><div style={{ fontSize: 19, color: K.ink }}>{real && cur ? cur.outbound.toFixed(2) : '—'} <span style={{ fontSize: 11, color: K.faint }}>Gbps</span></div></div>
       </div>
-      {pts.length < 2 ? <div style={{ fontSize: 13, color: K.faint, padding: '34px 0', textAlign: 'center' }}>No traffic readings in this window yet. Send them to the intake (see Connect a source, below).</div> : (
+      {(
+
         <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', marginTop: 4 }}
           onMouseMove={e => { const r = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W; setHi(Math.max(0, Math.min(pts.length - 1, Math.round(((x - L) / (W - L - R)) * (pts.length - 1))))) }} onMouseLeave={() => setHi(null)}>
           <defs><linearGradient id="cyIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={K.cyan} stopOpacity="0.22" /><stop offset="1" stopColor={K.cyan} stopOpacity="0" /></linearGradient></defs>
@@ -130,6 +134,7 @@ function Traffic({ pts, hours, setHours }: { pts: CyberDash['traffic']; hours: n
           {hi !== null && <g><line x1={X(hi)} x2={X(hi)} y1={T} y2={H - B} stroke={K.faint} strokeDasharray="3 3" /><circle cx={X(hi)} cy={Y(pts[hi].inbound)} r="4" fill="#fff" stroke={K.cyan} strokeWidth="2" /><circle cx={X(hi)} cy={Y(pts[hi].outbound)} r="4" fill="#fff" stroke={K.violet} strokeWidth="2" /></g>}
         </svg>
       )}
+      {!real && <div style={{ fontSize: 12, color: K.faint, textAlign: 'center', marginTop: 2 }}>No traffic readings yet, so the line stays flat. It rises when readings arrive from your firewall or monitoring tool (see Connect a source, below).</div>}
     </div>
   )
 }
