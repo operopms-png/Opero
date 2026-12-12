@@ -109,6 +109,7 @@ function LoginForm() {
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session) {
+        if (session.user.user_metadata?.role === 'cyber_client') { window.location.href = '/cyber-portal'; return }
         const { data: ownerProfile } = await supabase.from('owner_profiles').select('id').eq('user_id', session.user.id).maybeSingle()
         if (ownerProfile) { window.location.href = '/staff-centre/partners'; return }
         const { data: landlordProfile } = await supabase.from('pm_landlords').select('id').eq('portal_user_id', session.user.id).maybeSingle()
@@ -138,6 +139,7 @@ function LoginForm() {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) setError(error.message)
       else {
+        if (data.user?.user_metadata?.role === 'cyber_client') { window.location.href = '/cyber-portal'; return }
         // Owners are investor partners — land them on the Partners dashboard,
         // which links through to their Owner Portal
         const { data: ownerProfile } = await supabase

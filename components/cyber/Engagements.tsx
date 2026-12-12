@@ -4,6 +4,7 @@
 import React, { useState } from 'react'
 import { CYBER as K } from './Globe'
 import type { CyberEngagement, EngItem } from '../../lib/cyber-geo'
+import { ownerFetch } from '../../lib/platform-fetch'
 import { CATALOGUE } from '../../lib/cyber-business'
 
 const MONO = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
@@ -17,7 +18,9 @@ const WNEXT: Record<string, string> = { open: 'in_progress', in_progress: 'done'
 const LAB: Record<string, string> = { open: 'Open', fixed: 'Fixed', accepted: 'Accepted', in_progress: 'In progress', done: 'Done' }
 const pill = (st: string): React.CSSProperties => { const g = st === 'fixed' || st === 'done'; const b = st === 'in_progress'; const c = g ? K.green : b ? K.accent : st === 'accepted' ? K.muted : K.amber; return { fontFamily: MONO, fontSize: 11.5, padding: '2px 10px', borderRadius: 999, border: '1px solid ' + c + '33', background: g ? '#E6F6EE' : b ? '#EAF2FD' : st === 'accepted' ? '#EEF2F7' : '#FFF3E3', color: c, cursor: 'pointer' } }
 
-export function Engagements({ engagements, items, demo, busy, origin, act }: { engagements: CyberEngagement[]; items: EngItem[]; demo: boolean; busy: boolean; origin: string; act: (b: any) => Promise<boolean | undefined> | Promise<any> }) {
+export function Engagements({ engagements, items, demo, busy, origin, act, onChanged }: { engagements: CyberEngagement[]; items: EngItem[]; demo: boolean; busy: boolean; origin: string; act: (b: any) => Promise<boolean | undefined> | Promise<any>; onChanged?: () => void }) {
+  const [pe, setPe] = useState('')
+  const [cred, setCred] = useState<{ id: string; email: string; password?: string } | null>(null)
   const [open, setOpen] = useState<string>(engagements[0]?.id ?? '')
   const [nf, setNf] = useState({ client: '', scope: '', kind: 'monitoring', fee: '', billing: 'one_off', signed_at: '', expires_at: '' })
   const [fi, setFi] = useState({ title: '', severity: 'medium', remediation: '' })
@@ -68,6 +71,23 @@ export function Engagements({ engagements, items, demo, busy, origin, act }: { e
                     <button disabled={off || !e.fee} title={e.fee ? 'Creates a draft in Finance → Invoices. Nothing is sent.' : 'Set a fee first'} onClick={() => act2({ action: 'eng_invoice', id: e.id }, 'Draft invoice created in Finance → Invoices. Open it there to check and send.')} style={btn(off || !e.fee)}>Create draft invoice</button>
                     <button disabled={off} onClick={() => act2({ action: 'eng_report', id: e.id, on: !e.report_on })} style={btn(off)}>{e.report_on ? 'Turn client report link off' : 'Create client report link'}</button>
                     {e.status === 'active' && <button disabled={off} onClick={() => act2({ action: 'end_engagement', id: e.id })} style={{ ...btn(off), color: K.muted }}>End engagement</button>}
+                  </div>
+                  <div style={{ border: '1px solid ' + K.line, borderRadius: 8, padding: '10px 12px', marginBottom: 12, background: '#FAFCFF' }}>
+                    <div style={{ fontFamily: MONO, fontSize: 12.5, color: K.ink, marginBottom: 6 }}>Client login</div>
+                    {e.portal_email ? (
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 13, color: K.muted }}>
+                        <span>Signs in as <b style={{ color: K.ink }}>{e.portal_email}</b> at <span style={{ fontFamily: MONO }}>{origin}/login</span></span>
+                        <a href={`/cyber-portal?engagement=${e.id}`} target="_blank" rel="noreferrer" style={{ color: K.accent, fontFamily: MONO, fontSize: 12.5 }}>Open as the client sees it</a>
+                        <button disabled={off} onClick={async () => { if (!window.confirm('Remove this client\'s login? They will no longer be able to sign in.')) return; await act2({ action: 'eng_portal_revoke', id: e.id }, 'Login removed.'); setCred(null); onChanged?.() }} style={{ ...btn(off), color: K.red, marginLeft: 'auto' }}>Remove login</button>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <input style={{ ...inp, maxWidth: 260 }} placeholder="Client's email" value={open === e.id ? pe : ''} onChange={x => setPe(x.target.value)} />
+                        <button disabled={off || !pe.includes('@')} onClick={async () => { const r = await ownerFetch('/api/platform/cyber', { method: 'POST', body: JSON.stringify({ action: 'eng_portal_invite', id: e.id, email: pe }) }); if (r.ok) { setCred({ id: e.id, email: r.data.email, password: r.data.password }); setPe(''); onChanged?.() } else setMsg(r.data?.error || 'Could not create the login') }} style={btn(off || !pe.includes('@'), true)}>Give portal login</button>
+                        <a href={`/cyber-portal?engagement=${e.id}`} target="_blank" rel="noreferrer" style={{ color: K.accent, fontFamily: MONO, fontSize: 12.5, alignSelf: 'center' }}>Preview client portal</a>
+                      </div>
+                    )}
+                    {cred && cred.id === e.id && <div style={{ fontFamily: MONO, fontSize: 12, color: K.ink, background: '#F3F8FE', border: '1px solid ' + K.line, borderRadius: 8, padding: '8px 10px', marginTop: 8, wordBreak: 'break-all' }}>Send the client: sign in at {origin}/login with {cred.email}{cred.password ? ` and password ${cred.password}` : ''}. {cred.password ? 'This password is shown only once; they can change it with Forgot password.' : ''}</div>}
                   </div>
                   {link && <div style={{ fontFamily: MONO, fontSize: 12, color: K.ink, background: '#F3F8FE', border: '1px solid ' + K.line, borderRadius: 8, padding: '8px 10px', marginBottom: 12, wordBreak: 'break-all' }}>Client link (read only, anyone with it can see this report): {link}</div>}
 

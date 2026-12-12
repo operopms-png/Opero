@@ -377,7 +377,7 @@ export default function CyberCenterPage() {
           onDelete={id => demo ? setPItems(x => x.filter(i => i.id !== id)) : act({ action: 'item_delete', id })} />}
 
         {!demo && d.commandNeedsMigration && <div style={{ ...card, padding: '12px 16px', marginTop: 16, fontSize: 13.5, color: K.ink }}>Run <b>migrations/cyber-command.sql</b> in the Supabase SQL Editor to switch on client fees, findings, work and client reports. Press Preview example to see how they will look.</div>}
-        <Engagements engagements={v.engagements} items={v.engItems} demo={demo} busy={busy} origin={origin} act={act} />
+        <Engagements engagements={v.engagements} items={v.engItems} demo={demo} busy={busy} origin={origin} act={act} onChanged={load} />
         <Business engagements={v.engagements} items={demo ? pItems : v.items} demo={demo} busy={busy} act={act} />
 
         <details style={{ ...card, padding: '14px 18px', marginTop: 16 }}>

@@ -3,7 +3,7 @@ import { serviceClient as db } from '@/lib/admin-auth'
 import { requireOwner } from '@/lib/platform-owner-auth'
 import { cyberRoadmapSeed, cyberDashboard, cyberLogEvent, cyberSetStatus, cyberRegisterAdd, cyberRegisterSet, cyberRegisterDelete } from '@/lib/cyber'
 import { runSelfScan } from '@/lib/cyber-scan'
-import { engagementAdd, engagementItemAdd, engagementItemSet, engagementItemDelete, engagementReport, engagementInvoice } from '@/lib/cyber-engage'
+import { engagementAdd, engagementItemAdd, engagementItemSet, engagementItemDelete, engagementReport, engagementInvoice, portalInvite, portalRevoke, portalPreview } from '@/lib/cyber-engage'
 import { runIntelFeed } from '@/lib/cyber-intel'
 
 export const maxDuration = 60
@@ -17,6 +17,7 @@ export async function GET(req: NextRequest) {
   const c = await requireOwner(req)
   if (!c) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   const p = req.nextUrl.searchParams
+  if (p.get('preview')) return NextResponse.json({ engagements: await portalPreview(c.uid, String(p.get('preview'))) }, { headers: { 'Cache-Control': 'no-store' } })
   const days = [1, 7, 30].includes(Number(p.get('days'))) ? Number(p.get('days')) : 1
   const hours = [1, 24, 168].includes(Number(p.get('hours'))) ? Number(p.get('hours')) : 24
   return NextResponse.json(await cyberDashboard(c.uid, days, (p.get('client') ?? '').slice(0, 120), hours))
@@ -36,6 +37,8 @@ export async function POST(req: NextRequest) {
   if (b.action === 'eng_item_add') { const r = await engagementItemAdd(c.uid, c.name || c.email, b); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
   if (b.action === 'eng_item_set') { const r = await engagementItemSet(c.uid, String(b.id ?? ''), String(b.status ?? '')); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
   if (b.action === 'eng_item_delete') { const r = await engagementItemDelete(c.uid, String(b.id ?? '')); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
+  if (b.action === 'eng_portal_invite') { const r = await portalInvite(c.uid, String(b.id ?? ''), String(b.email ?? ''), b.password ? String(b.password) : undefined); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
+  if (b.action === 'eng_portal_revoke') { const r = await portalRevoke(c.uid, String(b.id ?? '')); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
   if (b.action === 'eng_report') { const r = await engagementReport(c.uid, String(b.id ?? ''), !!b.on); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
   if (b.action === 'eng_invoice') { const r = await engagementInvoice(c.uid, c.name || c.email, String(b.id ?? '')); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }
   if (b.action === 'roadmap') { const r = await cyberRoadmapSeed(c.uid, c.name || c.email); return NextResponse.json(r, { status: r.error ? 400 : 200 }) }

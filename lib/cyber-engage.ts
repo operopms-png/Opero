@@ -78,7 +78,7 @@ export async function engagementInvoice(biz: string, who: string, id: string) {
 }
 
 export async function engagementsFull(biz: string): Promise<{ engagements: CyberEngagement[]; engItems: EngItem[]; missing: boolean }> {
-  const en = await db.from('cyber_engagements').select('id,client,scope,signed_at,expires_at,status,kind,fee,billing,currency,crm_contact_id,report_token,report_on').eq('business_id', biz).order('created_at', { ascending: false }).limit(200)
+  const en = await db.from('cyber_engagements').select('id,client,scope,signed_at,expires_at,status,kind,fee,billing,currency,crm_contact_id,report_token,report_on,portal_email').eq('business_id', biz).order('created_at', { ascending: false }).limit(200)
   if (en.error) {
     // new columns not there yet: fall back to the original list so the page keeps working
     const old = await db.from('cyber_engagements').select('id,client,scope,signed_at,expires_at,status').eq('business_id', biz).order('created_at', { ascending: false }).limit(200)
@@ -103,4 +103,54 @@ export async function publicReport(token: string) {
   if (!e || !e.report_on) return null
   const { data: it } = await db.from('cyber_engagement_items').select('kind,title,detail,severity,remediation,status,due,updated_at').eq('business_id', e.business_id).eq('engagement_id', e.id).order('created_at', { ascending: true })
   return { client: e.client, scope: e.scope, kind: KIND_NAME[e.kind] ?? 'Service', signed_at: e.signed_at, expires_at: e.expires_at, status: e.status, findings: (it ?? []).filter(x => x.kind === 'finding'), work: (it ?? []).filter(x => x.kind === 'work'), generated: new Date().toISOString() }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Client portal: a real sign-in for the client (role cyber_client) that sees ONLY their own engagement.
+// The server decides what they see; nothing here exposes other clients, internal notes or who created what.
+async function portalOne(e: any) {
+  const [it, inv] = await Promise.all([
+    db.from('cyber_engagement_items').select('kind,title,detail,severity,remediation,status,due,updated_at').eq('business_id', e.business_id).eq('engagement_id', e.id).order('created_at', { ascending: true }),
+    db.from('invoices').select('number,total,currency,status,issue_date,due_date,token,note').eq('business_id', e.business_id).like('note', `%[cyber:${e.id}]%`).order('created_at', { ascending: false }),
+  ])
+  const rows = (it.data ?? []) as any[]
+  return {
+    id: e.id, client: e.client, scope: e.scope, kind: KIND_NAME[e.kind] ?? 'Service', status: e.status, signed_at: e.signed_at, expires_at: e.expires_at,
+    findings: rows.filter(x => x.kind === 'finding'), work: rows.filter(x => x.kind === 'work'),
+    // Only invoices that were actually sent or paid; drafts and voided ones are never shown.
+    invoices: ((inv.data ?? []) as any[]).filter(i => ['sent', 'paid'].includes(i.status)).map(i => ({ number: i.number, total: Number(i.total), currency: i.currency, status: i.status, issue_date: i.issue_date, due_date: i.due_date, token: i.token })),
+  }
+}
+export async function clientPortalFor(uid: string) {
+  const { data } = await db.from('cyber_engagements').select('id,business_id,client,scope,signed_at,expires_at,status,kind').eq('portal_user_id', uid).neq('status', 'ended')
+  return Promise.all(((data ?? []) as any[]).map(portalOne))
+}
+export async function portalPreview(biz: string, id: string) {
+  const { data } = await db.from('cyber_engagements').select('id,business_id,client,scope,signed_at,expires_at,status,kind').eq('business_id', biz).eq('id', id).maybeSingle()
+  return data ? [await portalOne(data)] : []
+}
+
+// Give the client a sign-in. The password is shown to the owner once so they can pass it on; the client can change it with Forgot password.
+export async function portalInvite(biz: string, id: string, emailRaw: string, passwordRaw?: string) {
+  const email = s(emailRaw, 200).toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Enter a valid email address' }
+  const { data: e } = await db.from('cyber_engagements').select('id,client,portal_user_id').eq('business_id', biz).eq('id', id).maybeSingle()
+  if (!e) return { error: 'Engagement not found' }
+  if (e.portal_user_id) return { error: 'This client already has a login. Remove it first to make a new one.' }
+  const generated = !passwordRaw
+  const password = passwordRaw && passwordRaw.length >= 8 ? passwordRaw : randomBytes(9).toString('base64url')
+  const { data: u, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { role: 'cyber_client' } })
+  if (error || !u?.user) return { error: error?.message ?? 'Could not create the login' }
+  const up = await db.from('cyber_engagements').update({ portal_user_id: u.user.id, portal_email: email }).eq('business_id', biz).eq('id', id)
+  if (up.error) { await db.auth.admin.deleteUser(u.user.id); return { error: up.error.message } }
+  return { email, password: generated || !passwordRaw || passwordRaw.length < 8 ? password : undefined }
+}
+// Remove the client's login. Only ever deletes a login that was made for a client; never a staff or owner login.
+export async function portalRevoke(biz: string, id: string) {
+  const { data: e } = await db.from('cyber_engagements').select('portal_user_id').eq('business_id', biz).eq('id', id).maybeSingle()
+  if (!e?.portal_user_id) return { error: 'No login to remove' }
+  const u = await db.auth.admin.getUserById(e.portal_user_id)
+  if (u.data?.user?.user_metadata?.role === 'cyber_client') await db.auth.admin.deleteUser(e.portal_user_id)
+  const { error } = await db.from('cyber_engagements').update({ portal_user_id: null, portal_email: null }).eq('business_id', biz).eq('id', id)
+  return { error: error?.message }
 }
