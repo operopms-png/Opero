@@ -91,6 +91,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await cyberFromReply(c, r.text)
     r.text = await purchaseRequestFromReply(c, r.text)
     r.text = await callDepartmentFromReply(c, r.text)
+    r.text = await ownerMoneyFromReply(c, r.text)
     r.text = await devMoneyFromReply(c, r.text)
     r.text = await newsCountryFromReply(c, r.text)
     r.text = await socialPostFromReply(c, r.text)
@@ -328,6 +329,28 @@ async function cyberFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller
         const r = await cy.cyberSetStatus(c.uid, 'The Holy Trinity', arg(m, 'status'), { id: arg(m, 'id') })
         out += r.error ? `\n\n(I could not record that: ${r.error})` : r.updated ? `\n\nRecorded as ${arg(m, 'status')} in the Cyber Center. Your firewall or monitoring tool does the actual blocking.` : '\n\n(No open event matched that.)'
       }
+    } catch (e: any) { out += `\n\n(I could not do that: ${e?.message || 'something went wrong'})` }
+  }
+  return out
+}
+
+// Platform owner only: [[MONEY_SPEND …]], [[MONEY_DEBT …]], [[MONEY_PAY …]], [[MONEY_GOAL …]], [[MONEY_SAVE …]] record in My Money (the owner's personal spending, debts and savings). It only records; it never moves money.
+async function ownerMoneyFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  let out = text
+  const arg = (m: RegExpMatchArray, k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+  const kinds: Record<string, string> = { MONEY_SPEND: 'spend', MONEY_DEBT: 'debt', MONEY_PAY: 'payment', MONEY_GOAL: 'goal', MONEY_SAVE: 'entry' }
+  for (const tag of Object.keys(kinds)) {
+    const m = out.match(new RegExp('\\[\\[' + tag + '((?:"[^"]*"|[^\\]"])*)\\]\\]'))
+    if (!m) continue
+    out = out.replace(new RegExp('\\s*\\[\\[' + tag + '(?:"[^"]*"|[^\\]"])*\\]\\]\\s*', 'g'), '\n').trim()
+    try {
+      const { isPlatformOwnerEmail } = await import('@/lib/platform-owner')
+      if (!isPlatformOwnerEmail(c.email) || c.uid !== c.businessId) { out += '\n\n(My Money is for the platform owner only.)'; continue }
+      const { moneyAction } = await import('@/lib/owner-money')
+      const f: Record<string, string> = {}
+      for (const k of ['amount', 'currency', 'category', 'merchant', 'date', 'note', 'name', 'lender', 'balance', 'original_amount', 'apr', 'min_payment', 'min', 'due_day', 'debt', 'goal', 'target', 'target_date']) f[k] = arg(m, k)
+      const r = await moneyAction(c.email, kinds[tag], f)
+      out += r.error ? `\n\n(I could not record that: ${r.error})` : `\n\n${r.text || 'Done.'} It is in Settings → Platform Owner → My Money.`
     } catch (e: any) { out += `\n\n(I could not do that: ${e?.message || 'something went wrong'})` }
   }
   return out

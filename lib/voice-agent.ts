@@ -87,6 +87,8 @@ const TOOLS = [
   { name: 'add_intel_record', description: 'Add a development, land or planning record to Property Intelligence. It starts Unverified; a person verifies it against the source link.', input_schema: { type: 'object', properties: { title: { type: 'string' }, kind: { type: 'string' }, parish: { type: 'string' }, location: { type: 'string' }, developer: { type: 'string' }, units: { type: 'number' }, source_url: { type: 'string', description: 'Required: the page the record came from' } }, required: ['title', 'source_url'] } },
   { name: 'run_intel_agent', description: 'Run a Property Intelligence search agent: developments, planning, government or land. Finds are added as drafts to review, with their source link.', input_schema: { type: 'object', properties: { agent: { type: 'string', description: 'developments, planning, government or land' }, focus: { type: 'string' } }, required: ['agent'] } },
   { name: 'cash_safety', description: 'Platform owner only. Say whether cash is safe for the next 13 weeks, when it would dip below the safety buffer, and the ways out ranked fastest first. It never moves money.', input_schema: { type: 'object', properties: {} } },
+  { name: 'my_money', description: 'Platform owner only. Read the owner\'s PERSONAL money in My Money: this month\'s spending, debts with balances and rates, payoff estimate and savings goals. Not company money.', input_schema: { type: 'object', properties: {} } },
+  { name: 'my_money_log', description: 'Platform owner only. Record in My Money (the owner\'s personal money). kind spend: amount, optional merchant, category, date, currency. kind debt: name, balance, optional original_amount, apr, min_payment, due_day, lender. kind payment: debt (its name) and amount, which reduces the debt. kind goal: name, optional target, target_date. kind entry: goal (its name) and amount (negative takes money out). It only records; it never moves money.', input_schema: { type: 'object', properties: { kind: { type: 'string', enum: ['spend', 'debt', 'payment', 'goal', 'entry'] }, amount: { type: 'number' }, currency: { type: 'string' }, category: { type: 'string' }, merchant: { type: 'string' }, date: { type: 'string' }, note: { type: 'string' }, name: { type: 'string' }, lender: { type: 'string' }, balance: { type: 'number' }, original_amount: { type: 'number' }, apr: { type: 'number' }, min_payment: { type: 'number' }, due_day: { type: 'number' }, debt: { type: 'string' }, goal: { type: 'string' }, target: { type: 'number' }, target_date: { type: 'string' } }, required: ['kind'] } },
   { name: 'cyber_center', description: 'Platform owner only. Say what is happening in the Cyber Center (NOVOURQ CYBER): attacks detected, blocked, failed logins, open incidents with their ids, and how many signed scopes are active.', input_schema: { type: 'object', properties: {} } },
   { name: 'cyber_scan_now', description: 'Platform owner only. Run the Cyber Center self-scan now on our own website and portal (headers, certificate, email forgery protection, exposed files, code library weaknesses, scam emails). It only looks; it changes nothing. Takes up to a minute.', input_schema: { type: 'object', properties: {} } },
   { name: 'cyber_log_event', description: 'Platform owner only. Log a security event in the Cyber Center. It only records it.', input_schema: { type: 'object', properties: { kind: { type: 'string', enum: ['brute_force', 'malware', 'login_anomaly', 'port_scan', 'privilege_abuse', 'phishing', 'ddos', 'failed_login', 'vulnerability', 'other'] }, severity: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] }, title: { type: 'string' }, detail: { type: 'string' }, client: { type: 'string' }, src_country: { type: 'string', description: 'Two-letter country code' }, dst_country: { type: 'string' }, count: { type: 'number' } }, required: ['kind', 'title'] } },
@@ -347,6 +349,17 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       ctx.jobs++
       await log(c, `Property Intelligence ${i.agent}: ${r.added} added of ${r.found} found`, 'Asked for by staff by voice')
       return `Found ${r.found} and added ${r.added} as Unverified. They need checking in Property Intelligence, Verification.`
+    }
+    if (name === 'my_money' || name === 'my_money_log') {
+      const { isPlatformOwnerEmail } = await import('@/lib/platform-owner')
+      if (!isPlatformOwnerEmail(c.email) || c.uid !== c.businessId) return 'I cannot help with that.'
+      const mo = await import('@/lib/owner-money')
+      if (name === 'my_money') return await mo.moneySummaryText(c.email)
+      const r = await mo.moneyAction(c.email, String(i.kind ?? ''), i)
+      if (r.error) return `I could not record that: ${r.error}`
+      ctx.jobs++
+      await log(c, `My Money: ${r.text}`, 'Asked for by the owner by voice')
+      return `${r.text} It is in My Money.`
     }
     if (name === 'cash_safety') {
       const { isPlatformOwnerEmail } = await import('@/lib/platform-owner')

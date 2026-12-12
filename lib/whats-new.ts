@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-12', title: 'My Money', text: 'Platform Owner has a private My Money page for your own spending, debts and savings, with a debt payoff plan, and your AI assistant can record into it.' },
   { date: '2026-12-12', title: 'Call departments and phone setup', text: 'AI Call Line now has a Departments list you edit (Reception, Development, Property Management and more) that tags every call, and a step-by-step Phone setup guide for desk phones; calls also refresh on their own.' },
   { date: '2026-12-12', title: 'House style for Virtual Staging', text: 'Set a house style once, with your own words and reference photos, and every furnished room follows it so your properties are recognisable at a glance; NOVOURQ has its own, with a navy wall behind every bed. A house style can now colour a feature wall.' },
   { date: '2026-12-12', title: 'Virtual Staging', text: 'Press Furnish on a development unit or room, a client property or a saved deal, upload a photo of the empty room, pick a style and see it furnished before you buy a single piece of furniture.' },

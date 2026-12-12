@@ -132,6 +132,7 @@ export const OWNER_TABS: { href: string; label: string; icon: string }[] = [
   { href: '/staff-centre/customer-onboarding', label: 'Customer Onboarding', icon: 'userplus' },
   { href: '/staff-centre/platform/revenue', label: 'Revenue and Customers', icon: 'revenue' },
   { href: '/staff-centre/cash-safety', label: 'Cash Safety', icon: 'wallet' },
+  { href: '/staff-centre/platform/money', label: 'My Money', icon: 'calculator' },
   { href: '/staff-centre/platform/cyber', label: 'Cyber Center', icon: 'cyber' },
   { href: '/staff-centre/platform/ai-usage', label: 'AI Usage and Costs', icon: 'sparkles' },
   { href: '/staff-centre/platform/audit', label: 'Audit Log', icon: 'audit' },
