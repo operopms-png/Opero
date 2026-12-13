@@ -1,5 +1,6 @@
 'use client'
 import { cur, codeOf } from '@/lib/company-currency'
+import UnitSecurityBadge from '../../components/cyber/UnitSecurityBadge'
 import { usePropertyAllowance, isPropertyLimitError } from '@/lib/property-allowance'
 import LandlordOnboarding from '../../components/landlords/LandlordOnboarding'
 import UtilityTracker from '../../components/pm/UtilityTracker'
@@ -1607,7 +1608,7 @@ function PMPageInner() {
             {units.length===0?<div style={{textAlign:'center',padding:60,color:'#98A2B3',fontSize:14}}>No units yet</div>:
             units.map(u=>(
               <div key={u.id} style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr 1fr 90px 90px 80px 70px',padding:'14px 20px',borderBottom:'1px solid #F2F4F7',fontSize:13,color:'#344054',alignItems:'center'}}>
-                <span style={{fontWeight:500,color:'#323338'}}>{u.unit_number}</span>
+                <span style={{fontWeight:500,color:'#323338'}}>{u.unit_number}<UnitSecurityBadge kind="pm_unit" id={u.id} /></span>
                 <span>{u.pm_properties?.name??'—'}</span>
                 <span>{u.pm_buildings?.name??'—'}</span>
                 <span>{tenants.find(t=>t.unit_id===u.id)?.name??'—'}</span>

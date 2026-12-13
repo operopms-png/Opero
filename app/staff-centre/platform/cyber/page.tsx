@@ -11,6 +11,7 @@ import { Globe, DotMap, CYBER as K } from '../../../../components/cyber/Globe'
 import { Business } from '../../../../components/cyber/Business'
 import { Engagements } from '../../../../components/cyber/Engagements'
 import { Programme } from '../../../../components/cyber/Programme'
+import { Properties } from '../../../../components/cyber/Properties'
 import { exampleItems, type RegItem } from '../../../../lib/cyber-programme'
 import { KIND_LABEL, countryPoint, exampleDash, type CyberDash, type CyberEvent, type CyberFinding } from '../../../../lib/cyber-geo'
 
@@ -375,6 +376,8 @@ export default function CyberCenterPage() {
           onAdd={(register, f) => demo ? setPItems(x => [...x, { id: 'n' + Date.now(), register, title: f.title, status: 'open', rating: f.rating as RegItem['rating'], owner: f.owner || null, due: f.due || null, notes: null }]) : act({ action: 'item_add', register, title: f.title, rating: f.rating, owner: f.owner, due: f.due })}
           onStatus={(id, status) => demo ? setPItems(x => x.map(i => i.id === id ? { ...i, status } : i)) : act({ action: 'item_status', id, status })}
           onDelete={id => demo ? setPItems(x => x.filter(i => i.id !== id)) : act({ action: 'item_delete', id })} />}
+
+        {!demo && <Properties />}
 
         {!demo && d.commandNeedsMigration && <div style={{ ...card, padding: '12px 16px', marginTop: 16, fontSize: 13.5, color: K.ink }}>Run <b>migrations/cyber-command.sql</b> and then <b>migrations/cyber-client-portal.sql</b> in the Supabase SQL Editor to switch on client fees, findings, work, client reports and client logins. Press Preview example to see how they will look.</div>}
         <Engagements engagements={v.engagements} items={v.engItems} demo={demo} busy={busy} origin={origin} act={act} onChanged={load} />
