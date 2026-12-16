@@ -406,7 +406,7 @@ function SettingsInner() {
               {iAmOwner&&editingMemberId&&(
                 <div style={{marginBottom:16,padding:'12px 14px',border:'1px solid #EAECF0',borderRadius:8,background:'#F9FAFB'}}>
                   <div style={{fontSize:12,fontWeight:600,color:'#344054',marginBottom:4}}>{INTERNAL_NAME}</div>
-                  <div style={{fontSize:11,color:'#667085',marginBottom:8}}>NOVOURQ's own company pages. Tick only what this person should see. Nothing ticked means none. Admin Personal (My Money) is never shared.</div>
+                  <div style={{fontSize:11,color:'#667085',marginBottom:8}}>NOVOURQ's own company pages. Tick only what this person should see. Nothing ticked means none. Admin Personal (My Money) is never shared. Ticks are only kept when you press Save changes at the bottom; refreshing first loses them.</div>
                   <div style={{display:'flex',flexDirection:'column' as const,gap:6}}>
                     {INTERNAL_TABS.map(t=>(
                       <label key={t.key} style={{display:'flex',alignItems:'flex-start',gap:8,fontSize:13,color:'#344054',cursor:'pointer'}}>
@@ -516,8 +516,8 @@ function SettingsInner() {
                     const {error} = await supabase.from('team_members').update({name:inviteName,phone:invitePhone,role:inviteRole,property_ids:assignedPropertyIds,custom_modules:customModules.length?customModules:null,view_only:viewOnly,...(myFleetAccess==='full'?{fleet_access:fleetSel||null}:{}),...(iAmOwner?{owner_tabs:internalSel.length?internalSel:null}:{})}).eq('id',editingMemberId)
                     setInviting(false)
                     if(error){alert(error.message);return}
-                    setTeam(team.map(t=>t.id===editingMemberId?{...t,name:inviteName,phone:invitePhone,role:inviteRole,property_ids:assignedPropertyIds,custom_modules:customModules.length?customModules:null}:t))
-                    setEditingMemberId(null);setInviteName('');setInviteEmail('');setInvitePhone('');setAssignedPropertyIds([]);setCustomModules([]);setShowInvite(false)
+                    setTeam(team.map(t=>t.id===editingMemberId?{...t,name:inviteName,phone:invitePhone,role:inviteRole,property_ids:assignedPropertyIds,custom_modules:customModules.length?customModules:null,view_only:viewOnly,...(myFleetAccess==='full'?{fleet_access:fleetSel||null}:{}),...(iAmOwner?{owner_tabs:internalSel.length?internalSel:null}:{})}:t))
+                    setEditingMemberId(null);setInviteName('');setInviteEmail('');setInvitePhone('');setAssignedPropertyIds([]);setCustomModules([]);setInternalSel([]);setShowInvite(false)
                   }} disabled={inviting} style={{padding:'9px 20px',borderRadius:8,border:'none',background:ACCENT,color:'#fff',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit',opacity:inviting?0.6:1}}>{inviting?'Saving…':'Save changes'}</button>
                 ):addMode==='invite'?(
                   <button onClick={async ()=>{
