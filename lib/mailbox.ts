@@ -225,6 +225,7 @@ export async function syncMailbox(mb: any): Promise<{ added: number; error?: str
     } catch (e) { console.error('[mailbox] folder list failed', mb.email, e) }
     await serviceClient.from('mailboxes').update(patch).eq('id', mb.id)
     if (added > 0 && mb.kind === 'shared') await ingestAmazon(mb).catch(e => console.error('[amazon] ingest failed', e))
+    if (added > 0 && mb.kind === 'private') await import('@/lib/owner-money-mail').then(x => x.syncReceiptsForMailbox(mb)).catch(e => console.error('[my-money] email receipts failed', e))
     return { added }
   } catch (e: any) {
     const msg = friendlyError(e)

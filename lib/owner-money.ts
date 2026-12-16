@@ -8,6 +8,7 @@ import { curOk, money, mk, debtSummary, payoffPlan, savingsSummary, spendingSumm
 const num = (v: any) => { const n = Number(String(v ?? '').replace(/[^0-9.\-]/g, '')); return Number.isFinite(n) ? n : NaN }
 const day = (v: any) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) ? String(v) : new Date().toISOString().slice(0, 10))
 const cat = (v: any) => CATEGORIES.find(c => c.toLowerCase() === String(v ?? '').trim().toLowerCase()) || 'Other'
+const shiftDay = (d: string, n: number) => new Date(new Date(d + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10)
 const clip = (v: any, n = 200) => String(v ?? '').trim().slice(0, n) || null
 
 export async function loadMoney(email: string) {
@@ -35,6 +36,11 @@ export async function moneyAction(email: string, kind: string, f: Record<string,
     const amount = num(f.amount); if (!(amount >= 0)) return fail('Enter an amount.')
     const { data, error } = await db.from('owner_spending').insert({ owner_email: email, spent_on: day(f.date ?? f.spent_on), amount, currency: curOk(f.currency), category: cat(f.category), merchant: clip(f.merchant, 120), note: clip(f.note, 400) }).select('id').single()
     return error ? fail('Could not save that. Please try again.') : { ok: true, id: data.id, text: `${money(amount, f.currency)} logged${f.merchant ? ' at ' + f.merchant : ''}.` }
+  }
+  if (kind === 'email') {
+    const { emailAction } = await import('@/lib/owner-money-mail')
+    const r = await emailAction(email, String(f.action || f.do || 'scan'), f)
+    return r.error ? fail(r.error) : { ok: true, text: r.text }
   }
   if (kind === 'debt') {
     const name = clip(f.name, 120); const balance = num(f.balance), orig = Number.isFinite(num(f.original_amount)) ? num(f.original_amount) : balance
@@ -125,6 +131,7 @@ export async function moneySummaryText(email: string) {
   L.push(`Debts: ${ds.count} active, ${money(ds.balance, b)} owed, minimum payments ${money(ds.minPayments, b)} a month, average rate ${ds.avgApr.toFixed(1)}%.`)
   for (const x of d.debts.filter(x => !x.closed_at)) L.push(`- ${x.name}${x.lender ? ' (' + x.lender + ')' : ''}: ${money(x.balance, x.currency)} left of ${money(x.original_amount, x.currency)}, ${x.apr}% APR, minimum ${money(x.min_payment, x.currency)}${x.due_day ? ', due day ' + x.due_day : ''}.`)
   if (pl.months != null && ds.count) L.push(`Paying only the minimums, debt-free in about ${pl.months} months (${pl.debtFree}), estimated interest ${money(pl.interest, b)}. An estimate: it assumes rates stay the same.`)
+  try { const { emailStatus } = await import('@/lib/owner-money-mail'); const es = await emailStatus(email); L.push(es.on ? `Email receipts: ON, reading ${es.mailboxes.length} private mailbox(es); ${es.thisMonth.items} order(s) added from email this month.` : 'Email receipts: OFF (My Money → Spending → Email receipts reads Amazon, eBay, Etsy and other store receipts from your own private Gmail).') } catch {}
   L.push(`Savings: ${money(sv.total, b)} saved across ${sv.goals.length} goal(s), averaging ${money(sv.monthlyRate, b)} a month over the last 3 months.`)
   for (const g of sv.goals) L.push(`- ${g.name}: ${money(g.saved, g.currency)}${g.target_amount ? ' of ' + money(Number(g.target_amount), g.currency) + ' (' + Math.round(g.pct ?? 0) + '%)' : ''}${g.target_date ? ', by ' + g.target_date : ''}.`)
   return L.join('\n')
@@ -145,24 +152,27 @@ export async function statementImport(email: string, text: string, o: { filename
   const from = dates[0], to = dates[dates.length - 1]
   let ex: any[] = []
   if (res.rows.length) {
-    const { data } = await db.from('owner_spending').select('import_key, spent_on, amount, currency').eq('owner_email', email).gte('spent_on', from).lte('spent_on', to).limit(10000)
+    const { data } = await db.from('owner_spending').select('import_key, spent_on, amount, currency').eq('owner_email', email).gte('spent_on', shiftDay(from, -5)).lte('spent_on', shiftDay(to, 5)).limit(10000)
     ex = data ?? []
   }
   const haveKey = new Set(ex.filter(x => x.import_key).map(x => x.import_key as string))
+  const mailRows = ex.filter(x => String(x.import_key ?? '').startsWith('mail:')).map(x => ({ t: new Date(x.spent_on + 'T00:00:00').getTime(), amount: Number(x.amount), cur: x.currency as string, used: false }))
   const manual = new Map<string, number>()
-  for (const x of ex) if (!x.import_key) { const k = `${x.spent_on}|${Number(x.amount).toFixed(2)}|${x.currency}`; manual.set(k, (manual.get(k) || 0) + 1) }
-  const fresh: typeof res.rows = []; let dupes = 0, handAdded = 0
+  for (const x of ex) if (!x.import_key && x.spent_on >= from && x.spent_on <= to) { const k = `${x.spent_on}|${Number(x.amount).toFixed(2)}|${x.currency}`; manual.set(k, (manual.get(k) || 0) + 1) }
+  const fresh: typeof res.rows = []; let dupes = 0, handAdded = 0, fromEmail = 0
   for (const x of res.rows) {
     if (haveKey.has(x.key)) { dupes++; continue }
     const mk2 = `${x.date}|${x.amount.toFixed(2)}|${x.currency}`
     if ((manual.get(mk2) || 0) > 0) { manual.set(mk2, (manual.get(mk2) || 0) - 1); handAdded++; continue }
+    const tw = mailRows.find(r => !r.used && r.cur === x.currency && Math.abs(r.amount - x.amount) < 0.01 && Math.abs(r.t - new Date(x.date + 'T00:00:00').getTime()) <= 5 * 864e5)
+    if (tw) { tw.used = true; fromEmail++; continue }
     fresh.push(x)
   }
   const totals: Record<string, number> = {}; const cats: Record<string, number> = {}
   for (const x of fresh) { totals[x.currency] = Math.round(((totals[x.currency] || 0) + x.amount) * 100) / 100; cats[x.category] = (cats[x.category] || 0) + 1 }
   const out: any = {
     file: o.filename || 'statement.csv', read: res.read, direction: res.direction, warnings: res.warnings, from, to,
-    counts: { new: fresh.length, alreadyImported: dupes, alreadyAddedByHand: handAdded, ...res.skipped },
+    counts: { new: fresh.length, alreadyImported: dupes, alreadyAddedByHand: handAdded, alreadyFromEmail: fromEmail, ...res.skipped },
     totals, categories: cats, sample: fresh.slice(0, 8).map(x => ({ date: x.date, merchant: x.merchant, category: x.category, amount: x.amount, currency: x.currency })),
   }
   if (!o.commit) return out

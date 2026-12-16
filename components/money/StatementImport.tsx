@@ -123,6 +123,7 @@ export default function StatementImport({ base, onClose, onChanged }: { base: st
                 <span style={{ ...chip, background: C.cream, color: C.gold, fontWeight: 600 }}>{it.prev.counts.new} new</span>
                 {it.prev.counts.alreadyImported > 0 && <span style={chip}>{it.prev.counts.alreadyImported} already imported</span>}
                 {it.prev.counts.alreadyAddedByHand > 0 && <span style={chip}>{it.prev.counts.alreadyAddedByHand} you had added by hand</span>}
+                {it.prev.counts.alreadyFromEmail > 0 && <span style={chip}>{it.prev.counts.alreadyFromEmail} already read from your email</span>}
                 {it.prev.counts.moneyIn > 0 && <span style={chip}>{it.prev.counts.moneyIn} money in skipped</span>}
                 {it.prev.counts.payments > 0 && <span style={chip}>{it.prev.counts.payments} card or loan payments skipped</span>}
                 {it.prev.counts.transfers > 0 && <span style={chip}>{it.prev.counts.transfers} transfers skipped</span>}

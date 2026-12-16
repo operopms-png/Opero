@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { C, CrmPage, CrmHeader, Body, Loading, Empty, Stat, Modal, btn, input, label } from '../../../../components/crm/Page'
 import { ownerFetch } from '../../../../lib/platform-fetch'
 import StatementImport from '../../../../components/money/StatementImport'
+import EmailReceipts from '../../../../components/money/EmailReceipts'
 import { CATEGORIES, SYM, addMonths, conv, curOk, debtSummary, money, mk, payoffPlan, savingsSummary, spendingSummary, type Debt, type Entry, type Goal, type Pay, type Rates, type Spend } from '../../../../lib/owner-money-calc'
 
 type Data = { settings: { base_currency: string; monthly_budget: number | null }; spending: Spend[]; debts: Debt[]; payments: Pay[]; goals: Goal[]; entries: Entry[]; rates: Rates }
@@ -137,6 +138,7 @@ export default function MoneyPage() {
           </div></>}
 
         {tab === 'spending' && <>
+          <EmailReceipts onChanged={load} />
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
             <select value={month} onChange={e => setMonth(e.target.value)} style={{ ...input, width: 'auto' }}>{months.map(m => <option key={m} value={m}>{monthName(m)}</option>)}</select>
             <select value={catF} onChange={e => setCatF(e.target.value)} style={{ ...input, width: 'auto' }}>{['All', ...CATEGORIES].map(c => <option key={c}>{c}</option>)}</select>
@@ -154,7 +156,7 @@ export default function MoneyPage() {
               <thead><tr style={{ background: '#F5F6F8', textAlign: 'left', color: C.muted, fontSize: 12 }}>{['Date', 'Where', 'Category', 'Note', 'Amount', ''].map((h, i) => <th key={i} style={{ padding: '10px 14px', fontWeight: 600, textAlign: h === 'Amount' ? 'right' : 'left' }}>{h}</th>)}</tr></thead>
               <tbody>{rows.map(x => <tr key={x.id} style={{ borderTop: '1px solid ' + C.row }}>
                 <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>{new Date(x.spent_on + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</td>
-                <td style={{ padding: '10px 14px', fontWeight: 500 }}>{x.merchant || '—'}{x.import_batch && x.source ? <div style={{ fontSize: 11.5, color: C.faint, fontWeight: 400 }}>{x.source}</div> : null}</td><td style={{ padding: '10px 14px' }}>{x.category}</td>
+                <td style={{ padding: '10px 14px', fontWeight: 500 }}>{x.merchant || '—'}{String(x.import_key ?? '').startsWith('mail:') ? <div style={{ fontSize: 11.5, color: C.faint, fontWeight: 400 }}>From your email</div> : x.import_batch && x.source ? <div style={{ fontSize: 11.5, color: C.faint, fontWeight: 400 }}>{x.source}</div> : null}</td><td style={{ padding: '10px 14px' }}>{x.category}</td>
                 <td style={{ padding: '10px 14px', color: C.muted }}>{x.note || ''}</td>
                 <td style={{ padding: '10px 14px', textAlign: 'right', fontWeight: 600, whiteSpace: 'nowrap' }}>{money(x.amount, x.currency)}</td>
                 <td style={{ padding: '10px 14px', whiteSpace: 'nowrap', textAlign: 'right' }}><button style={btn('ghost', true)} onClick={() => setModal({ kind: 'spend', row: { ...x, date: x.spent_on } })}>Edit</button> <DelBtn id={x.id} kind="spend" /></td>
