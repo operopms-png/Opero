@@ -7,6 +7,7 @@ import { parseAmazon } from '@/lib/amazon-parse'
 import { parseStore, STORE_PRESETS, fromDomain, validDomain, cleanDomain } from '@/lib/store-parse'
 import { categorise } from '@/lib/owner-money-import'
 import { curOk } from '@/lib/owner-money-calc'
+import { importFromSenders } from '@/lib/mailbox'
 
 const BATCH = 60, LOOKBACK_DAYS = 90, DAY = 864e5
 export type OwnerStore = { name: string; domains: string[] }
@@ -30,7 +31,7 @@ async function ownerMailboxes(email: string) {
   return (data ?? []) as { id: string; email: string; status: string }[]
 }
 
-export async function syncOwnerReceipts(emailIn: string): Promise<{ on: boolean; added: number; alreadyTracked: number; more: boolean; mailboxes: number }> {
+export async function syncOwnerReceipts(emailIn: string, opts: { backfill?: boolean } = {}): Promise<{ on: boolean; added: number; alreadyTracked: number; more: boolean; mailboxes: number }> {
   const email = lc(emailIn)
   const st = await settingsOf(email)
   if (!st?.email_receipts) return { on: false, added: 0, alreadyTracked: 0, more: false, mailboxes: 0 }
@@ -38,6 +39,18 @@ export async function syncOwnerReceipts(emailIn: string): Promise<{ on: boolean;
   if (!boxes.length) return { on: true, added: 0, alreadyTracked: 0, more: false, mailboxes: 0 }
   const stores = storesFrom(st.extra_stores)
   const since = new Date(Date.now() - LOOKBACK_DAYS * DAY).toISOString()
+
+  // Switch on / Scan now: first fetch the last 90 days of order mail from each shop. The normal sync keeps only the newest ~60 emails,
+  // so without this the older order confirmations are never in the portal to be read. One connection, newest first, nothing stored twice.
+  if (opts.backfill) {
+    const jobs = [{ from: 'auto-confirm@amazon', max: 60 }, { from: 'order-update@amazon', max: 25 }, ...stores.flatMap(s => s.domains.map(d => ({ from: d, max: 40 })))]
+    for (const mb of boxes) {
+      try {
+        const { data: full } = await db.from('mailboxes').select('*').eq('id', mb.id).maybeSingle()
+        if (full) await importFromSenders(full, jobs, LOOKBACK_DAYS)
+      } catch (e) { console.error('[my-money] email back-fill failed', e) }
+    }
+  }
 
   // Gather unread store emails (oldest first), at most BATCH per call.
   const todo: { m: Msg; store: string }[] = []
@@ -79,7 +92,9 @@ export async function syncOwnerReceipts(emailIn: string): Promise<{ on: boolean;
     if (!ev) continue
     const key = `mail:${store}:${ev.orderNo}`
     if (ev.kind === 'cancelled') { cancel.push(key); continue }
-    if (ev.kind !== 'ordered' || ev.total == null || !(ev.total > 0)) continue
+    // An order counts from its confirmation, or from a shipping or delivery email that carries the order total (older mail may only have those).
+    if (!['ordered', 'dispatched', 'out_for_delivery', 'delivered'].includes(ev.kind) || ev.total == null || !(ev.total > 0)) continue
+    if (rows.some(r => r.import_key === key)) continue
     const when = dayOf(ev.at), cur = curOk(ev.currency), t = new Date(when + 'T00:00:00').getTime()
     const twin = other.find(o => !o.used && o.cur === cur && Math.abs(o.amount - ev.total) < 0.01 && Math.abs(o.t - t) <= 5 * DAY)
     if (twin) { twin.used = true; alreadyTracked++; continue }
@@ -111,13 +126,23 @@ export async function emailStatus(emailIn: string) {
   // Per shop, last 90 days: how many orders, what was spent and the date of the latest, so each connected shop shows what is going on.
   const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10)
   const names = ['Amazon', 'DHgate', 'AliExpress', 'Etsy']
-  const shops: Record<string, { name: string; orders: number; spent: Record<string, number>; last: string | null }> = {}
-  for (const n of names) shops[n] = { name: n, orders: 0, spent: {}, last: null }
+  type Shop = { name: string; orders: number; spent: Record<string, number>; last: string | null; latest: { subject: string; date: string } | null }
+  const shops: Record<string, Shop> = {}
+  for (const n of names) shops[n] = { name: n, orders: 0, spent: {}, last: null, latest: null }
   for (const r of rows ?? []) {
     const n = String(r.merchant ?? '').trim(); if (!n || String(r.spent_on) < since) continue
-    const sh = shops[n] ?? (shops[n] = { name: n, orders: 0, spent: {}, last: null })
+    const sh = shops[n] ?? (shops[n] = { name: n, orders: 0, spent: {}, last: null, latest: null })
     sh.orders++; sh.spent[r.currency] = Math.round(((sh.spent[r.currency] || 0) + Number(r.amount)) * 100) / 100
     if (!sh.last || String(r.spent_on) > sh.last) sh.last = String(r.spent_on)
+  }
+  // Latest email from each of the four shops (shipped, delivered, order update), so the card shows what is going on even when no new order came in.
+  const ids = boxes.map(b => b.id)
+  if (ids.length) {
+    const senders: Record<string, string[]> = { Amazon: ['order-update@amazon', 'shipment-tracking@amazon', 'auto-confirm@amazon'], DHgate: ['dhgate.com'], AliExpress: ['aliexpress.com'], Etsy: ['etsy.com'] }
+    await Promise.all(names.map(async n => {
+      const { data } = await db.from('mailbox_messages').select('subject,date').in('mailbox_id', ids).or(senders[n].map(d => `from_email.ilike.%${d}%`).join(',')).not('subject', 'ilike', '%off%').order('date', { ascending: false }).limit(1)
+      const m = (data ?? [])[0]; if (m?.subject) shops[n].latest = { subject: String(m.subject).slice(0, 90), date: String(m.date) }
+    }))
   }
   const totals: Record<string, number> = {}
   for (const r of mine) totals[r.currency] = Math.round(((totals[r.currency] || 0) + Number(r.amount)) * 100) / 100
@@ -132,12 +157,12 @@ export async function emailAction(emailIn: string, action: string, f: Record<str
     const boxes = await ownerMailboxes(email)
     if (!boxes.length) return { error: 'Connect your Gmail first: Human Intelligence Hub → Inbox → Email → Mailbox settings, Add mailbox, choose Private (only me), then Sign in with Google.' }
     const { error } = await save({ email_receipts: true }); if (error) return { error: 'Could not switch that on. Please try again.' }
-    const r = await syncOwnerReceipts(email)
+    const r = await syncOwnerReceipts(email, { backfill: true })
     return { ok: true, text: `Email receipts are on. ${r.added} order${r.added === 1 ? '' : 's'} added from the last 90 days${r.alreadyTracked ? `, ${r.alreadyTracked} already in My Money` : ''}${r.more ? '. More are still being read; press Scan now again' : ''}.` }
   }
   if (action === 'off') { const { error } = await save({ email_receipts: false }); return error ? { error: 'Could not switch that off. Please try again.' } : { ok: true, text: 'Email receipts are off. Nothing already added was removed.' } }
   if (action === 'scan') {
-    const r = await syncOwnerReceipts(email)
+    const r = await syncOwnerReceipts(email, { backfill: true })
     if (!r.on) return { error: 'Email receipts are switched off. Switch them on under My Money → Spending → Email receipts.' }
     if (!r.mailboxes) return { error: 'No connected private mailbox of yours was found. Connect your Gmail under Human Intelligence Hub → Inbox → Email → Mailbox settings.' }
     return { ok: true, text: `${r.added} new order${r.added === 1 ? '' : 's'} added${r.alreadyTracked ? `, ${r.alreadyTracked} already in My Money` : ''}${r.more ? '. More are still being read; scan again' : ''}.` }

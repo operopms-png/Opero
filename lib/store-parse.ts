@@ -35,7 +35,7 @@ export function storeKind(subject: string): AmazonKind | null {
   if (/out for delivery/i.test(s)) return 'out_for_delivery'
   if (/deliver(ed|y complete)|has arrived|was delivered|item arrived/i.test(s)) return 'delivered'
   if (/ship(ped|ment)|dispatch|on (its|the) way|tracking/i.test(s)) return 'dispatched'
-  if (/order (confirm|receiv|placed|summary|number|#)|thank(s| you) for (your|shopping)|your (order|receipt|purchase)|purchase (confirm|receipt)|payment (receipt|confirm|received|successful)|you.?ve (bought|ordered|purchased)|order #|receipt|invoice/i.test(s)) return 'ordered'
+  if (/order (confirm|receiv|placed|summary|number|#)|thank(s| you) for (your|shopping)|your (order|receipt|purchase)|purchase (confirm|receipt)|payment (receipt|confirm|received|successful)|you.?ve (bought|ordered|purchased)|order #|receipt|invoice|^order\s+\d{8,}/i.test(s)) return 'ordered'
   return null
 }
 
@@ -43,7 +43,9 @@ export function parseStore(m: { subject?: string | null; body_text?: string | nu
   const subject = String(m.subject ?? '')
   const kind = storeKind(subject)
   if (!kind) return null
-  const text = m.body_text && m.body_text.trim() ? m.body_text.replace(/\s+/g, ' ') : strip(String(m.body_html ?? ''))
+  // Some shops (DHgate) put raw HTML and &nbsp; in the plain-text part, so anything that looks like markup is cleaned the same way as HTML.
+  const raw = m.body_text && m.body_text.trim() ? m.body_text : String(m.body_html ?? '')
+  const text = /<[a-z!\/][^>]*>|&nbsp;|&#?\w+;/i.test(raw) ? strip(raw) : raw.replace(/\s+/g, ' ')
   const hay = `${subject} ${text}`
 
   // The order number must be a real reference: after "order/purchase/transaction/receipt/invoice", with at least five digits in it.
@@ -54,9 +56,9 @@ export function parseStore(m: { subject?: string | null; body_text?: string | nu
   if (!orderNo) return null
 
   // Totals come only from a labelled line. Currency from the symbol, or a three-letter code next to it.
-  const CUR: Record<string, string> = { '£': 'GBP', '$': 'USD', '€': 'EUR' }
+  const CUR: Record<string, string> = { '£': 'GBP', '￡': 'GBP', '$': 'USD', '€': 'EUR' }
   let total: number | null = null, currency = 'GBP'
-  const tot = [...text.matchAll(/\b(?:order total|grand total|total (?:paid|charged|amount|price)|amount (?:paid|charged)|you paid|payment total|total)\s*[:\-]?\s*(?:([A-Z]{3})\s*)?(?:US|CA|AU)?\s*([£$€])?\s*([\d,]+\.\d{2})\s*(?:([A-Z]{3})\b)?/gi)]
+  const tot = [...text.matchAll(/\b(?:order total|grand total|total (?:paid|charged|amount|price)|amount (?:paid|charged)|you paid|payment total|total)\s*[:\-]?\s*(?:([A-Z]{3})\s*)?(?:US|CA|AU)?\s*([£￡$€])?\s*([\d,]+\.\d{2})\s*(?:([A-Z]{3})\b)?/gi)]
   const last = tot[tot.length - 1]
   if (last) {
     total = num(last[3])

@@ -5,6 +5,7 @@ export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
   { date: '2026-12-13', title: 'Unit security', text: 'Cyber Center has a Properties section with a security checklist for every short stay and tenancy, tied to the same unit records, making tasks when a lock code is due, with a badge on each unit and a Dashboard box.' },
+  { date: '2026-12-16', title: 'Older shop emails read', text: 'My Money email receipts now fetch the last 90 days of Amazon, DHgate, AliExpress and Etsy mail when you press Switch on or Scan now, count orders from shipping emails too, and show each shop\'s latest email.' },
   { date: '2026-12-16', title: 'Shopping accounts', text: 'My Money → Spending → Email receipts now reads DHgate as well as Amazon, AliExpress and Etsy, and shows a card for each shop with its last 90 days of orders.' },
   { date: '2026-12-16', title: 'Staff access guide', text: 'Settings → Guide has a new Staff access section that explains modules, Staff Centre tabs and View only for each team member.' },
   { date: '2026-12-16', title: 'NOVOURQ Internal', text: 'The Platform Owner menu is now NOVOURQ Internal, with Fleets and Rides, Commerce and the Foundation Program (was Creators) inside it. The owner ticks which staff see each tab in Team Management; My Money moved to its own Admin Personal group.' },

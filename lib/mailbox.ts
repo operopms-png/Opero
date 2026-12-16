@@ -314,6 +314,42 @@ export async function importFromSender(mb: any, fromDomain: string, sinceDays = 
   } finally { try { await client.logout() } catch {} }
 }
 
+// Several senders in one connection (My Money email receipts): the newest `max` messages from each sender in the last `sinceDays`.
+// The normal sync keeps only the latest ~60 inbox emails, so older order emails have to be fetched like this before they can be read.
+export async function importFromSenders(mb: any, jobs: { from: string; max: number }[], sinceDays = 90) {
+  if (!mb.password_enc) return { added: 0, found: 0 }
+  const client = imapFor(mb, await credentialFor(mb))
+  client.on('error', () => {})
+  let added = 0, found = 0
+  try {
+    await client.connect()
+    const lock = await client.getMailboxLock('INBOX')
+    try {
+      const have = new Set<number>()
+      {
+        const { data } = await serviceClient.from('mailbox_messages').select('uid').eq('mailbox_id', mb.id).eq('folder', 'INBOX').gte('date', new Date(Date.now() - sinceDays * 864e5).toISOString()).limit(5000)
+        for (const r of data ?? []) have.add(Number(r.uid))
+      }
+      const pick: number[] = []
+      for (const j of jobs) {
+        const uids = ((await client.search({ from: j.from, since: new Date(Date.now() - sinceDays * 864e5) }, { uid: true })) || []) as number[]
+        found += uids.length
+        for (const u of uids.sort((a, b) => b - a).slice(0, j.max)) if (!have.has(u) && !pick.includes(u)) pick.push(u)
+      }
+      if (!pick.length) return { added: 0, found }
+      const rows: any[] = []
+      for await (const msg of client.fetch(pick.join(','), { uid: true, flags: true, source: true }, { uid: true })) {
+        try { rows.push({ ...toRow(mb, 'INBOX', msg.uid, await simpleParser(msg.source as Buffer), msg.flags as any), ai_status: 'skipped' }) } catch {}
+      }
+      for (let i = 0; i < rows.length; i += 25) {
+        const { error } = await serviceClient.from('mailbox_messages').upsert(rows.slice(i, i + 25), { onConflict: 'mailbox_id,folder,uid' })
+        if (error) console.error('[mailbox] import failed', error.message); else added += Math.min(25, rows.length - i)
+      }
+      return { added, found }
+    } finally { lock.release() }
+  } finally { try { await client.logout() } catch {} }
+}
+
 // Reply-To of an already-synced message (rows synced before reply_to was stored)
 export async function fetchReplyTo(mb: any, uid: number): Promise<string | null> {
   if (!mb.password_enc || !uid) return null

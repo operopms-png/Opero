@@ -6,7 +6,7 @@ import { C, btn, input } from '../crm/Page'
 import { ownerFetch } from '../../lib/platform-fetch'
 import { money } from '../../lib/owner-money-calc'
 
-type St = { on: boolean; mailboxes: { email: string; connected: boolean }[]; stores: { name: string; domains: string[] }[]; extra: { name: string; domains: string[] }[]; lastScan: string | null; thisMonth: { items: number; totals: Record<string, number> }; total: number; shops: { name: string; orders: number; spent: Record<string, number>; last: string | null }[] }
+type St = { on: boolean; mailboxes: { email: string; connected: boolean }[]; stores: { name: string; domains: string[] }[]; extra: { name: string; domains: string[] }[]; lastScan: string | null; thisMonth: { items: number; totals: Record<string, number> }; total: number; shops: { name: string; orders: number; spent: Record<string, number>; last: string | null; latest: { subject: string; date: string } | null }[] }
 const card: React.CSSProperties = { background: '#fff', border: '1px solid ' + C.border, borderRadius: 8, padding: '14px 16px', marginBottom: 14 }
 
 export default function EmailReceipts({ onChanged }: { onChanged: () => void }) {
@@ -49,6 +49,7 @@ export default function EmailReceipts({ onChanged }: { onChanged: () => void }) 
             {sh.orders > 0
               ? <div style={{ fontSize: 12.5, color: C.muted, marginTop: 2, lineHeight: 1.45 }}>{sh.orders} order{sh.orders === 1 ? '' : 's'} in 90 days<br />{Object.entries(sh.spent).map(([c, v]) => money(v, c)).join(' + ')}<br />Last {sh.last ? new Date(sh.last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}</div>
               : <div style={{ fontSize: 12.5, color: C.faint, marginTop: 2 }}>No orders seen in 90 days</div>}
+            {sh.latest && <div style={{ fontSize: 12, color: C.muted, marginTop: 6, paddingTop: 6, borderTop: '1px solid ' + C.row, lineHeight: 1.4 }}>Latest email, {new Date(sh.latest.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}: {sh.latest.subject}</div>}
           </div>
         ))}
       </div>}
