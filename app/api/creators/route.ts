@@ -5,7 +5,7 @@ import { hasScTab } from '@/lib/staff-access'
 import { loadCreators } from '@/lib/creators-server'
 import { CREATOR_STATUS, DEAL_STATUS, CONTENT_STATUS } from '@/lib/creators'
 
-// Creators page data. Admin only unless Creators is ticked for someone in Team Management. Per company.
+// Creators page data. Admin only unless Foundation Program is ticked for someone in Team Management. Per company.
 // GET  -> { creators, deals, income, content }
 // POST {action:'save'|'remove', kind:'creator'|'deal'|'income'|'content', id?, data}
 const bad = (e: string, s = 400) => NextResponse.json({ error: e }, { status: s })
@@ -23,14 +23,14 @@ const DATES = ['signed_on', 'term_end', 'due_date', 'paid_on', 'month']
 export async function GET(req: NextRequest) {
   const c = await getCaller(req)
   if (!c) return bad('Not signed in', 401)
-  if (!(await hasScTab(c, 'creators'))) return bad('Creators is for admins. Ask an admin to tick it in Team Management.', 403)
+  if (!(await hasScTab(c, 'creators'))) return bad('Foundation Program is for admins. Ask an admin to tick it in Team Management.', 403)
   return NextResponse.json(await loadCreators(c.businessId))
 }
 
 export async function POST(req: NextRequest) {
   const c = await getCaller(req)
   if (!c) return bad('Not signed in (or your login is view only)', 401)
-  if (!(await hasScTab(c, 'creators'))) return bad('Creators is for admins.', 403)
+  if (!(await hasScTab(c, 'creators'))) return bad('Foundation Program is for admins.', 403)
   const body = await req.json().catch(() => ({}))
   const kind = body.kind as keyof typeof TABLE
   if (!TABLE[kind]) return bad('Unknown kind')

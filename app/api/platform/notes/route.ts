@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
-import { requireOwner } from '@/lib/platform-owner-auth'
+import { requireOwnerTab } from '@/lib/platform-owner-auth'
 
 // Platform Owner → Notes: the owner's private notes (platform_notes). Owner login only; each note
 // belongs to the signed-in owner's email.  GET notes + folders · POST {body?, folder_id?} create · PATCH {id, body?, pinned?, folder_id?} · DELETE ?id=
@@ -13,7 +13,7 @@ async function ownFolder(email: string, id: unknown) {
 }
 
 export async function GET(req: NextRequest) {
-  const o = await requireOwner(req); if (!o) return bad('Not authorized', 403)
+  const o = await requireOwnerTab(req, 'notes'); if (!o) return bad('Not authorized', 403)
   const { data, error } = await db.from('platform_notes').select('*').eq('owner_email', o.email).order('updated_at', { ascending: false }).limit(2000)
   if (error) return bad(error.message, 500)
   const { data: folders } = await db.from('platform_note_folders').select('*').eq('owner_email', o.email).order('name')
@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const o = await requireOwner(req); if (!o) return bad('Not authorized', 403)
+  const o = await requireOwnerTab(req, 'notes'); if (!o) return bad('Not authorized', 403)
   const b = await req.json().catch(() => ({}))
   const { data, error } = await db.from('platform_notes').insert({ owner_email: o.email, body: String(b.body ?? '').slice(0, 100000), folder_id: await ownFolder(o.email, b.folder_id) }).select('*').single()
   if (error) return bad(error.message, 500)
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const o = await requireOwner(req); if (!o) return bad('Not authorized', 403)
+  const o = await requireOwnerTab(req, 'notes'); if (!o) return bad('Not authorized', 403)
   const b = await req.json().catch(() => ({}))
   if (!b.id) return bad('id is required')
   const patch: Record<string, unknown> = {}
@@ -43,7 +43,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const o = await requireOwner(req); if (!o) return bad('Not authorized', 403)
+  const o = await requireOwnerTab(req, 'notes'); if (!o) return bad('Not authorized', 403)
   const id = req.nextUrl.searchParams.get('id'); if (!id) return bad('id is required')
   const { error } = await db.from('platform_notes').delete().eq('id', id).eq('owner_email', o.email)
   if (error) return bad(error.message, 500)

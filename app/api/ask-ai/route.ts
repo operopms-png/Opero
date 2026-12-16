@@ -278,7 +278,7 @@ async function purchaseRequestFromReply(c: NonNullable<Awaited<ReturnType<typeof
   } catch (e: any) { return out + `\n\n(I could not raise the request: ${e?.message || 'something went wrong'})` }
 }
 
-// If the AI added the [[CREATOR_DEAL …]] line, add the sponsorship deal in Creators (admins, or people given Creators). It only adds a deal; nothing is paid or sent.
+// If the AI added the [[CREATOR_DEAL …]] line, add the sponsorship deal in Creators (admins, or people given the Foundation Program). It only adds a deal; nothing is paid or sent.
 async function creatorDealFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
   const m = text.match(/\[\[CREATOR_DEAL((?:"[^"]*"|[^\]"])*)\]\]/)
   if (!m) return text
@@ -287,7 +287,7 @@ async function creatorDealFromReply(c: NonNullable<Awaited<ReturnType<typeof get
   try {
     const { addCreatorDeal } = await import('@/lib/creators-server')
     const r = await addCreatorDeal(c, { creator: arg('creator'), brand: arg('brand'), amount: Number(arg('amount')) || 0, status: arg('status') || undefined, due_date: arg('due') || undefined })
-    return out + (r.ok ? `\n\nSaved: ${r.summary}. Check it in the left menu → Creators → Sponsorships.` : `\n\n(I could not add the deal: ${r.error})`)
+    return out + (r.ok ? `\n\nSaved: ${r.summary}. Check it in the left menu → NOVOURQ Internal → Foundation Program → Sponsorships.` : `\n\n(I could not add the deal: ${r.error})`)
   } catch (e: any) { return out + `\n\n(I could not add the deal: ${e?.message || 'something went wrong'})` }
 }
 
@@ -306,7 +306,7 @@ async function cyberFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller
       if (tag === 'CYBER_SCAN') {
         const { runSelfScan } = await import('@/lib/cyber-scan')
         const r: any = await runSelfScan(c.uid, { deps: true })
-        out += r.error ? `\n\n(${r.error})` : `\n\nScan finished: ${r.newAlerts} new alert(s). ` + (r.results ?? []).map((x: any) => `${x.label} scores ${x.score}/100 with ${x.findings} finding(s)`).join('; ') + '. Details are in Settings → Platform Owner → Cyber Center, under Our own protection.'
+        out += r.error ? `\n\n(${r.error})` : `\n\nScan finished: ${r.newAlerts} new alert(s). ` + (r.results ?? []).map((x: any) => `${x.label} scores ${x.score}/100 with ${x.findings} finding(s)`).join('; ') + '. Details are in left menu → NOVOURQ Internal → Cyber Center, under Our own protection.'
       } else if (tag === 'CYBER_CLIENT' || tag === 'CYBER_ENG' || tag === 'CYBER_INVOICE' || tag === 'CYBER_INTEL') {
         const eg = await import('@/lib/cyber-engage')
         let r: any
@@ -314,7 +314,7 @@ async function cyberFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller
         else if (tag === 'CYBER_INVOICE') r = await eg.engagementInvoice(c.uid, 'The Holy Trinity', arg(m, 'engagement'))
         else if (tag === 'CYBER_INTEL') { const { runIntelFeed } = await import('@/lib/cyber-intel'); r = await runIntelFeed(c.uid) }
         else r = arg(m, 'id') ? await eg.engagementItemSet(c.uid, arg(m, 'id'), arg(m, 'status')) : await eg.engagementItemAdd(c.uid, 'The Holy Trinity', { engagement_id: arg(m, 'engagement'), kind: arg(m, 'kind'), title: arg(m, 'title'), severity: arg(m, 'severity'), remediation: arg(m, 'remediation'), detail: arg(m, 'detail'), due: arg(m, 'due') })
-        out += r.error ? `\n\n(I could not do that: ${r.error})` : tag === 'CYBER_INVOICE' ? `\n\nDraft invoice ${r.number} is in Finance → Invoices. Nothing was sent.` : tag === 'CYBER_INTEL' ? `\n\nThreat feed checked: ${r.added} new item(s) added to Threat intelligence.` : '\n\nDone. It is in Settings → Platform Owner → Cyber Center → Client engagements.'
+        out += r.error ? `\n\n(I could not do that: ${r.error})` : tag === 'CYBER_INVOICE' ? `\n\nDraft invoice ${r.number} is in Finance → Invoices. Nothing was sent.` : tag === 'CYBER_INTEL' ? `\n\nThreat feed checked: ${r.added} new item(s) added to Threat intelligence.` : '\n\nDone. It is in left menu → NOVOURQ Internal → Cyber Center → Client engagements.'
       } else if (tag === 'CYBER_PORTAL') {
         const eg = await import('@/lib/cyber-engage')
         const r: any = arg(m, 'remove') ? await eg.portalRevoke(c.uid, arg(m, 'engagement')) : await eg.portalInvite(c.uid, arg(m, 'engagement'), arg(m, 'email'))
@@ -322,13 +322,13 @@ async function cyberFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller
       } else if (tag === 'CYBER_UNIT') {
         const us = await import('@/lib/cyber-unit')
         const r: any = arg(m, 'add') ? await us.cyberUnitAdd(c.uid, { unit_kind: arg(m, 'add'), unit_ref: arg(m, 'ref'), stay_type: arg(m, 'type') }) : await us.cyberUnitCheckSet(c.uid, arg(m, 'unit'), arg(m, 'check'), arg(m, 'status'))
-        out += r.error ? `\n\n(I could not do that: ${r.error})` : arg(m, 'add') ? '\n\nDone. The checklist is in Settings → Platform Owner → Cyber Center → Properties.' : '\n\nDone. The check is updated in Settings → Platform Owner → Cyber Center → Properties, and its task is finished.'
+        out += r.error ? `\n\n(I could not do that: ${r.error})` : arg(m, 'add') ? '\n\nDone. The checklist is in left menu → NOVOURQ Internal → Cyber Center → Properties.' : '\n\nDone. The check is updated in left menu → NOVOURQ Internal → Cyber Center → Properties, and its task is finished.'
       } else if (tag === 'CYBER_ITEM') {
         const r: any = arg(m, 'id') ? await cy.cyberRegisterSet(c.uid, arg(m, 'id'), arg(m, 'status')) : await cy.cyberRegisterAdd(c.uid, 'The Holy Trinity', { register: arg(m, 'register'), title: arg(m, 'title'), rating: arg(m, 'rating'), owner: arg(m, 'owner'), due: arg(m, 'due'), notes: arg(m, 'notes') })
-        out += r.error ? `\n\n(I could not do that: ${r.error})` : arg(m, 'id') && !r.updated ? '\n\n(No register item matched that.)' : '\n\nDone. It is in Settings → Platform Owner → Cyber Center → Security programme.'
+        out += r.error ? `\n\n(I could not do that: ${r.error})` : arg(m, 'id') && !r.updated ? '\n\n(No register item matched that.)' : '\n\nDone. It is in left menu → NOVOURQ Internal → Cyber Center → Security programme.'
       } else if (tag === 'CYBER_EVENT') {
         const r = await cy.cyberLogEvent(c.uid, { kind: arg(m, 'kind'), severity: arg(m, 'severity'), title: arg(m, 'title'), detail: arg(m, 'detail'), client: arg(m, 'client'), src_country: arg(m, 'src_country'), dst_country: arg(m, 'dst_country'), src_ip: arg(m, 'src_ip'), count: Number(arg(m, 'count')) || 1 }, 'ai')
-        out += r.error ? `\n\n(I could not log that: ${r.error})` : '\n\nLogged in Settings → Platform Owner → Cyber Center.'
+        out += r.error ? `\n\n(I could not log that: ${r.error})` : '\n\nLogged in left menu → NOVOURQ Internal → Cyber Center.'
       } else {
         const r = await cy.cyberSetStatus(c.uid, 'The Holy Trinity', arg(m, 'status'), { id: arg(m, 'id') })
         out += r.error ? `\n\n(I could not record that: ${r.error})` : r.updated ? `\n\nRecorded as ${arg(m, 'status')} in the Cyber Center. Your firewall or monitoring tool does the actual blocking.` : '\n\n(No open event matched that.)'
@@ -354,7 +354,7 @@ async function ownerMoneyFromReply(c: NonNullable<Awaited<ReturnType<typeof getC
       const f: Record<string, string> = {}
       for (const k of ['amount', 'currency', 'category', 'merchant', 'date', 'note', 'name', 'lender', 'balance', 'original_amount', 'apr', 'min_payment', 'min', 'due_day', 'debt', 'goal', 'target', 'target_date', 'action', 'domain']) f[k] = arg(m, k)
       const r = await moneyAction(c.email, kinds[tag], f)
-      out += r.error ? `\n\n(I could not record that: ${r.error})` : `\n\n${r.text || 'Done.'} It is in Settings → Platform Owner → My Money.`
+      out += r.error ? `\n\n(I could not record that: ${r.error})` : `\n\n${r.text || 'Done.'} It is in left menu → Admin Personal → My Money.`
     } catch (e: any) { out += `\n\n(I could not do that: ${e?.message || 'something went wrong'})` }
   }
   return out

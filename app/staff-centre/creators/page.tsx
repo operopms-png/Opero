@@ -1,5 +1,5 @@
 'use client'
-// Left menu → Creators (admins only unless ticked in Team Management; under Fleet and Rides).
+// Left menu → NOVOURQ Internal → Foundation Program (this page was called Creators; admins only unless ticked in Team Management).
 // The streamers and players NOVOURQ manages: their sponsorships, platform income, content plan and agreement.
 // Money counts only once it is received (a deal marked Paid). Each creator has one currency.
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
@@ -58,7 +58,7 @@ export default function CreatorsPage() {
 
   return (
     <CrmPage>
-      <CrmHeader title="Creators" subtitle="Streamers and players NOVOURQ manages: sponsorships, platform income, content plan and agreement. Money counts once it is received." tabs={cr ? TABS : undefined} tab={tab} onTab={setTab}
+      <CrmHeader title="Foundation Program" subtitle="Streamers and players NOVOURQ manages: sponsorships, platform income, content plan and agreement. Money counts once it is received." tabs={cr ? TABS : undefined} tab={tab} onTab={setTab}
         actions={<button style={btn()} onClick={() => add('creator')}>Add creator</button>}
         below={d.creators.length > 0 && <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>{d.creators.map(c => <button key={c.id} onClick={() => setSel(c.id)} style={{ ...btn(c.id === sel ? 'gold' : 'ghost', true) }}>{c.name}</button>)}</div>} />
       <Body>

@@ -93,7 +93,7 @@ export async function cashSafety(biz: string) {
 
 export async function cashSummaryText(biz: string): Promise<string> {
   const c = await cashSafety(biz); const s = c.symbol
-  if (c.status === 'setup') return 'Cash Safety is not set up: no opening cash has been entered yet (Settings, Platform Owner, Cash Safety).'
+  if (c.status === 'setup') return 'Cash Safety is not set up: no opening cash has been entered yet (left menu → NOVOURQ Internal → Cash Safety).'
   const head = c.status === 'ok' ? 'Cash is safe for the next 13 weeks.' : `Cash falls below the safety buffer in week ${c.breachWeek} (${c.status === 'danger' ? 'DANGER' : 'watch'}).`
   return `Cash Safety (owner only). ${head} Lowest projected balance ${s}${c.lowest}; shortfall against the buffer ${s}${c.gap}. Fast levers total ${s}${c.fastLeversTotal}. Ways out, fastest first:\n${c.levers.map(l => `- ${l.title} (${l.speed}): ${s}${l.amount}. ${l.detail}`).join('\n')}\n${c.notes[0]}`
 }

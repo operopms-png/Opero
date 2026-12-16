@@ -1,5 +1,5 @@
 // Creators: server side. Loading, the AI summary and adding a sponsorship deal. Server-only.
-// Admin only (unless an admin ticks "Creators" for someone in Team Management), per company (business_id).
+// Admin only (unless an admin ticks "Foundation Program" for someone in Team Management), per company (business_id).
 import { serviceClient as db } from '@/lib/admin-auth'
 import type { Caller } from '@/lib/mailbox'
 import { hasScTab } from '@/lib/staff-access'
@@ -15,7 +15,7 @@ export async function loadCreators(biz: string) {
   return { creators: (a.data ?? []) as Creator[], deals: (b.data ?? []) as CreatorDeal[], income: (c.data ?? []) as CreatorIncome[], content: (d.data ?? []) as CreatorContent[] }
 }
 
-// Read-only text for The Holy Trinity. Empty for anyone without the Creators tab.
+// Read-only text for The Holy Trinity. Empty for anyone without the Foundation Program tab.
 export async function creatorSummary(c: Caller): Promise<string> {
   if (!(await hasScTab(c, 'creators'))) return ''
   const { creators, deals, income, content } = await loadCreators(c.businessId)
@@ -28,7 +28,7 @@ export async function creatorSummary(c: Caller): Promise<string> {
       (open.length ? ' Open deals: ' + open.map(d => `${d.brand ?? 'deal'} ${cash(Number(d.amount) || 0, d.currency)} (${d.status}${d.due_date ? ', due ' + d.due_date : ''})`).join('; ') + '.' : '') +
       (next.length ? ' Next content: ' + next.map(k => `${k.title} ${String(k.scheduled_for).slice(0, 10)}`).join('; ') + '.' : '')
   })
-  return '## Creators (left menu, Creators, under Fleet and Rides; admins only). Money counts only once received (deal marked Paid).\n' + lines.join('\n')
+  return '## Foundation Program (left menu, NOVOURQ Internal, Foundation Program; admins only). Money counts only once received (deal marked Paid).\n' + lines.join('\n')
 }
 
 // Adds a sponsorship deal for a creator found by part of their name. Used by Ask AI and The Holy Ghost.

@@ -5,6 +5,7 @@
 // the person can open, and its red badge is the total of its tabs' badges.
 
 import type { StaffCentreKey, ModuleKey } from './accessRegistry'
+import { INTERNAL_TABS, PERSONAL_TABS } from '@/lib/owner-tabs'
 
 export type HubTab = { href: string; label: string; scTab?: StaffCentreKey; requiresModule?: ModuleKey; badge?: string; hidden?: boolean }
 export type Hub = { label: string; icon: string; tabs: HubTab[] }
@@ -125,20 +126,13 @@ export function humanHubTabs(): HubTab[] {
 
 const ALL_TABS = STAFF_HUBS.flatMap(h => h.tabs)
 
-// Platform Owner section: shown in the sidebar under Settings, only to the platform
-// owner's login (lib/platform-owner.ts). Client companies, their admins and teams never see it.
-// To add an owner-only page, add a line here.
+// NOVOURQ Internal and Admin Personal (the old Platform Owner section) are defined in lib/owner-tabs.ts.
+// OWNER_TABS stays as the full list of those pages, for anything that needs every path.
 export const OWNER_TABS: { href: string; label: string; icon: string }[] = [
-  { href: '/staff-centre/customer-onboarding', label: 'Customer Onboarding', icon: 'userplus' },
-  { href: '/staff-centre/platform/revenue', label: 'Revenue and Customers', icon: 'revenue' },
-  { href: '/staff-centre/cash-safety', label: 'Cash Safety', icon: 'wallet' },
-  { href: '/staff-centre/platform/money', label: 'My Money', icon: 'calculator' },
-  { href: '/staff-centre/platform/cyber', label: 'Cyber Center', icon: 'cyber' },
-  { href: '/staff-centre/platform/ai-usage', label: 'AI Usage and Costs', icon: 'sparkles' },
-  { href: '/staff-centre/platform/audit', label: 'Audit Log', icon: 'audit' },
-  { href: '/staff-centre/platform/notes', label: 'Notes', icon: 'notes' },
+  ...INTERNAL_TABS.map(t => ({ href: t.href, label: t.label, icon: t.icon })),
+  ...PERSONAL_TABS,
 ]
-// Page paths that only the platform owner may open
+// Page paths that are not for ordinary staff: the layout lets in the platform owner, or (for INTERNAL_TABS) staff the owner has ticked.
 export const OWNER_ONLY_PATHS = OWNER_TABS.map(t => t.href.split('?')[0])
 
 // Is this tab the page being shown? A tab with ?section=… matches only that

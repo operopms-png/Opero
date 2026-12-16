@@ -7,6 +7,7 @@ import { useRole, STAFF_CENTRE_TABS, DEFAULT_SC_TABS } from '@/lib/useRole'
 import { TEAM_MODULES } from '@/lib/accessRegistry'
 import { BRAND_NAME, SITE_URL, SITE_HOST } from '@/lib/brand'
 import { useFleetAccess } from '@/lib/fleet-access'
+import { INTERNAL_NAME, INTERNAL_TABS, grantedKeys } from '@/lib/owner-tabs'
 import TeamBoard from '@/components/settings/TeamBoard'
 import SubmissionsPanel from '@/components/settings/SubmissionsPanel'
 import PrivacyPanel from '@/components/settings/PrivacyPanel'
@@ -39,7 +40,7 @@ const ROLES = ['Admin','Co Founder','HR Team','Vacation Rental Team','Property M
 function SettingsInner() {
   const searchParams = useSearchParams()
   const sectionParam = searchParams.get('section')
-  const { role: myRole, hasSettings, loading: roleLoading } = useRole()
+  const { role: myRole, hasSettings, loading: roleLoading, isPlatformOwner: iAmOwner } = useRole()
   const [section, setSection] = useState(sectionParam === 'Billing & Subscriptions' ? 'Payments' : (sectionParam === 'Guide' ? 'My Account' : (sectionParam || 'My Account')))
   // The Guide moved to the Help Centre; old links to it still land there
   useEffect(() => { if (sectionParam === 'Guide') window.location.replace('/help') }, [sectionParam])
@@ -55,6 +56,7 @@ function SettingsInner() {
   const [customModules, setCustomModules] = useState<string[]>([])
   const [viewOnly, setViewOnly] = useState(false)
   const [fleetSel, setFleetSel] = useState('')
+  const [internalSel, setInternalSel] = useState<string[]>([])
   const myFleetAccess = useFleetAccess()
   const [showPropertyPicker, setShowPropertyPicker] = useState(false)
   const [editingMemberId, setEditingMemberId] = useState<string|null>(null)
@@ -344,7 +346,7 @@ function SettingsInner() {
               onInvite={()=>{setEditingMemberId(null);setViewOnly(false);setInviteName('');setInviteEmail('');setInvitePhone('');setInviteRole(ROLES[0]);setAssignedPropertyIds([]);setCustomModules([]);setAddMode('invite');setShowInvite(true)}}
               onEdit={(m:any)=>{
                 setEditingMemberId(m.id);setInviteName(m.name??'');setInviteEmail(m.email??'');setInvitePhone(m.phone??'')
-                setInviteRole(m.role??ROLES[0]);setAssignedPropertyIds(m.property_ids??[]);setCustomModules(m.custom_modules??[]);setViewOnly(m.view_only===true);setFleetSel(m.fleet_access??'');setAddMode('invite');setShowInvite(true)
+                setInviteRole(m.role??ROLES[0]);setAssignedPropertyIds(m.property_ids??[]);setCustomModules(m.custom_modules??[]);setViewOnly(m.view_only===true);setFleetSel(m.fleet_access??'');setInternalSel(grantedKeys(m.owner_tabs));setAddMode('invite');setShowInvite(true)
               }}
               onDelete={async (m:any)=>{
                 if(!confirm(`Remove ${m.name||m.email} from the team? They won't be able to sign in to the staff side any more.`))return
@@ -401,6 +403,21 @@ function SettingsInner() {
                 <label style={{display:'flex',alignItems:'center',gap:8,fontSize:13,fontWeight:600,color:'#344054',cursor:'pointer'}}><input type="checkbox" checked={viewOnly} onChange={e=>setViewOnly(e.target.checked)} />View only</label>
                 <div style={{fontSize:11,color:'#667085',marginTop:4}}>They can open every tab you give them but cannot add, edit, delete, upload or mark anything. Messages and replies still work.</div>
               </div>
+              {iAmOwner&&editingMemberId&&(
+                <div style={{marginBottom:16,padding:'12px 14px',border:'1px solid #EAECF0',borderRadius:8,background:'#F9FAFB'}}>
+                  <div style={{fontSize:12,fontWeight:600,color:'#344054',marginBottom:4}}>{INTERNAL_NAME}</div>
+                  <div style={{fontSize:11,color:'#667085',marginBottom:8}}>NOVOURQ's own company pages. Tick only what this person should see. Nothing ticked means none. Admin Personal (My Money) is never shared.</div>
+                  <div style={{display:'flex',flexDirection:'column' as const,gap:6}}>
+                    {INTERNAL_TABS.map(t=>(
+                      <label key={t.key} style={{display:'flex',alignItems:'flex-start',gap:8,fontSize:13,color:'#344054',cursor:'pointer'}}>
+                        <input type="checkbox" style={{marginTop:3}} checked={internalSel.includes(t.key)} onChange={e=>setInternalSel(e.target.checked?[...internalSel,t.key]:internalSel.filter(k=>k!==t.key))} />
+                        <span><b>{t.label}</b> <span style={{color:'#98A2B3',fontSize:11}}>{t.blurb}</span></span>
+                      </label>
+                    ))}
+                  </div>
+                  <div style={{fontSize:11,color:'#98A2B3',marginTop:8}}>Foundation Program: tick it under Custom module access below. Fleets and Rides and Commerce also follow the Fleet and Rides level.</div>
+                </div>
+              )}
               {myFleetAccess==='full'&&editingMemberId&&(
                 <div style={{marginBottom:16}}>
                   <div style={{fontSize:12,fontWeight:600,color:'#344054',marginBottom:4}}>Fleet and Rides</div>
@@ -496,7 +513,7 @@ function SettingsInner() {
                   <button onClick={async ()=>{
                     if(!inviteName)return
                     setInviting(true)
-                    const {error} = await supabase.from('team_members').update({name:inviteName,phone:invitePhone,role:inviteRole,property_ids:assignedPropertyIds,custom_modules:customModules.length?customModules:null,view_only:viewOnly,...(myFleetAccess==='full'?{fleet_access:fleetSel||null}:{})}).eq('id',editingMemberId)
+                    const {error} = await supabase.from('team_members').update({name:inviteName,phone:invitePhone,role:inviteRole,property_ids:assignedPropertyIds,custom_modules:customModules.length?customModules:null,view_only:viewOnly,...(myFleetAccess==='full'?{fleet_access:fleetSel||null}:{}),...(iAmOwner?{owner_tabs:internalSel.length?internalSel:null}:{})}).eq('id',editingMemberId)
                     setInviting(false)
                     if(error){alert(error.message);return}
                     setTeam(team.map(t=>t.id===editingMemberId?{...t,name:inviteName,phone:invitePhone,role:inviteRole,property_ids:assignedPropertyIds,custom_modules:customModules.length?customModules:null}:t))

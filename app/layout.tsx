@@ -12,6 +12,7 @@ import BrandSwap from '@/components/BrandSwap'
 import VoiceDictation from '@/components/VoiceDictation'
 import { supabase } from '@/lib/supabase'
 import { OWNER_ONLY_PATHS } from '@/lib/staffHubs'
+import { tabKeyForPath } from '@/lib/owner-tabs'
 import { isPlatformOwnerEmail } from '@/lib/platform-owner'
 import { resolveAccess, ROLE_SETTINGS, ROLE_MODULES, getScTabs } from '@/lib/useRole'
 import { SidebarCollapseProvider, useSidebarCollapse, SIDEBAR_EXPANDED_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '@/lib/sidebar-context'
@@ -108,10 +109,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         window.location.href = '/'
         return
       }
-      // Owner-only pages (OWNER_TABS in lib/staffHubs.ts): anyone but the platform owner goes home
+      // NOVOURQ Internal and Admin Personal pages (lib/owner-tabs.ts): the platform owner opens all of them. Other staff open only the
+      // internal tabs the owner has ticked for them; Admin Personal (My Money) is the owner's alone. Everyone else goes home.
       if (OWNER_ONLY_PATHS.some(p => pathname === p || pathname?.startsWith(p + '/')) && !isPlatformOwnerEmail(user.email)) {
-        window.location.href = '/'
-        return
+        const key = tabKeyForPath(pathname ?? '')
+        if (!key || !access.ownerTabs.includes(key)) {
+          window.location.href = '/'
+          return
+        }
       }
       const pathPrefix = Object.keys(PATH_MODULE).find(p => pathname?.startsWith(p))
       const allowedModules = customModules ?? (ROLE_MODULES[role] ?? [])

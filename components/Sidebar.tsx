@@ -12,7 +12,8 @@ import { BRAND_NAME } from '@/lib/brand'
 import { useFleetAccess } from '@/lib/fleet-access'
 import { staffApi } from '@/lib/staff-api'
 import { cur, setCur } from '@/lib/company-currency'
-import { STAFF_HUBS, NON_HUMAN_HUBS, HUMAN_HUB_HREF, OWNER_TABS, humanHubTabs, tabMatches } from '@/lib/staffHubs'
+import { STAFF_HUBS, NON_HUMAN_HUBS, HUMAN_HUB_HREF, humanHubTabs, tabMatches } from '@/lib/staffHubs'
+import { INTERNAL_NAME, PERSONAL_NAME, INTERNAL_TABS, PERSONAL_TABS } from '@/lib/owner-tabs'
 
 const NAV_GROUPS = [
   {
@@ -119,7 +120,7 @@ export default function Sidebar() {
     read(); window.addEventListener('popstate', read); window.addEventListener('opero:nav', read)
     return () => { window.removeEventListener('popstate', read); window.removeEventListener('opero:nav', read) }
   }, [pathname])
-  const { role, hasSettings, modules: teamModules, isPlatformOwner } = useRole()
+  const { role, hasSettings, modules: teamModules, isPlatformOwner, ownerTabs } = useRole()
   const fleetAccess = useFleetAccess()
 
   // Red counts on menu items: things waiting for attention in each area
@@ -264,10 +265,10 @@ export default function Sidebar() {
             </Link>
           )
         })()}
-        {isPlatformOwner && role !== 'Partner' && (
+        {role !== 'Partner' && (isPlatformOwner || ownerTabs.length > 0 || getScTabs(role, teamModules).includes('creators')) && (
           <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid #C9DEF3' }}>
-            {!isCollapsed && <div style={{ fontSize: 10, fontWeight: 700, color: '#2F6DB5', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '4px 10px' }}>Platform Owner</div>}
-            {OWNER_TABS.map(t => {
+            {!isCollapsed && <div style={{ fontSize: 10, fontWeight: 700, color: '#2F6DB5', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '4px 10px' }}>{INTERNAL_NAME}</div>}
+            {INTERNAL_TABS.filter(t => (isPlatformOwner || ownerTabs.includes(t.key)) && (t.key !== 'fleet' && t.key !== 'commerce' || fleetAccess === 'view' || fleetAccess === 'full')).map(t => {
               const on = pathname === t.href || pathname.startsWith(t.href + '/')
               return (
                 <Link key={t.href} href={t.href} data-active={on ? '1' : undefined} title={isCollapsed ? t.label : undefined} onClick={() => setOpen(false)}
@@ -277,36 +278,31 @@ export default function Sidebar() {
                 </Link>
               )
             })}
-            {(fleetAccess === 'view' || fleetAccess === 'full') && (() => {
-              const on = pathname === '/fleet' || pathname.startsWith('/fleet/')
-              return (
-                <Link href="/fleet" data-active={on ? '1' : undefined} title={isCollapsed ? 'Fleet and Rides' : undefined} onClick={() => setOpen(false)}
-                  style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: isCollapsed ? '9px 0' : '7px 10px', justifyContent: isCollapsed ? 'center' : 'flex-start', borderRadius: 7, marginBottom: 1, textDecoration: 'none', fontSize: 13.5, fontWeight: on ? 600 : 400, background: on ? '#B9D6F2' : 'transparent', color: on ? '#1D4E89' : '#1B2F4B' }}>
-                  <Icon name="car" size={16} color={on ? '#1D4E89' : '#2F6DB5'} />
-                  {!isCollapsed && <span style={{ flex: 1, lineHeight: 1 }}>Fleet and Rides</span>}
-                </Link>
-              )
-            })()}
-            {(fleetAccess === 'view' || fleetAccess === 'full') && (() => {
-              const on = pathname === '/commerce' || pathname.startsWith('/commerce/')
-              return (
-                <Link href="/commerce" data-active={on ? '1' : undefined} title={isCollapsed ? 'Commerce' : undefined} onClick={() => setOpen(false)}
-                  style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: isCollapsed ? '9px 0' : '7px 10px', justifyContent: isCollapsed ? 'center' : 'flex-start', borderRadius: 7, marginBottom: 1, textDecoration: 'none', fontSize: 13.5, fontWeight: on ? 600 : 400, background: on ? '#B9D6F2' : 'transparent', color: on ? '#1D4E89' : '#1B2F4B' }}>
-                  <Icon name="cart" size={16} color={on ? '#1D4E89' : '#2F6DB5'} />
-                  {!isCollapsed && <span style={{ flex: 1, lineHeight: 1 }}>Commerce</span>}
-                </Link>
-              )
-            })()}
             {getScTabs(role, teamModules).includes('creators') && (() => {
               const on = pathname === '/staff-centre/creators' || pathname.startsWith('/staff-centre/creators/')
               return (
-                <Link href="/staff-centre/creators" data-active={on ? '1' : undefined} title={isCollapsed ? 'Creators' : undefined} onClick={() => setOpen(false)}
+                <Link href="/staff-centre/creators" data-active={on ? '1' : undefined} title={isCollapsed ? 'Foundation Program' : undefined} onClick={() => setOpen(false)}
                   style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: isCollapsed ? '9px 0' : '7px 10px', justifyContent: isCollapsed ? 'center' : 'flex-start', borderRadius: 7, marginBottom: 1, textDecoration: 'none', fontSize: 13.5, fontWeight: on ? 600 : 400, background: on ? '#B9D6F2' : 'transparent', color: on ? '#1D4E89' : '#1B2F4B' }}>
                   <Icon name="users" size={16} color={on ? '#1D4E89' : '#2F6DB5'} />
-                  {!isCollapsed && <span style={{ flex: 1, lineHeight: 1 }}>Creators</span>}
+                  {!isCollapsed && <span style={{ flex: 1, lineHeight: 1 }}>Foundation Program</span>}
                 </Link>
               )
             })()}
+          </div>
+        )}
+        {isPlatformOwner && role !== 'Partner' && (
+          <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid #C9DEF3' }}>
+            {!isCollapsed && <div style={{ fontSize: 10, fontWeight: 700, color: '#2F6DB5', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '4px 10px' }}>{PERSONAL_NAME}</div>}
+            {PERSONAL_TABS.map(t => {
+              const on = pathname === t.href || pathname.startsWith(t.href + '/')
+              return (
+                <Link key={t.href} href={t.href} data-active={on ? '1' : undefined} title={isCollapsed ? t.label : undefined} onClick={() => setOpen(false)}
+                  style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: isCollapsed ? '9px 0' : '7px 10px', justifyContent: isCollapsed ? 'center' : 'flex-start', borderRadius: 7, marginBottom: 1, textDecoration: 'none', fontSize: 13.5, fontWeight: on ? 600 : 400, background: on ? '#B9D6F2' : 'transparent', color: on ? '#1D4E89' : '#1B2F4B' }}>
+                  <Icon name={t.icon} size={16} color={on ? '#1D4E89' : '#2F6DB5'} />
+                  {!isCollapsed && <span style={{ flex: 1, lineHeight: 1 }}>{t.label}</span>}
+                </Link>
+              )
+            })}
           </div>
         )}
       </nav>

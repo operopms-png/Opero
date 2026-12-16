@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { STAFF_CENTRE_TABS, TEAM_MODULES, type StaffCentreKey } from '@/lib/accessRegistry'
 import { isPlatformOwnerEmail } from '@/lib/platform-owner'
+import { grantedKeys } from '@/lib/owner-tabs'
 
 export { STAFF_CENTRE_TABS, TEAM_MODULES }
 export type { StaffCentreKey, ModuleKey } from '@/lib/accessRegistry'
@@ -78,6 +79,8 @@ export const PARTNER_GRANTABLE_MODULES: { k: string; l: string }[] = [
 export type Access = {
   role: UserRole
   customModules: string[] | null
+  // NOVOURQ Internal tabs the owner has ticked for this person (keys in lib/owner-tabs.ts)
+  ownerTabs: string[]
   propertyIds: string[]
   businessId: string
   isPartner: boolean
@@ -92,7 +95,7 @@ export type Access = {
 //  3. Otherwise the business owner's own login → Admin
 export async function resolveAccess(user: { id: string; email?: string | null }): Promise<Access> {
   const [{ data: rows }, { data: owner }] = await Promise.all([
-    supabase.from('team_members').select('role, user_id, property_ids, custom_modules').eq('email', user.email ?? '').order('created_at', { ascending: false }).limit(1),
+    supabase.from('team_members').select('role, user_id, property_ids, custom_modules, owner_tabs').eq('email', user.email ?? '').order('created_at', { ascending: false }).limit(1),
     // select('*') so this never fails if newer owner_profiles columns aren't in the database yet —
     // a failed lookup here would otherwise treat an investor as Admin
     supabase.from('owner_profiles').select('*').eq('user_id', user.id).maybeSingle(),
@@ -103,6 +106,7 @@ export async function resolveAccess(user: { id: string; email?: string | null })
     return {
       role,
       customModules: row.custom_modules?.length ? row.custom_modules : null,
+      ownerTabs: grantedKeys(row.owner_tabs),
       propertyIds: row.property_ids ?? [],
       businessId: row.user_id ?? user.id,
       isPartner: role === 'Partner',
@@ -112,6 +116,7 @@ export async function resolveAccess(user: { id: string; email?: string | null })
     return {
       role: 'Partner',
       customModules: owner.custom_modules?.length ? owner.custom_modules : null,
+      ownerTabs: [],
       propertyIds: [],
       businessId: owner.business_id ?? user.id,
       isPartner: true,
@@ -127,9 +132,9 @@ export async function resolveAccess(user: { id: string; email?: string | null })
     supabase.from(table).select('id').eq('portal_user_id', user.id).limit(1)))
   const hit = hits.findIndex(r => (r.data?.length ?? 0) > 0)
   if (hit >= 0) {
-    return { role: 'Viewer', customModules: [], propertyIds: [], businessId: user.id, isPartner: false, portalPath: portals[hit][1] }
+    return { role: 'Viewer', customModules: [], ownerTabs: [], propertyIds: [], businessId: user.id, isPartner: false, portalPath: portals[hit][1] }
   }
-  return { role: 'Admin', customModules: null, propertyIds: [], businessId: user.id, isPartner: false }
+  return { role: 'Admin', customModules: null, ownerTabs: [], propertyIds: [], businessId: user.id, isPartner: false }
 }
 
 const KNOWN_ROLES: UserRole[] = ['Admin', 'Co Founder', 'Vacation Rental Team', 'Property Management Team', 'Development Team', 'Upkeep Team', 'Viewer', 'Finance Team', 'Partner']
@@ -158,6 +163,7 @@ export function useRole() {
   const [role, setRole] = useState<UserRole>('Admin')
   const [propertyIds, setPropertyIds] = useState<string[]>([])
   const [customModules, setCustomModules] = useState<string[] | null>(null)
+  const [ownerTabs, setOwnerTabs] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [isPlatformOwner, setIsPlatformOwner] = useState(false)
 
@@ -169,9 +175,10 @@ export function useRole() {
       setRole(access.role)
       setPropertyIds(access.propertyIds)
       setCustomModules(access.customModules)
+      setOwnerTabs(access.ownerTabs)
       setLoading(false)
     })
   }, [])
 
-  return { role, propertyIds, loading, isPlatformOwner, modules: customModules ?? (ROLE_MODULES[role] ?? []), hasSettings: ROLE_SETTINGS[role] ?? false, readOnly: ROLE_READONLY[role] ?? false }
+  return { role, propertyIds, loading, isPlatformOwner, ownerTabs, modules: customModules ?? (ROLE_MODULES[role] ?? []), hasSettings: ROLE_SETTINGS[role] ?? false, readOnly: ROLE_READONLY[role] ?? false }
 }

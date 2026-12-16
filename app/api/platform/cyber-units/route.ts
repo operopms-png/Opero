@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireOwner } from '@/lib/platform-owner-auth'
+import { requireOwnerTab } from '@/lib/platform-owner-auth'
 import { cyberUnitsData, cyberUnitsSync, cyberUnitAdd, cyberUnitSetType, cyberUnitRemove, cyberUnitCheckSet } from '@/lib/cyber-unit'
 
 export const maxDuration = 30
@@ -9,7 +9,7 @@ export const maxDuration = 30
 // for the Dashboard tile and the unit badge. POST { action: 'add', unit_kind: 'property'|'pm_unit', unit_ref, stay_type? }
 //   { action: 'type', id, stay_type } · { action: 'check', id, key, status: 'ok'|'open'|'na', note? } · { action: 'remove', id } · { action: 'sync' }
 export async function GET(req: NextRequest) {
-  const c = await requireOwner(req)
+  const c = await requireOwnerTab(req, 'cyber')
   if (!c) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   await cyberUnitsSync(c.uid).catch(() => {})
   const d = await cyberUnitsData(c.uid)
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const c = await requireOwner(req)
+  const c = await requireOwnerTab(req, 'cyber')
   if (!c) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   const b = await req.json().catch(() => ({}))
   const reply = (r: any) => NextResponse.json(r, { status: r?.error ? 400 : 200 })

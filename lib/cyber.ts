@@ -102,7 +102,7 @@ export function programmeText(d: CyberDash): string {
   const areas = posture({ items: d.items, scanScores: d.targets.map(x => x.score ?? 0), lastScanAt: d.targets[0]?.last_scan_at ?? null, events30d: d.events.length, resolved30d: d.events.filter(e => e.status !== 'open').length, hasScope: d.engagements.length > 0 })
   const open = d.items.filter(i => i.status !== 'done').slice(0, 25)
   const label = (id: string) => ALL_REGISTERS.find(r => r.id === id)?.label ?? id
-  return 'Security programme (Settings, Platform Owner, Cyber Center, Security programme). Scores out of 5: ' + areas.map(a => `${a.label} ${a.score.toFixed(1)}`).join(', ') + '. Registers you can add to (use the id): ' + ALL_REGISTERS.map(r => `${r.id}=${r.label}`).join('; ') + '.\n' +
+  return 'Security programme (left menu → NOVOURQ Internal → Cyber Center, Security programme). Scores out of 5: ' + areas.map(a => `${a.label} ${a.score.toFixed(1)}`).join(', ') + '. Registers you can add to (use the id): ' + ALL_REGISTERS.map(r => `${r.id}=${r.label}`).join('; ') + '.\n' +
     (open.length ? 'Open register items:\n' + open.map(i => `- [${i.id}] ${label(i.register)}: ${i.title}${i.rating ? ' (' + i.rating + ' risk)' : ''}${i.owner ? ', owner ' + i.owner : ''}${i.due ? ', due ' + i.due : ''}, ${i.status}`).join('\n') : 'No open register items.')
 }
 
@@ -111,7 +111,7 @@ export function engagementsText(d: CyberDash): string {
   const act = d.engagements.filter(e => e.status === 'active')
   if (!act.length) return d.commandNeedsMigration ? 'Client engagements are not fully set up: migrations/cyber-command.sql has not been run in Supabase.' : 'No active client engagements.'
   const mrr = act.filter(e => e.billing === 'monthly' && e.fee).reduce((a, e) => a + (e.fee ?? 0), 0), inv = d.engagements.reduce((a, e) => a + e.invoiced, 0), paid = d.engagements.reduce((a, e) => a + e.paid, 0)
-  return `Business targets: monthly recurring revenue £${mrr}, annual £${mrr * 12}, ${act.length} active client(s), £${Math.max(0, inv - paid)} invoiced but unpaid. Milestones: first paying customer, 5 recurring customers, £2,000 a month, 15 customers, £8,000 a month. Accreditation roadmap: Cyber Essentials, Cyber Essentials Plus, ISO 27001, CREST (tracked in the policies register).\nClient engagements (Settings, Platform Owner, Cyber Center, Client engagements):\n` + act.map(e => {
+  return `Business targets: monthly recurring revenue £${mrr}, annual £${mrr * 12}, ${act.length} active client(s), £${Math.max(0, inv - paid)} invoiced but unpaid. Milestones: first paying customer, 5 recurring customers, £2,000 a month, 15 customers, £8,000 a month. Accreditation roadmap: Cyber Essentials, Cyber Essentials Plus, ISO 27001, CREST (tracked in the policies register).\nClient engagements (left menu → NOVOURQ Internal → Cyber Center, Client engagements):\n` + act.map(e => {
     const its = d.engItems.filter(i => i.engagement_id === e.id), fo = its.filter(i => i.kind === 'finding' && i.status === 'open'), wo = its.filter(i => i.kind === 'work' && i.status !== 'done')
     return `- [${e.id}] ${e.client}: ${e.kind}${e.fee ? ', ' + e.currency + ' ' + e.fee + (e.billing === 'monthly' ? ' a month' : '') : ''}; invoiced ${e.invoiced}, paid ${e.paid}; ${e.portal_email ? 'client portal login ' + e.portal_email : 'no client portal login yet'}; ${fo.length} open finding(s), ${wo.length} open work item(s)${fo.slice(0, 3).map(f => `\n    finding [${f.id}] ${f.severity}: ${f.title}`).join('')}${wo.slice(0, 3).map(w => `\n    work [${w.id}] ${w.title}`).join('')}`
   }).join('\n')
@@ -121,7 +121,7 @@ export function engagementsText(d: CyberDash): string {
 export async function cyberSummaryText(biz: string): Promise<string> {
   const d = await cyberDashboard(biz, 1)
   if (d.needsMigration) return 'The Cyber Center is not set up yet: the migrations/cyber-center.sql file has not been run in Supabase.'
-  if (!d.hasData) return 'The Cyber Center has no events yet. Connect a monitoring tool to /api/cyber/ingest (Settings, Platform Owner, Cyber Center shows how) or log events by hand.'
+  if (!d.hasData) return 'The Cyber Center has no events yet. Connect a monitoring tool to /api/cyber/ingest (left menu → NOVOURQ Internal → Cyber Center shows how) or log events by hand.'
   const t = d.totals, p = d.previous
   const chg = (a: number, b: number) => (b ? `${a >= b ? '+' : ''}${Math.round(((a - b) / b) * 100)}% vs the day before` : 'no earlier day to compare')
   const open = d.events.filter(e => e.status === 'open').slice(0, 6)

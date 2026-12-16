@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
-import { requireOwner, clientLabels } from '@/lib/platform-owner-auth'
+import { requireOwnerTab, clientLabels } from '@/lib/platform-owner-auth'
 
 // Platform Owner → Revenue and Customers: Novourq's own income and customers, across every client.
 // Owner login only. Money figures are worked out from the subscriptions table and the plan prices below;
@@ -12,7 +12,7 @@ const LIFETIME_PRICE = 175.5    // £ one-off lifetime plan, first 10 clients
 type Kind = 'monthly' | 'yearly' | 'trial' | 'onetime' | 'complimentary' | 'cancelled' | 'failing'
 
 export async function GET(req: NextRequest) {
-  if (!(await requireOwner(req))) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
+  if (!(await requireOwnerTab(req, 'revenue'))) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   const { data } = await db.from('subscriptions').select('user_id, plan, billing_period, status, stripe_customer_id, stripe_subscription_id, trial_end, created_at, updated_at, currency').order('created_at', { ascending: false })
   const rows = data ?? []
   const labels = await clientLabels(rows.map((r: any) => r.user_id))

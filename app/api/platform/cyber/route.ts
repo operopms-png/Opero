@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
-import { requireOwner } from '@/lib/platform-owner-auth'
+import { requireOwnerTab } from '@/lib/platform-owner-auth'
 import { cyberRoadmapSeed, cyberDashboard, cyberLogEvent, cyberSetStatus, cyberRegisterAdd, cyberRegisterSet, cyberRegisterDelete } from '@/lib/cyber'
 import { runSelfScan } from '@/lib/cyber-scan'
 import { engagementAdd, engagementItemAdd, engagementItemSet, engagementItemDelete, engagementReport, engagementInvoice, portalInvite, portalRevoke, portalPreview } from '@/lib/cyber-engage'
@@ -14,7 +14,7 @@ export const maxDuration = 60
 //      { action: 'item_add', register, title, rating?, owner?, due?, notes? } · { action: 'item_status', id, status: open|in_progress|done } · { action: 'item_delete', id } work the security programme registers
 //      { action: 'scan' } runs the self-scan now (the hourly job does the same) · { action: 'engagement', client, scope, kind?, fee?, billing?, signed_at?, expires_at? } adds a signed scope (and links the client in the CRM) · { action: 'eng_item_add', engagement_id, kind: finding|work, title, severity?, remediation? } · { action: 'eng_item_set', id, status } · { action: 'eng_item_delete', id } · { action: 'eng_report', id, on } turns the client report link on or off · { action: 'eng_invoice', id } makes a DRAFT invoice in Finance → Invoices · { action: 'intel' } checks the threat feed now · { action: 'end_engagement', id }
 export async function GET(req: NextRequest) {
-  const c = await requireOwner(req)
+  const c = await requireOwnerTab(req, 'cyber')
   if (!c) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   const p = req.nextUrl.searchParams
   if (p.get('preview')) return NextResponse.json({ engagements: await portalPreview(c.uid, String(p.get('preview'))) }, { headers: { 'Cache-Control': 'no-store' } })
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const c = await requireOwner(req)
+  const c = await requireOwnerTab(req, 'cyber')
   if (!c) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   const b = await req.json().catch(() => ({}))
   if (b.action === 'scan') {

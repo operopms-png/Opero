@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
-import { requireOwner } from '@/lib/platform-owner-auth'
+import { requireOwnerTab } from '@/lib/platform-owner-auth'
 import { cashSafety } from '@/lib/cash'
 
 // Platform Owner → Cash Safety. Owner login only, for the owner's own company.
 //   GET                                -> forecast, status, ways out
 //   POST { opening_cash, opening_date, min_runway_weeks, min_buffer }
 export async function GET(req: NextRequest) {
-  const c = await requireOwner(req)
+  const c = await requireOwnerTab(req, 'cash')
   if (!c) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   return NextResponse.json(await cashSafety(c.businessId))
 }
 
 export async function POST(req: NextRequest) {
-  const c = await requireOwner(req)
+  const c = await requireOwnerTab(req, 'cash')
   if (!c) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   const b = await req.json().catch(() => ({}))
   const cash = Number(b.opening_cash), buffer = Number(b.min_buffer ?? 0), weeks = Math.floor(Number(b.min_runway_weeks ?? 8))

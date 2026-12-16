@@ -26,7 +26,7 @@ export async function runIntelFeed(biz: string): Promise<{ added: number; checke
     const title = `${v.cveID}: ${v.vendorProject} ${v.product}, being exploited now`
     if ([...seen].some(t => t.startsWith(v.cveID))) continue
     const ins = await db.from('cyber_register_items').insert({ business_id: biz, register: 'intel', title: title.slice(0, 300), status: 'open', rating: 'high', owner: 'Intel', due: v.dueDate || null, notes: `${v.shortDescription ?? ''} Action: ${v.requiredAction ?? ''}`.slice(0, 1900), created_by: 'CISA feed' })
-    if (!ins.error) { added++; await aiAlert(biz, `Threat intelligence: ${v.cveID} is being exploited`, `${v.vendorProject} ${v.product}. Open Settings → Platform Owner → Cyber Center → Security programme → Threat intelligence indicators.`, '/staff-centre/platform/cyber').catch(() => {}) }
+    if (!ins.error) { added++; await aiAlert(biz, `Threat intelligence: ${v.cveID} is being exploited`, `${v.vendorProject} ${v.product}. Open left menu → NOVOURQ Internal → Cyber Center → Security programme → Threat intelligence indicators.`, '/staff-centre/platform/cyber').catch(() => {}) }
   }
   return { added, checked: list.length }
 }

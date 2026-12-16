@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
-import { requireOwner, clientLabels } from '@/lib/platform-owner-auth'
+import { requireOwnerTab, clientLabels } from '@/lib/platform-owner-auth'
 
 // Platform Owner → AI Usage and Costs: what the AI costs per client (from the ai_usage_log table,
 // written by lib/ai-usage.ts on every AI call). Owner login only. ?days=30 (default) or 7 / 90.
 export async function GET(req: NextRequest) {
-  if (!(await requireOwner(req))) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
+  if (!(await requireOwnerTab(req, 'ai'))) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
   const days = Math.min(365, Math.max(1, Number(req.nextUrl.searchParams.get('days')) || 30))
   const since = new Date(Date.now() - days * 864e5).toISOString()
   const { data } = await db.from('ai_usage_log').select('business_id, source, input_tokens, output_tokens, cost_usd, created_at').gte('created_at', since).order('created_at', { ascending: false }).limit(50000)
