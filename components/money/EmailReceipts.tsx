@@ -6,7 +6,7 @@ import { C, btn, input } from '../crm/Page'
 import { ownerFetch } from '../../lib/platform-fetch'
 import { money } from '../../lib/owner-money-calc'
 
-type St = { on: boolean; mailboxes: { email: string; connected: boolean }[]; stores: { name: string; domains: string[] }[]; extra: { name: string; domains: string[] }[]; lastScan: string | null; thisMonth: { items: number; totals: Record<string, number> }; total: number }
+type St = { on: boolean; mailboxes: { email: string; connected: boolean }[]; stores: { name: string; domains: string[] }[]; extra: { name: string; domains: string[] }[]; lastScan: string | null; thisMonth: { items: number; totals: Record<string, number> }; total: number; shops: { name: string; orders: number; spent: Record<string, number>; last: string | null }[] }
 const card: React.CSSProperties = { background: '#fff', border: '1px solid ' + C.border, borderRadius: 8, padding: '14px 16px', marginBottom: 14 }
 
 export default function EmailReceipts({ onChanged }: { onChanged: () => void }) {
@@ -39,9 +39,19 @@ export default function EmailReceipts({ onChanged }: { onChanged: () => void }) 
       <div style={{ fontSize: 13, color: C.muted, marginTop: 8, lineHeight: 1.5 }}>
         {s.on
           ? <>Reading order receipts from {s.mailboxes.length ? s.mailboxes.map(m => m.email).join(', ') : 'your private mailbox'}. {s.thisMonth.items} order{s.thisMonth.items === 1 ? '' : 's'} added this month{got ? ` (${got})` : ''}, {s.total} in all. {s.lastScan ? 'Last read ' + new Date(s.lastScan).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : ''}</>
-          : <>Reads your own Gmail for order receipts (Amazon, eBay, Etsy, AliExpress and any store you add) and adds each order here once. Only a mailbox of yours set to Private is ever read. {s.mailboxes.length ? '' : 'You have not connected one yet: see Stores and help.'}</>}
+          : <>Reads your own Gmail for order receipts (Amazon, DHgate, AliExpress, Etsy, eBay and any store you add) and adds each order here once. Only a mailbox of yours set to Private is ever read. {s.mailboxes.length ? '' : 'You have not connected one yet: see Stores and help.'}</>}
       </div>
       {msg && <div style={{ fontSize: 13, marginTop: 8, color: msg.bad ? C.red : '#1B7A3A' }}>{msg.t}</div>}
+      {s.on && (s.shops ?? []).length > 0 && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 8, marginTop: 12 }}>
+        {s.shops.map(sh => (
+          <div key={sh.name} style={{ border: '1px solid ' + C.border, borderRadius: 8, padding: '9px 12px' }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: C.ink }}>{sh.name}</div>
+            {sh.orders > 0
+              ? <div style={{ fontSize: 12.5, color: C.muted, marginTop: 2, lineHeight: 1.45 }}>{sh.orders} order{sh.orders === 1 ? '' : 's'} in 90 days<br />{Object.entries(sh.spent).map(([c, v]) => money(v, c)).join(' + ')}<br />Last {sh.last ? new Date(sh.last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}</div>
+              : <div style={{ fontSize: 12.5, color: C.faint, marginTop: 2 }}>No orders seen in 90 days</div>}
+          </div>
+        ))}
+      </div>}
       {open && <div style={{ marginTop: 12, borderTop: '1px solid ' + C.row, paddingTop: 12, fontSize: 13, color: C.ink, lineHeight: 1.55 }}>
         <div style={{ fontWeight: 600, marginBottom: 4 }}>Connect your Gmail (once)</div>
         <ol style={{ margin: '0 0 12px 18px', padding: 0, color: C.muted }}>

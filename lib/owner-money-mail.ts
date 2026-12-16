@@ -105,12 +105,23 @@ export async function emailStatus(emailIn: string) {
   const email = lc(emailIn)
   const st = await settingsOf(email)
   const boxes = await ownerMailboxes(email)
-  const { data: rows } = await db.from('owner_spending').select('amount,currency,spent_on').eq('owner_email', email).like('import_key', 'mail:%').order('spent_on', { ascending: false }).limit(2000)
+  const { data: rows } = await db.from('owner_spending').select('amount,currency,spent_on,merchant').eq('owner_email', email).like('import_key', 'mail:%').order('spent_on', { ascending: false }).limit(2000)
   const month = new Date().toISOString().slice(0, 7)
   const mine = (rows ?? []).filter(r => String(r.spent_on).startsWith(month))
+  // Per shop, last 90 days: how many orders, what was spent and the date of the latest, so each connected shop shows what is going on.
+  const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10)
+  const names = ['Amazon', 'DHgate', 'AliExpress', 'Etsy']
+  const shops: Record<string, { name: string; orders: number; spent: Record<string, number>; last: string | null }> = {}
+  for (const n of names) shops[n] = { name: n, orders: 0, spent: {}, last: null }
+  for (const r of rows ?? []) {
+    const n = String(r.merchant ?? '').trim(); if (!n || String(r.spent_on) < since) continue
+    const sh = shops[n] ?? (shops[n] = { name: n, orders: 0, spent: {}, last: null })
+    sh.orders++; sh.spent[r.currency] = Math.round(((sh.spent[r.currency] || 0) + Number(r.amount)) * 100) / 100
+    if (!sh.last || String(r.spent_on) > sh.last) sh.last = String(r.spent_on)
+  }
   const totals: Record<string, number> = {}
   for (const r of mine) totals[r.currency] = Math.round(((totals[r.currency] || 0) + Number(r.amount)) * 100) / 100
-  return { on: !!st?.email_receipts, mailboxes: boxes.map(b => ({ email: b.email, connected: b.status === 'connected' })), stores: storesFrom(st?.extra_stores), extra: storesFrom(st?.extra_stores).filter(s => !STORE_PRESETS.some(p => p.name.toLowerCase() === s.name.toLowerCase())), lastScan: st?.email_last_scan ?? null, thisMonth: { items: mine.length, totals }, total: (rows ?? []).length }
+  return { on: !!st?.email_receipts, mailboxes: boxes.map(b => ({ email: b.email, connected: b.status === 'connected' })), stores: storesFrom(st?.extra_stores), extra: storesFrom(st?.extra_stores).filter(s => !STORE_PRESETS.some(p => p.name.toLowerCase() === s.name.toLowerCase())), lastScan: st?.email_last_scan ?? null, thisMonth: { items: mine.length, totals }, total: (rows ?? []).length, shops: Object.values(shops) }
 }
 
 export async function emailAction(emailIn: string, action: string, f: Record<string, any>): Promise<{ ok?: true; error?: string; text?: string }> {

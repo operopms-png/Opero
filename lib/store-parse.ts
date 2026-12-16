@@ -8,6 +8,7 @@ export const STORE_PRESETS: { name: string; domains: string[] }[] = [
   { name: 'eBay', domains: ['ebay.com', 'ebay.co.uk'] },
   { name: 'Etsy', domains: ['etsy.com'] },
   { name: 'AliExpress', domains: ['aliexpress.com'] },
+  { name: 'DHgate', domains: ['dhgate.com'] },
   { name: 'Hack5', domains: ['hack5.com'] },
   { name: 'U7Buy', domains: ['u7buy.com'] },
 ]
@@ -55,11 +56,13 @@ export function parseStore(m: { subject?: string | null; body_text?: string | nu
   // Totals come only from a labelled line. Currency from the symbol, or a three-letter code next to it.
   const CUR: Record<string, string> = { '£': 'GBP', '$': 'USD', '€': 'EUR' }
   let total: number | null = null, currency = 'GBP'
-  const tot = [...text.matchAll(/\b(?:order total|grand total|total (?:paid|charged|amount|price)|amount (?:paid|charged)|you paid|payment total|total)\s*[:\-]?\s*(?:([A-Z]{3})\s*)?(?:US|CA|AU)?\s*([£$€])?\s*([\d,]+\.\d{2})\s*([A-Z]{3})?/gi)]
+  const tot = [...text.matchAll(/\b(?:order total|grand total|total (?:paid|charged|amount|price)|amount (?:paid|charged)|you paid|payment total|total)\s*[:\-]?\s*(?:([A-Z]{3})\s*)?(?:US|CA|AU)?\s*([£$€])?\s*([\d,]+\.\d{2})\s*(?:([A-Z]{3})\b)?/gi)]
   const last = tot[tot.length - 1]
   if (last) {
     total = num(last[3])
-    currency = (last[1] || last[4] || '').toUpperCase() || CUR[last[2] ?? ''] || 'GBP'
+    // A currency code counts only when it is written in capitals (a word like "Shipping" after the amount is not one).
+    const code = [last[1], last[4]].find(c => c && c === c.toUpperCase())
+    currency = (code || '').toUpperCase() || CUR[last[2] ?? ''] || 'GBP'
     if (!/^[A-Z]{3}$/.test(currency)) currency = 'GBP'
   }
   const items = subject.replace(/^(re|fwd?):\s*/i, '').replace(/[‘’'"]/g, '').trim().slice(0, 200)
