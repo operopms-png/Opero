@@ -5,6 +5,7 @@ export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
   { date: '2026-12-13', title: 'Unit security', text: 'Cyber Center has a Properties section with a security checklist for every short stay and tenancy, tied to the same unit records, making tasks when a lock code is due, with a badge on each unit and a Dashboard box.' },
+  { date: '2026-12-16', title: 'Private mailbox', text: 'When you add a mailbox you can now choose Private (only me), so only you can open it; company-wide AI summaries and security scans skip it.' },
   { date: '2026-12-13', title: 'My Money email receipts', text: 'Connect your own Gmail and My Money adds your Amazon, eBay, Etsy and other store orders as spending for you, once each, with no double counting against a bank statement.' },
   { date: '2026-12-12', title: 'My Money statement import', text: 'Drop a bank or card statement CSV into My Money and it adds your spending for you, with categories, no double counting and an Undo.' },
   { date: '2026-12-12', title: 'My Money', text: 'Platform Owner has a private My Money page for your own spending, debts and savings, with a debt payoff plan, and your AI assistant can record into it.' },

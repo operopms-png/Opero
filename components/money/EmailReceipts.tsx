@@ -46,8 +46,8 @@ export default function EmailReceipts({ onChanged }: { onChanged: () => void }) 
         <div style={{ fontWeight: 600, marginBottom: 4 }}>Connect your Gmail (once)</div>
         <ol style={{ margin: '0 0 12px 18px', padding: 0, color: C.muted }}>
           <li>Open Human Intelligence Hub → Inbox → Email → Mailbox settings.</li>
-          <li>Press Sign in with Google and choose your own Gmail. Google asks you to allow it; the portal never sees your password.</li>
-          <li>Set that mailbox to Private and make sure only you are named in Access.</li>
+          <li>Press Add mailbox, choose Private (only me) in the box, then press Sign in with Google and choose your own Gmail. Google asks you to allow it; the portal never sees your password.</li>
+          <li>Only you can open it. Other admins, staff, the company AI summaries and the Cyber Center scan cannot read a Private mailbox.</li>
           <li>Come back here and press Switch on. It reads the last 90 days, then every new receipt as it arrives.</li>
         </ol>
         <div style={{ fontWeight: 600, marginBottom: 4 }}>Stores that are read</div>

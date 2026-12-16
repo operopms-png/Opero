@@ -225,7 +225,9 @@ export function scamScore(m: { from_name?: string | null; from_email?: string | 
 
 async function scanInbox(biz: string): Promise<{ added: number; checked: number }> {
   const since = new Date(Date.now() - 36 * 3600000).toISOString()
-  const { data } = await db.from('mailbox_messages').select('id,from_name,from_email,reply_to,subject,body_text,body_html,attachments,date').eq('user_id', biz).eq('folder', 'INBOX').gte('date', since).order('date', { ascending: false }).limit(80)
+  const { companyMailboxIds } = await import('./mailbox-scope'); const boxIds = await companyMailboxIds(biz)
+  if (!boxIds.length) return { added: 0, checked: 0 }
+  const { data } = await db.from('mailbox_messages').select('id,from_name,from_email,reply_to,subject,body_text,body_html,attachments,date').in('mailbox_id', boxIds).eq('folder', 'INBOX').gte('date', since).order('date', { ascending: false }).limit(80)
   let added = 0
   for (const m of (data ?? []) as any[]) {
     const { score, reasons } = scamScore(m)

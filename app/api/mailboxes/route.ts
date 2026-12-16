@@ -110,8 +110,8 @@ export async function POST(req: NextRequest) {
     const domain = email.split('@')[1]
     // Staff mailboxes sit in their own "Staff" section and are private to
     // that person (plus admins); department mailboxes are shared as chosen.
-    const kind = body.kind === 'staff' ? 'staff' : 'shared'
-    const { data, error } = await serviceClient.from('mailboxes').insert({ user_id: c.businessId, email, display_name: body.display_name || null, imap_host: `mail.${domain}`, smtp_host: `mail.${domain}`, kind, ...(kind === 'staff' ? { access: [email] } : {}) }).select(PUBLIC_COLS).single()
+    const kind = body.kind === 'staff' ? 'staff' : body.kind === 'private' ? 'private' : 'shared'
+    const { data, error } = await serviceClient.from('mailboxes').insert({ user_id: c.businessId, email, display_name: body.display_name || null, imap_host: `mail.${domain}`, smtp_host: `mail.${domain}`, kind, ...(kind === 'staff' ? { access: [email] } : kind === 'private' ? { access: [String(c.email || '').toLowerCase()] } : {}) }).select(PUBLIC_COLS).single()
     if (error) return bad(/duplicate/.test(error.message) ? 'That address is already added' : error.message)
     return NextResponse.json({ mailbox: data })
   }

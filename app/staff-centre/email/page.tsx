@@ -533,7 +533,7 @@ function Settings({ boxes, team, onConnect, onAccess, reload, flash, templates, 
       <div style={{ padding: '20px 28px 40px' }}>
         {adding && (
           <div style={{ display: 'flex', gap: 8, marginBottom: 14, alignItems: 'center' }}>
-            <select value={newKind} onChange={e => setNewKind(e.target.value)} style={{ ...input, width: 170 }}><option value="shared">Department mailbox</option><option value="staff">Staff member</option></select>
+            <select value={newKind} onChange={e => setNewKind(e.target.value)} style={{ ...input, width: 170 }}><option value="shared">Department mailbox</option><option value="staff">Staff member</option><option value="private">Private (only me)</option></select>
             <input value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="name@yourcompany.com" style={{ ...input, width: 280 }} autoFocus />
             {newKind === 'staff' && <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="Their name" style={{ ...input, width: 180 }} />}
             <button onClick={async () => { await act({ action: 'add', email: newEmail, kind: newKind, display_name: newName || undefined }, 'Mailbox added'); setAdding(false); setNewEmail(''); setNewName(''); setNewKind('shared') }} style={btn('gold', true)}>Add</button>

@@ -8,8 +8,9 @@ const when = (d: any) => { try { return new Date(d).toISOString().slice(0, 16).r
 export async function recentMessagesContext(biz: string, days = 7): Promise<string> {
   const since = new Date(Date.now() - days * 864e5).toISOString()
   const q = (p: PromiseLike<any>) => Promise.resolve(p).then(r => r.data ?? []).catch(() => [])
+  const { companyMailboxIds } = await import('./mailbox-scope'); const boxIds = await companyMailboxIds(biz)
   const [mail, wa, sms, calls, nova, guest, chats] = await Promise.all([
-    q(serviceClient.from('mailbox_messages').select('folder,from_name,from_email,to_list,subject,snippet,date').eq('user_id', biz).gte('date', since).order('date', { ascending: false }).limit(60)),
+    q(boxIds.length ? serviceClient.from('mailbox_messages').select('folder,from_name,from_email,to_list,subject,snippet,date').in('mailbox_id', boxIds).gte('date', since).order('date', { ascending: false }).limit(60) : Promise.resolve({ data: [] })),
     q(serviceClient.from('whatsapp_messages').select('contact_name,contact_phone,sender,body,created_at').eq('business_id', biz).gte('created_at', since).order('created_at', { ascending: false }).limit(60)),
     q(serviceClient.from('sms_messages').select('contact_name,contact_phone,sender,body,created_at').eq('business_id', biz).gte('created_at', since).order('created_at', { ascending: false }).limit(40)),
     q(serviceClient.from('call_logs').select('direction,contact_name,contact_phone,staff_name,status,duration_seconds,summary,created_at').eq('user_id', biz).gte('created_at', since).order('created_at', { ascending: false }).limit(30)),

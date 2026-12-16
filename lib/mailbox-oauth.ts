@@ -36,7 +36,7 @@ function skey() {
   if (!base) throw new Error('Mailbox encryption key is not configured')
   return crypto.createHash('sha256').update('opero-oauth-state:' + base).digest()
 }
-export type OAuthState = { biz: string; uid: string; provider: OAuthProvider; kind: 'shared' | 'staff'; name?: string; mid?: string; exp: number }
+export type OAuthState = { biz: string; uid: string; provider: OAuthProvider; kind: 'shared' | 'staff' | 'private'; owner?: string; name?: string; mid?: string; exp: number }
 export function signState(s: Omit<OAuthState, 'exp'>) {
   const body = Buffer.from(JSON.stringify({ ...s, exp: Date.now() + 10 * 60_000, n: crypto.randomBytes(8).toString('hex') })).toString('base64url')
   return body + '.' + crypto.createHmac('sha256', skey()).update(body).digest('base64url')

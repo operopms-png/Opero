@@ -119,7 +119,7 @@ export async function emailAction(emailIn: string, action: string, f: Record<str
   const save = (patch: Record<string, any>) => db.from('owner_money_settings').upsert({ owner_email: email, ...patch, updated_at: new Date().toISOString() }, { onConflict: 'owner_email' })
   if (action === 'on') {
     const boxes = await ownerMailboxes(email)
-    if (!boxes.length) return { error: 'Connect your Gmail first: Human Intelligence Hub → Inbox → Email → Mailbox settings, Sign in with Google, then set the mailbox to Private with only you in Access.' }
+    if (!boxes.length) return { error: 'Connect your Gmail first: Human Intelligence Hub → Inbox → Email → Mailbox settings, Add mailbox, choose Private (only me), then Sign in with Google.' }
     const { error } = await save({ email_receipts: true }); if (error) return { error: 'Could not switch that on. Please try again.' }
     const r = await syncOwnerReceipts(email)
     return { ok: true, text: `Email receipts are on. ${r.added} order${r.added === 1 ? '' : 's'} added from the last 90 days${r.alreadyTracked ? `, ${r.alreadyTracked} already in My Money` : ''}${r.more ? '. More are still being read; press Scan now again' : ''}.` }

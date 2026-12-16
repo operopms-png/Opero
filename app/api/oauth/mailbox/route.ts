@@ -28,6 +28,6 @@ export async function POST(req: NextRequest) {
     if (!mb || mb.user_id !== c.businessId) return bad('Mailbox not found', 404)
     mid = mb.id; hint = mb.email
   }
-  const state = signState({ biz: c.businessId, uid: c.uid, provider, kind: b.kind === 'staff' ? 'staff' : 'shared', name: b.name ? String(b.name).slice(0, 80) : undefined, mid })
+  const state = signState({ biz: c.businessId, uid: c.uid, provider, kind: b.kind === 'staff' ? 'staff' : b.kind === 'private' ? 'private' : 'shared', owner: b.kind === 'private' ? String(c.email || '').toLowerCase() : undefined, name: b.name ? String(b.name).slice(0, 80) : undefined, mid })
   try { return NextResponse.json({ url: authUrl(provider, state, hint) }) } catch (e: any) { return bad(e.message) }
 }

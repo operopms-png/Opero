@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
       } else {
         const { data: ins, error } = await serviceClient.from('mailboxes').insert({
           user_id: st.biz, email: t.email, display_name: st.name || null, kind: st.kind,
-          ...(st.kind === 'staff' ? { access: [t.email] } : {}), ...conn,
+          ...(st.kind === 'staff' ? { access: [t.email] } : st.kind === 'private' && st.owner ? { access: [st.owner] } : {}), ...conn,
         }).select('*').single()
         if (error) return back('oauth=error&msg=' + encodeURIComponent(error.message))
         mb = ins

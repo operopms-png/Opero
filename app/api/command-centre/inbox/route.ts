@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const since = new Date(Date.now() - 7 * 86400000).toISOString()
   const [convos, boxes, airbnb, chats, log] = await Promise.all([
     db.from('staff_conversations').select('id', { count: 'exact', head: true }).eq('user_id', biz),
-    db.from('mailboxes').select('id,ai_mode').eq('user_id', biz),
+    db.from('mailboxes').select('id,ai_mode').eq('user_id', biz).neq('kind', 'private'),
     db.from('airbnb_threads').select('status').eq('business_id', biz),
     db.from('website_chats').select('staff_read').eq('business_id', biz).gt('message_count', 0),
     db.from('ai_receptionist_log').select('id', { count: 'exact', head: true }).eq('business_id', biz).neq('action', 'processing').gte('created_at', since),
