@@ -5,6 +5,7 @@ export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
   { date: '2026-12-13', title: 'Unit security', text: 'Cyber Center has a Properties section with a security checklist for every short stay and tenancy, tied to the same unit records, making tasks when a lock code is due, with a badge on each unit and a Dashboard box.' },
+  { date: '2026-12-16', title: 'Staff access guide', text: 'Settings → Guide has a new Staff access section that explains modules, Staff Centre tabs and View only for each team member.' },
   { date: '2026-12-16', title: 'NOVOURQ Internal', text: 'The Platform Owner menu is now NOVOURQ Internal, with Fleets and Rides, Commerce and the Foundation Program (was Creators) inside it. The owner ticks which staff see each tab in Team Management; My Money moved to its own Admin Personal group.' },
   { date: '2026-12-16', title: 'Private mailbox', text: 'When you add a mailbox you can now choose Private (only me), so only you can open it; company-wide AI summaries and security scans skip it.' },
   { date: '2026-12-13', title: 'My Money email receipts', text: 'Connect your own Gmail and My Money adds your Amazon, eBay, Etsy and other store orders as spending for you, once each, with no double counting against a bank statement.' },
