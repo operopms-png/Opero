@@ -1,6 +1,7 @@
 'use client'
 // Help Centre -> Step-by-step guide (app/help/page.tsx): plain-English how-to for people using the platform.
 import { useState } from 'react'
+import { HANDOVER_TITLE, HANDOVER_STEPS } from '@/lib/staff-handover'
 import { LANDLORD_SALES_TITLE, LANDLORD_SALES_STEPS } from '@/lib/landlord-sales-script'
 
 const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: string; alt: string } }[] = [
@@ -88,6 +89,7 @@ const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: strin
     'Host outreach: Human Intelligence Hub, CRM, Landlord Leads, Host outreach tab. Add an Airbnb host from a public listing (the link and what you can see on it), press Draft message and the AI notes what could be better and writes a short first message. You send it yourself by Airbnb message, email, Instagram or WhatsApp, then move the host to Contacted, then Replied, and press Add to CRM as a landlord lead.',
     'Limits: the portal does not find hosts for you or scrape Airbnb, and it never sends the host message. Airbnb may restrict accounts that send unsolicited offers, so prefer email, Instagram or WhatsApp where the host publishes it.',
   ] },
+  { id: 'handover', title: HANDOVER_TITLE, steps: HANDOVER_STEPS },
   { id: 'sell-landlord', title: LANDLORD_SALES_TITLE, steps: LANDLORD_SALES_STEPS },
   { id: 'earnings-checker', title: 'Landlord earnings checker', steps: [
     'Open Human Intelligence Hub, CRM, Landlord Leads, then Link & embed code. The link is your own company\'s earnings checker. Use it in ads, letters and with realtors, or paste the embed code into your website.',
