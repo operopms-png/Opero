@@ -56,6 +56,8 @@ export async function portalContext(c: Caller): Promise<string> {
   try { const { blocksSummary } = await import('@/lib/blocks'); const bs = await blocksSummary(biz); if (bs) out.push(bs) } catch { /* Block Availability is optional */ }
   try { const { intelSummary } = await import('@/lib/intel'); const is = await intelSummary(biz); if (is) out.push(is) } catch { /* Property Intelligence is optional */ }
   try { const { leadSummary } = await import('@/lib/lead-score'); const l = await leadSummary(biz); if (l) out.push(l) } catch { /* lead scores are optional */ }
+  try { const { landlordCallSummary } = await import('@/lib/landlord-prospecting'); const lc = await landlordCallSummary(biz); if (lc) out.push(lc) } catch { /* landlord call list is optional */ }
+  try { const { hostSummary } = await import('@/lib/host-prospects'); const hs = await hostSummary(biz); if (hs) out.push(hs) } catch { /* Host outreach is optional */ }
   try { const { socialSummary } = await import('@/lib/ai-social-loop'); const sc = await socialSummary(biz); if (sc) out.push(sc) } catch { /* Social accounts are optional */ }
   try { const { commerceSummary } = await import('@/lib/commerce'); const cm = await commerceSummary(c); if (cm) out.push(cm) } catch { /* Commerce is optional */ }
   try { const { hasScTab } = await import('@/lib/staff-access'); if (await hasScTab(c, 'finance')) { const { amazonSummary } = await import('@/lib/amazon-orders'); const az = await amazonSummary(biz); if (az) out.push(az) } } catch { /* Online Spending is optional */ }

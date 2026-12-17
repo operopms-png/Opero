@@ -10,6 +10,7 @@ import { SITE_URL } from '@/lib/brand'
 export type Lead = {
   businessId: string; name: string; email?: string | null; phone?: string | null
   source: string; module: string; type: string; notes: string; dealName: string
+  leadSource?: string // goes on the deal so lead scoring and the call list can see where it came from, e.g. Referral
 }
 
 export async function addCrmLead(l: Lead): Promise<string | null> {
@@ -27,7 +28,7 @@ export async function addCrmLead(l: Lead): Promise<string | null> {
     const { data } = await serviceClient.from('crm_contacts').insert({ user_id: l.businessId, name: l.name, email: l.email || null, phone: l.phone || null, source: l.source, module: l.module, type: l.type, status: 'prospect', notes: entry }).select('id').single()
     contactId = data?.id ?? null
   }
-  await serviceClient.from('crm_deals').insert({ user_id: l.businessId, name: l.dealName.slice(0, 200), contact_id: contactId, module: l.module, stage: 'Enquiry', value: null })
+  await serviceClient.from('crm_deals').insert({ user_id: l.businessId, name: l.dealName.slice(0, 200), contact_id: contactId, module: l.module, stage: 'Enquiry', value: null, ...(l.leadSource ? { lead_source: l.leadSource } : {}) })
   // Live event for The Holy Trinity: reads the new lead against the pipeline straight away.
   import('./trinity').then(m => m.onEvent(l.businessId, 'lead')).catch(() => {})
   return contactId

@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-17', title: 'Finding landlords automatically', text: 'The AI now leaves a daily list of landlords to call, drafts landlord follow-ups, marks agent-link leads as referrals, and Landlord Leads has a Host outreach tab for drafting messages to Airbnb hosts.' },
   { date: '2026-12-17', title: 'Landlord sales script', text: 'Settings → Guide has a new call script for selling short-stay management to a landlord, with the two fees, whose account it lists on, the term and answers to common objections.' },
   { date: '2026-12-13', title: 'Unit security', text: 'Cyber Center has a Properties section with a security checklist for every short stay and tenancy, tied to the same unit records, making tasks when a lock code is due, with a badge on each unit and a Dashboard box.' },
   { date: '2026-12-16', title: 'Older shop emails read', text: 'My Money email receipts now fetch the last 90 days of Amazon, DHgate, AliExpress and Etsy mail when you press Switch on or Scan now, count orders from shipping emails too, and show each shop\'s latest email.' },

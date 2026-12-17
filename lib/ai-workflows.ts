@@ -59,6 +59,7 @@ export const WORKFLOWS: Workflow[] = [
   { agent: 'smart_watch', label: 'Smart home watch', module: 'Whole business', schedule: 'Daily, 07:30', resultKey: 'smartWatch' },
   { agent: 'review_replies', label: 'Review replies', module: 'Vacation rentals', schedule: 'Daily, 07:30', resultKey: 'reviewReplies' },
   { agent: 'lead_scoring', label: 'Lead scoring', module: 'Sales', schedule: 'Daily, 07:30', resultKey: 'leadScoring' },
+  { agent: 'lead_scoring', label: 'Landlord call list', module: 'Sales', schedule: 'Daily, 07:30', resultKey: 'landlordCalls' },
   { agent: 'social_alerts', label: 'Social comment alerts', module: 'Marketing', schedule: 'Daily, 07:30', resultKey: 'socialAlerts' },
   { agent: 'social_post_watch', label: 'Social post signals', module: 'Marketing', schedule: 'Daily, 07:30', resultKey: 'socialPostWatch' },
   { agent: 'social_inbox_watch', label: 'Social comment replies', module: 'Marketing', schedule: 'Daily, 07:30', resultKey: 'socialReplies' },

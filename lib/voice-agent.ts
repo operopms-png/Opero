@@ -109,6 +109,7 @@ const TOOLS = [
   { name: 'run_divisions', description: 'Admins only. The Son runs the divisions now (the same run as the daily one). Everything still waits for approval where the limits say so.', input_schema: { type: 'object', properties: {} } },
   { name: 'read_patterns_now', description: 'Admins only. The Holy Ghost reads the patterns in the records now instead of waiting for the hourly sweep.', input_schema: { type: 'object', properties: {} } },
   { name: 'pause_trinity', description: 'Admins only. Pause All: stop The Holy Trinity doing anything on its own (paused true), or resume it (paused false).', input_schema: { type: 'object', properties: { paused: { type: 'boolean' } }, required: ['paused'] } },
+  { name: 'landlord_calls', description: 'List the landlord leads to call today (new, estimate sent but not called, gone quiet) with what to say, and how many Airbnb hosts are in Host outreach.', input_schema: { type: 'object', properties: {} } },
   { name: 'lead_scores', description: 'Say which open CRM leads are hottest (score 0 to 100, 70 and above is hot) and why, so the team knows who to call first.', input_schema: { type: 'object', properties: {} } },
   { name: 'draft_social_post', description: 'Queue a Facebook, Instagram or LinkedIn post for approval in AI Approvals. It never publishes by itself; a person approves it first.', input_schema: { type: 'object', properties: { platform: { type: 'string', description: 'Facebook, Instagram or LinkedIn' }, text: { type: 'string', description: 'The caption' } }, required: ['text'] } },
   { name: 'commerce_status', description: 'NOVOURQ Commerce (eBay dropshipping), for people with Fleet-level access only. Say how many products are listed, orders waiting to be placed, orders needing review, profit this month and products below the minimum profit.', input_schema: { type: 'object', properties: {} } },
@@ -431,6 +432,11 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       const { setPaused } = await import('@/lib/trinity')
       const r = await setPaused(c.businessId, !!i.paused, `${c.name || 'Admin'} (${c.email}) by voice`)
       return r.ok ? (i.paused ? 'Paused. Nothing runs on its own until you resume it.' : 'Resumed. The Holy Trinity is running again.') : r.error
+    }
+    if (name === 'landlord_calls') {
+      const { landlordCallSummary } = await import('@/lib/landlord-prospecting')
+      const { hostSummary } = await import('@/lib/host-prospects')
+      return [await landlordCallSummary(c.businessId), await hostSummary(c.businessId)].filter(Boolean).join('\n\n') || 'There are no landlord leads to call and no hosts in Host outreach.'
     }
     if (name === 'lead_scores') {
       const { leadSummary } = await import('@/lib/lead-score')

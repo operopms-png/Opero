@@ -27,7 +27,7 @@ export async function proposeSalesFollowups() {
     const sign = await companyName(businessId)
     const { data: deals } = await db.from('crm_deals').select('id, name, stage, value, module, notes, created_at, contact_id').eq('user_id', businessId).order('created_at', { ascending: false }).limit(300)
     const ids = [...new Set((deals ?? []).map((d: any) => d.contact_id).filter(Boolean))]
-    const { data: contacts } = ids.length ? await db.from('crm_contacts').select('id, name, email, marketing_unsub_at').eq('user_id', businessId).in('id', ids) : { data: [] as any[] }
+    const { data: contacts } = ids.length ? await db.from('crm_contacts').select('id, name, email, type, marketing_unsub_at').eq('user_id', businessId).in('id', ids) : { data: [] as any[] }
     const byId = new Map((contacts ?? []).map((c: any) => [c.id, c]))
     let queued = 0
     for (const d of deals ?? []) {
@@ -42,6 +42,8 @@ export async function proposeSalesFollowups() {
       } else if (!closed(d.stage)) {
         const s = STEPS.find(x => age >= x.from && age <= x.to)
         if (s) { step = s.step; brief = s.brief }
+        // A landlord who asked what their property could earn: talk about managing their property, offer a short call.
+        if (s && /landlord/i.test(String(c.type ?? ''))) brief = `${s.brief} The person is a property owner who asked what their property could earn as a short stay, so write about managing their property for them. Mention the earnings estimate they asked for and offer a short call. Do not quote fees, prices or income figures.`
       }
       if (!step) continue
       const facts = [`Enquiry: ${d.name}`, d.module && `Area: ${d.module}`, d.stage && `Stage: ${d.stage}`, d.value && `Value: ${d.value}`, d.notes && `Notes: ${String(d.notes).slice(0, 500)}`, `Contact first name: ${firstName(c.name) || 'there'}`, `Days since the enquiry: ${age}`].filter(Boolean).join('\n')

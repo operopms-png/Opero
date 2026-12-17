@@ -4,6 +4,7 @@
 export const LANDLORD_SALES_TITLE = 'Sell management to a landlord (call script)'
 
 export const LANDLORD_SALES_STEPS: string[] = [
+  'Finding landlords first: use the checker link (Human Intelligence Hub → CRM → Landlord Leads → Link & embed code) in ads, WhatsApp, flyers and with realtors; give each agent their own link by adding ?src=agent-CODE (their code is in Partners → Agent Programme); and add Airbnb hosts you spot on public listings in Landlord Leads → Host outreach. Each morning the AI leaves a "landlords to call today" task in Tasks.',
   'Where it fits: after the enquiry arrives (Human Intelligence Hub → Clients and sales → CRM → Landlord Leads) and before you send the new client link. Call them the same day. Open their lead first and look at the earnings estimate they were emailed.',
   'Open: "Hi, it is [name] from NOVOURQ. You asked what your property could earn as a short stay. Have you got five minutes?" Then ask: where is the property, how many bedrooms, is it furnished, is it empty now, and do they want to run it themselves or have us do it.',
   'Say what we do: we list the property, answer guests, take bookings, arrange cleaning and turnovers, handle repairs through our in-house team and pay the owner what is left after our fee. The owner sees every booking and payout in their own portal.',

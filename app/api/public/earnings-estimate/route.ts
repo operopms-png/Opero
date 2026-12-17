@@ -69,6 +69,15 @@ export async function POST(req: NextRequest) {
   const { data: saved, error: insErr } = await serviceClient.from('landlord_estimates').insert(row).select('id').single()
   if (insErr || !saved) return err('Sorry, something went wrong — please try again.', 500)
 
+  // Agent referral: the checker link ends ?src=agent-CODE (CODE is the agent's code in Partners → Agent Programme).
+  // Only an agent of this same company counts; the lead is then marked as a referral so scoring and the call list see it.
+  let referrer: { name: string; code: string } | null = null
+  const refCode = /[?&]src=agent[-:]?([A-Za-z0-9_-]{2,30})/i.exec(String(row.source))?.[1]
+  if (refCode) {
+    const { data: ag } = await serviceClient.from('partner_agents').select('name, code, status').eq('user_id', biz).ilike('code', refCode).maybeSingle()
+    if (ag && ag.status !== 'paused') referrer = { name: ag.name, code: ag.code }
+  }
+
   const propLine = `${bedrooms ? `${bedrooms}-bed ` : ''}${(row.property_type || 'property').toLowerCase()} in ${location}${country ? `, ${country}` : ''}`
   const details = [
     `Property: ${propLine}`,
@@ -81,8 +90,9 @@ export async function POST(req: NextRequest) {
     row.lives_in ? `Lives in: ${row.lives_in}` : '',
     `Phone: ${phone || '—'}`,
     `Source: ${row.source}`,
+    referrer ? `Referred by agent: ${referrer.name} (${referrer.code})` : '',
   ].filter(Boolean).join('\n')
-  const contactId = await addCrmLead({ businessId: biz, name, email, phone, source: 'Earnings estimate', module: row.goal === 'Long-term let' || row.goal === 'Guaranteed rent' ? 'pm' : 'str', type: 'Landlord', notes: details, dealName: `${name} — ${propLine}`.slice(0, 200) }).catch(() => null)
+  const contactId = await addCrmLead({ businessId: biz, name, email, phone, source: 'Earnings estimate', module: row.goal === 'Long-term let' || row.goal === 'Guaranteed rent' ? 'pm' : 'str', type: 'Landlord', notes: details, dealName: `${name} — ${propLine}`.slice(0, 200), ...(referrer ? { leadSource: 'Referral' } : {}) }).catch(() => null)
   if (contactId) await serviceClient.from('landlord_estimates').update({ crm_contact_id: contactId }).eq('id', saved.id)
   const alertTo = await alertTeam(biz, `New landlord lead: ${name} — ${propLine}`, `${name} <${email}>${phone ? ` · ${phone}` : ''}\n${details}`, '/staff-centre/landlord-leads', email).catch(() => undefined)
 

@@ -416,7 +416,7 @@ const AGENTS = [
     module: 'Sales',
     name: 'AI Lead scoring',
     icon: ICON,
-    desc: 'Scores every open deal 0 to 100 and leaves a task listing the hot ones to call first.',
+    desc: 'Scores every open deal 0 to 100 and leaves a task listing the hot ones to call first. Also leaves a daily list of landlord leads to call, with what to say.',
     capabilities: ['Check the records every day','Leave one task or draft for you','Wait for your approval before anything is sent'],
   },
   {

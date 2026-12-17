@@ -81,6 +81,13 @@ const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: strin
     'Open Property Management → Landlords and press Onboarding on the landlord. Tick off the checklist, pick their named manager, set the agreement type, start and end dates, then press Mark as onboarded.',
     'Limits: there is no signature box yet, so signing happens separately. Only admins can unlock a locked tab.',
   ] },
+  { id: 'find-landlords', title: 'Find landlords automatically', steps: [
+    'Daily call list: each morning the AI leaves a task in Human Intelligence Hub, Tasks, called \'N landlords to call today\'. It lists new landlord leads, estimates sent but not called yet, and leads that went quiet, with the phone number and what to say. It runs with the Lead scoring agent, which an admin switches on in The Holy Trinity, AI Command Centre, AI Staff.',
+    'Follow-ups: the Sales follow-ups agent drafts emails to landlord enquiries a few days after they arrive, in AI Approvals. Nothing is sent until a person approves it. It is email only, not WhatsApp.',
+    'Referral links: add ?src=agent-CODE to the earnings checker link, where CODE is the agent\'s code in Human Intelligence Hub, Partners & Investors, Partners, Agent Programme. Landlords who use it show as a Referral in the CRM, score higher and the lead alert names the agent. Rewards are not tracked or paid automatically.',
+    'Host outreach: Human Intelligence Hub, CRM, Landlord Leads, Host outreach tab. Add an Airbnb host from a public listing (the link and what you can see on it), press Draft message and the AI notes what could be better and writes a short first message. You send it yourself by Airbnb message, email, Instagram or WhatsApp, then move the host to Contacted, then Replied, and press Add to CRM as a landlord lead.',
+    'Limits: the portal does not find hosts for you or scrape Airbnb, and it never sends the host message. Airbnb may restrict accounts that send unsolicited offers, so prefer email, Instagram or WhatsApp where the host publishes it.',
+  ] },
   { id: 'sell-landlord', title: LANDLORD_SALES_TITLE, steps: LANDLORD_SALES_STEPS },
   { id: 'earnings-checker', title: 'Landlord earnings checker', steps: [
     'Open Human Intelligence Hub, CRM, Landlord Leads, then Link & embed code. The link is your own company\'s earnings checker. Use it in ads, letters and with realtors, or paste the embed code into your website.',

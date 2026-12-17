@@ -5,6 +5,7 @@
 // status the team moves along: New → Contacted → Valuation → Meeting → Signed / Lost.
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
+import HostOutreach from '../../../components/leads/HostOutreach'
 import { C, CrmPage, CrmHeader, Body, Stat, Pill, Group, Row, Empty, Modal, Loading, btn, input, label } from '../../../components/crm/Page'
 
 const STATUS: Record<string, { l: string; c: string }> = {
@@ -50,10 +51,10 @@ export default function LandlordLeads() {
     <CrmPage>
       <CrmHeader title="Landlord Leads" subtitle="Landlords who checked what their property could earn on your website."
         actions={<><button style={btn('ghost')} onClick={() => setShare(true)}>Link &amp; embed code</button><a style={btn('gold')} href={LINK} target="_blank" rel="noreferrer">Open the checker</a></>}
-        tabs={[{ k: 'all', l: 'All', count: total }, ...ORDER.map(k => ({ k, l: STATUS[k].l, count: counts[k] || undefined }))]} tab={tab} onTab={setTab} />
+        tabs={[{ k: 'all', l: 'All', count: total }, ...ORDER.map(k => ({ k, l: STATUS[k].l, count: counts[k] || undefined })), { k: 'hosts', l: 'Host outreach' }]} tab={tab} onTab={setTab} />
       <Body>
         {err && <div style={{ color: C.red, marginBottom: 12 }}>{err}</div>}
-        {!leads ? <Loading /> : <>
+        {tab === 'hosts' ? <HostOutreach /> : !leads ? <Loading /> : <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12, marginBottom: 20 }}>
             <Stat label="Leads, last 30 days" value={month} highlight />
             <Stat label="New, not yet contacted" value={counts.new || 0} />
