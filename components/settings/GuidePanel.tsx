@@ -1,6 +1,7 @@
 'use client'
 // Help Centre -> Step-by-step guide (app/help/page.tsx): plain-English how-to for people using the platform.
 import { useState } from 'react'
+import { LANDLORD_SALES_TITLE, LANDLORD_SALES_STEPS } from '@/lib/landlord-sales-script'
 
 const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: string; alt: string } }[] = [
   { id: 'start', title: 'Getting started', steps: [
@@ -80,6 +81,7 @@ const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: strin
     'Open Property Management → Landlords and press Onboarding on the landlord. Tick off the checklist, pick their named manager, set the agreement type, start and end dates, then press Mark as onboarded.',
     'Limits: there is no signature box yet, so signing happens separately. Only admins can unlock a locked tab.',
   ] },
+  { id: 'sell-landlord', title: LANDLORD_SALES_TITLE, steps: LANDLORD_SALES_STEPS },
   { id: 'earnings-checker', title: 'Landlord earnings checker', steps: [
     'Open Human Intelligence Hub, CRM, Landlord Leads, then Link & embed code. The link is your own company\'s earnings checker. Use it in ads, letters and with realtors, or paste the embed code into your website.',
     'A landlord enters their property details and gets an estimate by email, signed with your company name. The lead appears in Landlord Leads and your CRM and you get an alert. Their book-a-call button opens your own meeting link.',
