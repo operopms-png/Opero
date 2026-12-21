@@ -321,9 +321,12 @@ export default function InvestPage() {
         setSavedDeals(ds=>ds.map(d=>d.id===id?{...d,stage,propertyId:j.propertyId}:d))
         setStageMsg('Deal completed. The property is now in Real Estate Intelligence.')
       } else {
-        const { error } = await supabase.from('investment_deals').update({ stage, stage_updated_at: new Date().toISOString() }).eq('id', id)
-        if(error){ setStageMsg(error.message); setStageBusy(null); return }
+        const { data:{ session } } = await supabase.auth.getSession()
+        const res = await fetch('/api/deal-stage',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(session?.access_token??'')},body:JSON.stringify({dealId:id,stage})})
+        const j = await res.json().catch(()=>({}))
+        if(!res.ok||j.error){ setStageMsg(j.error||'Could not move this deal.'); setStageBusy(null); return }
         setSavedDeals(ds=>ds.map(d=>d.id===id?{...d,stage}:d))
+        setStageMsg([j.task?'A task was created for this stage.':'',j.email?'An email draft is waiting in AI Approvals.':''].filter(Boolean).join(' '))
       }
     }catch(e:any){ setStageMsg(e.message||'Something went wrong.') }
     setStageBusy(null)
@@ -980,6 +983,10 @@ export default function InvestPage() {
                       <select id={'stage-'+d.id} value={stageOf(trackOf(d),d.stage)} disabled={stageBusy===d.id||!!d.propertyId} onChange={e=>changeStage(d.id,e.target.value)} style={{...inp,padding:'7px 10px',fontSize:13,borderLeft:'4px solid '+(STAGE_COLOR[stageOf(trackOf(d),d.stage)]||'#C4C4C4')}}>
                         {stagesFor(trackOf(d)).map(s=><option key={s}>{s}</option>)}
                       </select>
+                      {trackOf(d)!=='sell'&&<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6,marginTop:8}}>
+                        <input aria-label="Lawyer email" placeholder="Lawyer email" defaultValue={d.lawyerEmail||''} onBlur={async e=>{const { data:{ session } } = await supabase.auth.getSession(); await fetch('/api/deal-stage',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(session?.access_token??'')},body:JSON.stringify({dealId:d.id,lawyerEmail:e.target.value})})}} style={{...inp,padding:'5px 8px',fontSize:11.5}}/>
+                        <input aria-label="Planning consultant email" placeholder="Planner email" defaultValue={d.plannerEmail||''} onBlur={async e=>{const { data:{ session } } = await supabase.auth.getSession(); await fetch('/api/deal-stage',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(session?.access_token??'')},body:JSON.stringify({dealId:d.id,plannerEmail:e.target.value})})}} style={{...inp,padding:'5px 8px',fontSize:11.5}}/>
+                      </div>}
                       {STAGE_HINT[stageOf(trackOf(d),d.stage)]&&<div style={{fontSize:11.5,color:'#676879',marginTop:6}}>{STAGE_HINT[stageOf(trackOf(d),d.stage)]}</div>}
                       {trackOf(d)!=='sell'&&typeof d.roi==='number'&&stageOf(trackOf(d),d.stage)==='Numbers check'&&<div style={{fontSize:11.5,fontWeight:600,marginTop:4,color:d.roi>=MIN_ROI?'#10B981':'#EF4444'}}>{d.roi>=MIN_ROI?'Meets the '+MIN_ROI+'% minimum return':'Below the '+MIN_ROI+'% minimum return: the deal is off'}</div>}
                       {d.source==='agent'&&d.submittedBy&&<div style={{fontSize:11,color:'#676879',marginTop:6}}>Submitted by {d.submittedBy.name}{d.submittedBy.company?` (${d.submittedBy.company})`:''} · {d.submittedBy.email||d.submittedBy.phone}</div>}

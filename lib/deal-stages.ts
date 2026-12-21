@@ -63,3 +63,20 @@ export const STAGE_COLOR: Record<string, string> = {
   'Legal review': '#E2A03F', 'Legal and conveyancing': '#E2A03F', 'Planning check': '#E2A03F', 'Mortgage and valuation': '#E2A03F', 'Funds and contracts ready': '#E2A03F',
   'Lease signed': '#00B5A5', 'Set up and furnish': '#00B5A5', Exchange: '#00B5A5', Completed: '#00C875', Rejected: '#DF2F4A',
 }
+
+// Work that starts when a deal reaches a stage: a staff task (title, what to do, days to do it). Created automatically by lib/deal-automation.ts.
+export const STAGE_TASK: Record<string, { title: string; notes: string; days: number }> = {
+  'Numbers check': { title: 'Check the numbers', notes: `Confirm the return on all the money in, yours and the bank's, is at least ${MIN_ROI}%. If not, reject the deal.`, days: 2 },
+  'Landlord terms agreed': { title: 'Agree terms with the landlord', notes: 'Get rent, term, break clause and consent to sublet agreed in writing.', days: 5 },
+  'Offer accepted': { title: 'Offer accepted: instruct the solicitor', notes: 'Instruct the solicitor and move to the legal review.', days: 2 },
+  'Legal review': { title: 'Get the lawyer\'s risk report', notes: 'The lawyer reads every legal document and lists all the risks. Use the risks to negotiate.', days: 7 },
+  'Planning check': { title: 'Planning consultant: permitted development check', notes: 'Ask if permitted development (PD) is possible and the chance of planning beyond it.', days: 7 },
+  'Lease signed': { title: 'Sign the lease', notes: 'Lease signed with the landlord\'s consent to sublet.', days: 7 },
+  'Set up and furnish': { title: 'Set up and furnish', notes: 'Furnish, photograph and list the property.', days: 14 },
+  'Mortgage and valuation': { title: 'Mortgage offer and valuation', notes: 'Chase the mortgage offer and the lender\'s valuation.', days: 14 },
+  'Funds and contracts ready': { title: 'Proof of funds and contracts', notes: 'Proof of funds ready and contracts agreed.', days: 7 },
+  Exchange: { title: 'Exchange contracts', notes: 'Agree the exchange and completion dates.', days: 7 },
+  'Valuation and price': { title: 'Get a valuation and set the price', notes: 'Value the property and set the asking price.', days: 3 },
+  'Listed for sale': { title: 'List the property for sale', notes: 'Photos, description and listing live.', days: 3 },
+  'Legal and conveyancing': { title: 'Instruct solicitors for the sale', notes: 'Solicitors, contracts, searches and enquiries.', days: 3 },
+}
