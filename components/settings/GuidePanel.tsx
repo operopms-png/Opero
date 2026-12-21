@@ -89,6 +89,14 @@ const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: strin
     'Host outreach: Human Intelligence Hub, CRM, Landlord Leads, Host outreach tab. Add an Airbnb host from a public listing (the link and what you can see on it), press Draft message and the AI notes what could be better and writes a short first message. You send it yourself by Airbnb message, email, Instagram or WhatsApp, then move the host to Contacted, then Replied, and press Add to CRM as a landlord lead.',
     'Limits: the portal does not find hosts for you or scrape Airbnb, and it never sends the host message. Airbnb may restrict accounts that send unsolicited offers, so prefer email, Instagram or WhatsApp where the host publishes it.',
   ] },
+  { id: 'deal-types', title: 'Deal types and stages (sublease, buy, sell)', steps: [
+    'Where: Human Intelligence Hub, Client Properties, Deal Analyser, Saved Deals. Every saved deal has a type in the box on the deal: Sublease, Buy with a mortgage, Buy with no mortgage, or Sell a property. Each type has its own stages in the Stage box.',
+    'Sublease: Found, Numbers check, Landlord terms agreed, Legal review, Lease signed, Set up and furnish, Completed.',
+    'Buy with a mortgage: Found, Numbers check, Offer accepted, Legal review, Planning check, Mortgage and valuation, Exchange, Completed. Buy with no mortgage is the same with Funds and contracts ready instead of Mortgage and valuation.',
+    'Sell: Valuation and price, Listed for sale, Offer accepted, Legal and conveyancing, Exchange, Completed. Press + Add a sale for a property we own. Sales we run for clients are in Estate Agency, Sales Progression, and show under Client sales (read only).',
+    'Three gates. Numbers check: a 25% minimum return on all the money in, yours and the bank\'s, and the portal warns before you move a deal on below 25%. Legal review: the lawyer reads every document and reports every risk. Planning check (buying): the planning consultant says if permitted development (PD) is possible and the chance of planning beyond it. The risks found are where you can negotiate.',
+    'Limits: stages are moved by hand, and only the 25% gate is checked by the portal. Completed on a buy or sublease adds the property to Real Estate Intelligence; Completed on a sale only marks it sold. Older deals kept their place: Screened is now Numbers check and Due diligence is now Legal review.',
+  ] },
   { id: 'handover', title: HANDOVER_TITLE, steps: HANDOVER_STEPS },
   { id: 'sell-landlord', title: LANDLORD_SALES_TITLE, steps: LANDLORD_SALES_STEPS },
   { id: 'earnings-checker', title: 'Landlord earnings checker', steps: [

@@ -20,7 +20,7 @@ export async function proposeDealScreening() {
         const { engineOutput: o } = await screenDeal(biz, d.strategy, form)
         const why = [...o.ruleResults.filter((r: any) => /FAIL|REVIEW|MISSING/i.test(String(r.result))).map((r: any) => r.rule), ...o.missingFields.map((m: string) => `missing ${m}`)].slice(0, 3).join('; ')
         lines.push(`${d.address || 'Deal'} (${d.strategy.toUpperCase()}): ${WORD[o.status] ?? o.status}${why ? ' — ' + why : ''}`)
-        await db.from('investment_deals').update({ stage: 'Screened', stage_updated_at: new Date().toISOString(), data: { ...(d.data ?? {}), screening: { status: o.status, at: dayStr() } } }).eq('id', d.id)
+        await db.from('investment_deals').update({ stage: 'Numbers check', stage_updated_at: new Date().toISOString(), data: { ...(d.data ?? {}), screening: { status: o.status, at: dayStr() } } }).eq('id', d.id)
       }
       const made = await aiTaskBy('deal_screening', biz, `Deals screened: ${lines.length} ready for your decision`, lines.join('\n') + '\nOpen Deal Analyser → Saved Deals to move each one forward or reject it.', 1)
       if (made) result.queued++; else result.skipped++

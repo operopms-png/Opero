@@ -109,6 +109,7 @@ const TOOLS = [
   { name: 'run_divisions', description: 'Admins only. The Son runs the divisions now (the same run as the daily one). Everything still waits for approval where the limits say so.', input_schema: { type: 'object', properties: {} } },
   { name: 'read_patterns_now', description: 'Admins only. The Holy Ghost reads the patterns in the records now instead of waiting for the hourly sweep.', input_schema: { type: 'object', properties: {} } },
   { name: 'pause_trinity', description: 'Admins only. Pause All: stop The Holy Trinity doing anything on its own (paused true), or resume it (paused false).', input_schema: { type: 'object', properties: { paused: { type: 'boolean' } }, required: ['paused'] } },
+  { name: 'deal_pipeline', description: 'Say where each saved deal stands by type (Sublease, Buy with a mortgage, Buy with no mortgage, Sell) and stage, and how many client sales are in Estate Agency.', input_schema: { type: 'object', properties: {} } },
   { name: 'landlord_calls', description: 'List the landlord leads to call today (new, estimate sent but not called, gone quiet) with what to say, and how many Airbnb hosts are in Host outreach.', input_schema: { type: 'object', properties: {} } },
   { name: 'lead_scores', description: 'Say which open CRM leads are hottest (score 0 to 100, 70 and above is hot) and why, so the team knows who to call first.', input_schema: { type: 'object', properties: {} } },
   { name: 'draft_social_post', description: 'Queue a Facebook, Instagram or LinkedIn post for approval in AI Approvals. It never publishes by itself; a person approves it first.', input_schema: { type: 'object', properties: { platform: { type: 'string', description: 'Facebook, Instagram or LinkedIn' }, text: { type: 'string', description: 'The caption' } }, required: ['text'] } },
@@ -432,6 +433,10 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       const { setPaused } = await import('@/lib/trinity')
       const r = await setPaused(c.businessId, !!i.paused, `${c.name || 'Admin'} (${c.email}) by voice`)
       return r.ok ? (i.paused ? 'Paused. Nothing runs on its own until you resume it.' : 'Resumed. The Holy Trinity is running again.') : r.error
+    }
+    if (name === 'deal_pipeline') {
+      const { dealPipelineSummary } = await import('@/lib/deal-pipeline')
+      return (await dealPipelineSummary(c.businessId)) || 'There are no saved deals yet.'
     }
     if (name === 'landlord_calls') {
       const { landlordCallSummary } = await import('@/lib/landlord-prospecting')

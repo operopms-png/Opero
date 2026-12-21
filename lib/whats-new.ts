@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-21', title: 'Deal types and stages', text: 'Saved Deals now has four deal types (sublease, buy with a mortgage, buy with no mortgage, sell), each with its own stages, a 25% minimum return check, legal review and planning check; + Add a sale tracks a property we are selling.' },
   { date: '2026-12-17', title: 'Landlord handover', text: 'Settings → Guide has a Handover section with every step from a landlord enquiry to an onboarded Airbnb property, and the rules for staff and the AI.' },
   { date: '2026-12-17', title: 'Finding landlords automatically', text: 'The AI now leaves a daily list of landlords to call, drafts landlord follow-ups, marks agent-link leads as referrals, and Landlord Leads has a Host outreach tab for drafting messages to Airbnb hosts.' },
   { date: '2026-12-17', title: 'Landlord sales script', text: 'Settings → Guide has a new call script for selling short-stay management to a landlord, with the two fees, whose account it lists on, the term and answers to common objections.' },

@@ -33,7 +33,7 @@ const STRATEGIES = [
   { id:'land', label:'Land Purchase', desc:'Buy land for development or planning gain' },
 ]
 
-import { DEAL_STAGES, STAGE_COLOR } from '@/lib/deal-stages'
+import { STAGE_COLOR, ALL_STAGES, TRACKS, TRACK_IDS, MIN_ROI, STAGE_HINT, trackOf, stageOf, stagesFor, FIRST_STAGE } from '@/lib/deal-stages'
 import FindDeals from '@/components/invest/FindDeals'
 import Goals from '@/components/invest/Goals'
 import VirtualStaging from '@/components/VirtualStaging'
@@ -108,6 +108,10 @@ export default function InvestPage() {
   const [stageDeal,setStageDeal]=useState<string|null>(null)
   const [savedDeals, setSavedDeals] = useState<any[]>([])
   const [stageFilter, setStageFilter] = useState<string>('All')
+  const [typeFilter, setTypeFilter] = useState<string>('All')
+  const [clientSales, setClientSales] = useState<any[]>([])
+  const [showAddSale, setShowAddSale] = useState(false)
+  const [saleForm, setSaleForm] = useState({ address: '', price: '', notes: '' })
   const [stageBusy, setStageBusy] = useState<string|null>(null)
   const [stageMsg, setStageMsg] = useState('')
   const [watchlist, setWatchlist] = useState<any[]>([])
@@ -133,7 +137,8 @@ export default function InvestPage() {
         supabase.from('investment_deals').select('*').eq('user_id', await getAccountId(user)).order('created_at', { ascending: false }),
         supabase.from('investment_watchlist').select('*').eq('user_id', await getAccountId(user)).order('created_at', { ascending: false }),
       ])
-      setSavedDeals((dealsRes.data ?? []).map((d: any) => ({ id: d.id, strategy: d.strategy, address: d.address, savedAt: new Date(d.created_at).toLocaleDateString(), ...d.data, stage: d.stage || 'Found', propertyId: d.property_id || null })))
+      setSavedDeals((dealsRes.data ?? []).map((d: any) => ({ id: d.id, strategy: d.strategy, address: d.address, savedAt: new Date(d.created_at).toLocaleDateString(), ...d.data, track: d.track || null, stage: d.stage || 'Found', propertyId: d.property_id || null })))
+      try { const { data: cs } = await supabase.from('estate_sales').select('id,status,agreed_price,target_completion,estate_properties(name,address)').eq('user_id', await getAccountId(user)).order('created_at', { ascending: false }).limit(50); setClientSales(cs ?? []) } catch { /* Estate Agency sales are optional */ }
       setWatchlist((watchRes.data ?? []).map((w: any) => ({ id: w.id, address: w.address, price: w.price, notes: w.notes, status: w.status })))
       setLoadingData(false)
     })
@@ -282,13 +287,33 @@ export default function InvestPage() {
 
   async function reloadDeals(){
     const { data } = await supabase.from('investment_deals').select('*').order('created_at',{ascending:false})
-    setSavedDeals((data??[]).map((d:any)=>({ id:d.id, strategy:d.strategy, address:d.address, savedAt:new Date(d.created_at).toLocaleDateString(), ...d.data, stage:d.stage||'Found', propertyId:d.property_id||null })))
+    setSavedDeals((data??[]).map((d:any)=>({ id:d.id, strategy:d.strategy, address:d.address, savedAt:new Date(d.created_at).toLocaleDateString(), ...d.data, track:d.track||null, stage:d.stage||'Found', propertyId:d.property_id||null })))
+  }
+
+  async function changeTrack(id:string, track:string){
+    const { error } = await supabase.from('investment_deals').update({ track, stage: FIRST_STAGE(track as any), stage_updated_at: new Date().toISOString() }).eq('id', id)
+    if(error){ setStageMsg(error.message); return }
+    setSavedDeals(ds=>ds.map(d=>d.id===id?{...d,track,stage:FIRST_STAGE(track as any)}:d))
+    setStageMsg('Type changed. The deal is back at the first stage of its new type.')
+  }
+
+  async function addSale(){
+    if(!saleForm.address.trim()){ setStageMsg('Enter the property address.'); return }
+    const { data:{ user } } = await supabase.auth.getUser()
+    if(!user) return
+    const { data, error } = await supabase.from('investment_deals').insert({ user_id: await getAccountId(user), strategy: 'sale', address: saleForm.address.trim(), track: 'sell', stage: FIRST_STAGE('sell'), data: { price: saleForm.price, notes: saleForm.notes } }).select().single()
+    if(error){ setStageMsg(error.message); return }
+    setSavedDeals(ds=>[{ id: data.id, strategy: 'sale', address: data.address, savedAt: new Date(data.created_at).toLocaleDateString(), price: saleForm.price, notes: saleForm.notes, track: 'sell', stage: FIRST_STAGE('sell'), propertyId: null }, ...ds])
+    setSaleForm({ address: '', price: '', notes: '' }); setShowAddSale(false); setStageMsg('Sale added. Move it along as it progresses.')
   }
 
   async function changeStage(id:string, stage:string){
+    const deal = savedDeals.find(x=>x.id===id)
+    const track = trackOf(deal||{})
+    if(track!=='sell' && deal && typeof deal.roi==='number' && deal.roi<MIN_ROI && stage!=='Rejected' && TRACKS[track].stages.indexOf(stage) > TRACKS[track].stages.indexOf('Numbers check') && !window.confirm('This deal shows a return of '+deal.roi.toFixed(1)+'%, below the '+MIN_ROI+'% minimum. If it does not make '+MIN_ROI+'% it is off. Move it on anyway?')) return
     setStageBusy(id); setStageMsg('')
     try{
-      if(stage==='Completed'){
+      if(stage==='Completed' && track!=='sell'){
         const { data:{ session } } = await supabase.auth.getSession()
         const res = await fetch('/api/deal-complete',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(session?.access_token??'')},body:JSON.stringify({dealId:id})})
         const j = await res.json().catch(()=>({}))
@@ -311,7 +336,7 @@ export default function InvestPage() {
       user_id: userId, strategy: result.strategy, address: form.address || null, data: dealData, market_check: market,
     }).select().single()
     if (error) { alert(error.message); return }
-    setSavedDeals([{ id: data.id, strategy: data.strategy, address: data.address, savedAt: new Date(data.created_at).toLocaleDateString(), ...dealData, stage: 'Found', propertyId: null }, ...savedDeals])
+    setSavedDeals([{ id: data.id, strategy: data.strategy, address: data.address, savedAt: new Date(data.created_at).toLocaleDateString(), ...dealData, track: null, stage: 'Found', propertyId: null }, ...savedDeals])
     setSavedDealId(data.id)
     alert('Deal saved!')
   }
@@ -905,8 +930,26 @@ export default function InvestPage() {
         {section==='Saved Deals'&&(
           <div>
             <div style={{fontSize:18,fontWeight:600,color:'#323338',marginBottom:16}}>Saved Deals</div>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginBottom:12}}>
+              <div role="group" aria-label="Filter by type" style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+                {['All',...TRACK_IDS].map(t=>(<button key={t} onClick={()=>{setTypeFilter(t);setStageFilter('All')}} aria-pressed={typeFilter===t} style={{padding:'6px 12px',borderRadius:6,border:'1px solid '+(typeFilter===t?'#192D5F':'#D0D4E4'),background:typeFilter===t?'#192D5F':'#fff',color:typeFilter===t?'#fff':'#344054',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{t==='All'?'All types':TRACKS[t as keyof typeof TRACKS].label.split(' (')[0]}</button>))}
+              </div>
+              <button onClick={()=>setShowAddSale(v=>!v)} style={{padding:'8px 14px',borderRadius:4,border:'none',background:BLUE,color:'#fff',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>+ Add a sale</button>
+            </div>
+            {showAddSale&&(
+              <div style={{background:'#fff',borderRadius:8,border:'1px solid '+BLUE,padding:20,marginBottom:16}}>
+                <div style={{fontSize:14,fontWeight:600,marginBottom:4}}>Add a property we are selling</div>
+                <div style={{fontSize:12,color:'#676879',marginBottom:12}}>For a property we own. A client's sale is run in Estate Agency, Sales Progression, and shows below.</div>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12,marginBottom:12}}>
+                  <div><label style={lbl}>Address *</label><input value={saleForm.address} onChange={e=>setSaleForm({...saleForm,address:e.target.value})} style={inp}/></div>
+                  <div><label style={lbl}>Asking price</label><input value={saleForm.price} onChange={e=>setSaleForm({...saleForm,price:e.target.value})} type="number" style={inp}/></div>
+                  <div><label style={lbl}>Notes</label><input value={saleForm.notes} onChange={e=>setSaleForm({...saleForm,notes:e.target.value})} style={inp}/></div>
+                </div>
+                <button onClick={addSale} style={{padding:'9px 20px',borderRadius:4,border:'none',background:BLUE,color:'#fff',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>Add sale</button>
+              </div>
+            )}
             <div role="group" aria-label="Filter by stage" style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:16}}>
-              {['All',...DEAL_STAGES].map(s=>{const n=s==='All'?savedDeals.length:savedDeals.filter(d=>(d.stage||'Found')===s).length;return(
+              {['All',...(typeFilter==='All'?ALL_STAGES:stagesFor(typeFilter as any))].map(s=>{const inType=savedDeals.filter(d=>typeFilter==='All'||trackOf(d)===typeFilter);const n=s==='All'?inType.length:inType.filter(d=>stageOf(trackOf(d),d.stage)===s).length;return(
                 <button key={s} onClick={()=>setStageFilter(s)} aria-pressed={stageFilter===s} style={{padding:'6px 12px',borderRadius:20,border:'1px solid '+(stageFilter===s?'#2F6DB5':'#D0D4E4'),background:stageFilter===s?'#2F6DB5':'#fff',color:stageFilter===s?'#fff':'#344054',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{s} ({n})</button>)})}
             </div>
             {stageMsg&&<div role="status" style={{fontSize:13,color:'#344054',background:'#EAF3FC',borderRadius:8,padding:'8px 12px',marginBottom:12}}>{stageMsg}</div>}
@@ -917,26 +960,31 @@ export default function InvestPage() {
               </div>
             ):(
               <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:16}}>
-                {savedDeals.filter(d=>stageFilter==='All'||(d.stage||'Found')===stageFilter).map(d=>(
+                {savedDeals.filter(d=>(typeFilter==='All'||trackOf(d)===typeFilter)&&(stageFilter==='All'||stageOf(trackOf(d),d.stage)===stageFilter)).map(d=>(
                   <div key={d.id} style={{background:'#fff',borderRadius:8,border:'1px solid #E6E9EF',padding:24,overflow:'hidden',gridColumn:stageDeal===d.id?'1 / -1':undefined}}>
                     {d.listing?.photos?.[0]&&<img src={d.listing.photos[0]} alt="" style={{display:'block',width:'calc(100% + 48px)',height:150,objectFit:'cover',margin:'-24px -24px 16px'}}/>}
                     <div style={{display:'flex',justifyContent:'space-between',marginBottom:12}}>
                       <div style={{fontSize:14,fontWeight:600,color:'#323338'}}>{d.address||'Deal #'+d.id}</div>
                       <button onClick={()=>deleteDeal(d.id)} style={{background:'none',border:'none',cursor:'pointer',color:'#EF4444'}}>×</button>
                     </div>
-                    <div style={{fontSize:12,color:'#676879',marginBottom:12}}>{STRATEGIES.find(s=>s.id===d.strategy)?.label} · {symOf(d)}{parseFloat(d.price).toLocaleString()}</div>
+                    <div style={{fontSize:12,color:'#676879',marginBottom:12}}>{d.strategy==='sale'?'Sale':STRATEGIES.find(s=>s.id===d.strategy)?.label} · {symOf(d)}{parseFloat(d.price||0).toLocaleString()}</div>
                     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
                       {d.monthlyCashflow!==undefined&&<div style={{textAlign:'center',padding:12,background:'#F7F8FA',borderRadius:8}}><div style={{fontSize:16,fontWeight:700,color:d.monthlyCashflow>=0?'#10B981':'#EF4444'}}>{symOf(d)}{Math.abs(d.monthlyCashflow).toFixed(0)}/mo</div><div style={{fontSize:10,color:'#9699A6'}}>CASH FLOW</div></div>}
                       {d.roi!==undefined&&<div style={{textAlign:'center',padding:12,background:'#F7F8FA',borderRadius:8}}><div style={{fontSize:16,fontWeight:700,color:BLUE}}>{d.roi.toFixed(1)}%</div><div style={{fontSize:10,color:'#9699A6'}}>ROI</div></div>}
                     </div>
                     <div style={{marginTop:12}}>
                       <label style={{...lbl,fontSize:11}} htmlFor={'stage-'+d.id}>Stage</label>
-                      <select id={'stage-'+d.id} value={d.stage||'Found'} disabled={stageBusy===d.id||!!d.propertyId} onChange={e=>changeStage(d.id,e.target.value)} style={{...inp,padding:'7px 10px',fontSize:13,borderLeft:'4px solid '+(STAGE_COLOR[d.stage||'Found']||'#C4C4C4')}}>
-                        {DEAL_STAGES.map(s=><option key={s}>{s}</option>)}
+                      <select aria-label="Deal type" value={trackOf(d)} disabled={!!d.propertyId} onChange={e=>changeTrack(d.id,e.target.value)} style={{...inp,padding:'6px 10px',fontSize:12,marginBottom:8}}>
+                        {TRACK_IDS.map(t=><option key={t} value={t}>{TRACKS[t].label}</option>)}
                       </select>
+                      <select id={'stage-'+d.id} value={stageOf(trackOf(d),d.stage)} disabled={stageBusy===d.id||!!d.propertyId} onChange={e=>changeStage(d.id,e.target.value)} style={{...inp,padding:'7px 10px',fontSize:13,borderLeft:'4px solid '+(STAGE_COLOR[stageOf(trackOf(d),d.stage)]||'#C4C4C4')}}>
+                        {stagesFor(trackOf(d)).map(s=><option key={s}>{s}</option>)}
+                      </select>
+                      {STAGE_HINT[stageOf(trackOf(d),d.stage)]&&<div style={{fontSize:11.5,color:'#676879',marginTop:6}}>{STAGE_HINT[stageOf(trackOf(d),d.stage)]}</div>}
+                      {trackOf(d)!=='sell'&&typeof d.roi==='number'&&stageOf(trackOf(d),d.stage)==='Numbers check'&&<div style={{fontSize:11.5,fontWeight:600,marginTop:4,color:d.roi>=MIN_ROI?'#10B981':'#EF4444'}}>{d.roi>=MIN_ROI?'Meets the '+MIN_ROI+'% minimum return':'Below the '+MIN_ROI+'% minimum return: the deal is off'}</div>}
                       {d.source==='agent'&&d.submittedBy&&<div style={{fontSize:11,color:'#676879',marginTop:6}}>Submitted by {d.submittedBy.name}{d.submittedBy.company?` (${d.submittedBy.company})`:''} · {d.submittedBy.email||d.submittedBy.phone}</div>}
                       {d.propertyId&&<a href="/property" style={{display:'block',fontSize:12,color:'#2F6DB5',marginTop:6}}>Added to Real Estate Intelligence →</a>}
-                      {d.screening?.status&&(d.stage||'Found')==='Screened'&&<div style={{fontSize:11,color:'#676879',marginTop:6}}>AI screening: {d.screening.status==='PASS'?'Go':d.screening.status==='REJECT'?'No-go':'Review'}</div>}
+                      {d.screening?.status&&stageOf(trackOf(d),d.stage)==='Numbers check'&&<div style={{fontSize:11,color:'#676879',marginTop:6}}>AI screening: {d.screening.status==='PASS'?'Go':d.screening.status==='REJECT'?'No-go':'Review'}</div>}
                     </div>
                     <div style={{marginTop:10}}>
                       <button onClick={()=>setStageDeal(stageDeal===d.id?null:d.id)} style={{fontSize:12,fontWeight:600,color:BLUE,background:'#EAF3FC',border:'1px solid #CFE1F5',borderRadius:6,padding:'5px 10px',cursor:'pointer',fontFamily:'inherit'}}>{stageDeal===d.id?'Close furnishing':'Furnish: see it furnished'}</button>
@@ -947,6 +995,23 @@ export default function InvestPage() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {section==='Saved Deals'&&clientSales.length>0&&(
+          <div style={{marginTop:28}}>
+            <div style={{fontSize:15,fontWeight:600,color:'#323338',marginBottom:4}}>Client sales (Estate Agency)</div>
+            <div style={{fontSize:12,color:'#676879',marginBottom:12}}>Sales we run for clients. Move them along in Estate Agency, Sales Progression.</div>
+            <div style={{background:'#fff',borderRadius:8,border:'1px solid #E6E9EF',overflow:'hidden'}}>
+              {clientSales.map(c=>(
+                <div key={c.id} style={{display:'grid',gridTemplateColumns:'1fr 140px 130px 90px',gap:8,padding:'9px 16px',borderBottom:'1px solid #E6E9EF',alignItems:'center',fontSize:13}}>
+                  <span style={{fontWeight:500}}>{c.estate_properties?.address||c.estate_properties?.name||'Property'}</span>
+                  <span>{c.agreed_price?parseFloat(c.agreed_price).toLocaleString():'—'}</span>
+                  <span style={{fontSize:12,fontWeight:600}}>{c.status}</span>
+                  <a href="/estate" style={{fontSize:12,color:'#2F6DB5'}}>Open →</a>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

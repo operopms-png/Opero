@@ -9,7 +9,11 @@ export type Target = { metric: 'properties' | 'units' | 'monthly_income'; amount
 export type Goal = { id: string; user_id: string; text: string; target: Target; status: string; brief_id: string | null; last_report: string | null; last_review: string | null; created_at: string }
 
 // Share of deals at each stage that are expected to complete (an assumption, shown to the client)
-export const STAGE_ODDS: Record<string, number> = { Found: 0.05, Screened: 0.12, Offer: 0.4, 'Due diligence': 0.7 }
+export const STAGE_ODDS: Record<string, number> = {
+  Found: 0.05, 'Numbers check': 0.12, 'Landlord terms agreed': 0.4, 'Offer accepted': 0.4, 'Legal review': 0.6, 'Planning check': 0.65, 'Mortgage and valuation': 0.75,
+  'Funds and contracts ready': 0.75, 'Lease signed': 0.85, 'Set up and furnish': 0.95, Exchange: 0.9,
+  Screened: 0.12, Offer: 0.4, 'Due diligence': 0.7, // older names, still counted
+}
 const FIND_TO_COMPLETE = 0.05
 
 function extractJSON(text: string): any {
@@ -55,12 +59,12 @@ export async function progress(userId: string, g: { target: Target }): Promise<P
   const current = t.metric === 'properties' ? ids.length : t.metric === 'units' ? Math.max(units, ids.length) : Math.max(unitRent, propIncome)
 
   const since = new Date(Date.now() - 28 * 86400000).toISOString()
-  const { data: deals } = await d.from('investment_deals').select('stage, created_at, address, data').eq('user_id', userId)
+  const { data: deals } = await d.from('investment_deals').select('stage, created_at, address, data, track').eq('user_id', userId)
   const inLoc = (x: any) => !loc || String(x.address || '').toLowerCase().includes(loc.toLowerCase())
-  const pipeline: Record<string, number> = { Found: 0, Screened: 0, Offer: 0, 'Due diligence': 0 }
+  const pipeline: Record<string, number> = Object.fromEntries(Object.keys(STAGE_ODDS).map(k => [k, 0]))
   let recent = 0, rentSum = 0, rentN = 0
   for (const x of deals ?? []) {
-    if (!inLoc(x)) continue
+    if (!inLoc(x) || x.track === 'sell') continue // a property we are selling is not a purchase in the pipeline
     if (x.stage in pipeline) pipeline[x.stage]++
     if (x.created_at >= since) recent++
     const r = Number(x.data?.form?.rent); if (r > 0) { rentSum += r; rentN++ }
