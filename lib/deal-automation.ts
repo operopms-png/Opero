@@ -44,7 +44,7 @@ export async function dealWatch(_db: unknown, biz: string): Promise<{ title: str
     const st = stageOf(tr, d.stage)
     if (st === 'Completed' || st === 'Rejected') continue
     const roi = Number(d.data?.roi)
-    if (tr !== 'sell' && st === 'Numbers check' && Number.isFinite(roi) && d.data?.roi !== '' && d.data?.roi != null && roi < MIN_ROI) {
+    if (tr !== 'sell' && st === 'Numbers check' && d.stage === 'Numbers check' && Number.isFinite(roi) && d.data?.roi !== '' && d.data?.roi != null && roi < MIN_ROI) {
       await db.from('investment_deals').update({ stage: 'Rejected', stage_updated_at: new Date().toISOString(), data: { ...(d.data ?? {}), autoRejected: `Return ${roi.toFixed(1)}% is below the ${MIN_ROI}% minimum` } }).eq('id', d.id)
       lines.push(`Rejected automatically: ${label(d)} (return ${roi.toFixed(1)}%, minimum ${MIN_ROI}%). Change the stage back if you disagree.`); rejected++; continue
     }
