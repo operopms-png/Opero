@@ -90,6 +90,25 @@ export async function markRead(conn: any, wamid: string) {
   await graph(`/${conn.phone_number_id}/messages`, token, { method: 'POST', body: { messaging_product: 'whatsapp', status: 'read', message_id: wamid } })
 }
 
+// Downloads a photo a tenant sent (e.g. of a repair) and keeps our own copy, since Meta's media links expire.
+// Used by the Repairs flow so a WhatsApp photo ends up on the ticket. Returns a public URL, or null if it failed.
+export async function downloadMedia(conn: any, mediaId: string): Promise<string | null> {
+  const token = tokenFor(conn)
+  if (!token) return null
+  try {
+    const info = await graph(`/${encodeURIComponent(mediaId)}`, token)
+    if (!info.ok || !info.data?.url) return null
+    const r = await fetch(info.data.url, { headers: { Authorization: `Bearer ${token}` } })
+    if (!r.ok) return null
+    const buf = Buffer.from(await r.arrayBuffer())
+    const ext = (String(info.data.mime_type || 'image/jpeg').split('/')[1] || 'jpg').split(';')[0]
+    const path = `whatsapp-media/${conn.user_id}/${Date.now()}-${mediaId}.${ext}`
+    const up = await db.storage.from('pm-files').upload(path, buf, { contentType: info.data.mime_type || 'image/jpeg', upsert: false })
+    if (up.error) return null
+    return db.storage.from('pm-files').getPublicUrl(path).data.publicUrl
+  } catch { return null }
+}
+
 // ---------- the 24-hour window ----------
 export async function lastContactAt(connectionId: string, phone: string): Promise<string | null> {
   const { data } = await db.from('whatsapp_messages').select('created_at').eq('connection_id', connectionId).eq('contact_phone', phone).eq('sender', 'contact').order('created_at', { ascending: false }).limit(1)

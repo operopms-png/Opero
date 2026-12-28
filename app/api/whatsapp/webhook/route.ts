@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
 import { nameForPhone } from '@/lib/sms'
-import { signatureOk, markRead } from '@/lib/whatsapp-meta'
+import { signatureOk, markRead, downloadMedia } from '@/lib/whatsapp-meta'
 import { maybeAiReply } from '@/lib/whatsapp-ai'
 import { ensureCrmContact } from '@/lib/crm-from-channel'
 
@@ -55,11 +55,13 @@ export async function POST(req: NextRequest) {
       if (dup) continue
       const known = await nameForPhone(conn.user_id, from)
       const name = known.name || profile || null
+      // A photo (e.g. of a repair): keep our own copy, since Meta's media link expires.
+      const mediaUrl = m.type === 'image' && m.image?.id ? await downloadMedia(conn, m.image.id).catch(() => null) : null
       // Someone we don't know yet (not a tenant, landlord, partner or CRM contact): add them to the CRM.
       const contactId = known.contactId || (!known.name ? await ensureCrmContact(conn.user_id, from, profile || null, 'WhatsApp (company number)', text) : null)
       await db.from('whatsapp_messages').insert({
         connection_id: conn.id, business_id: conn.user_id, contact_phone: from, contact_name: name, contact_id: contactId,
-        sender: 'contact', body: text, wamid: m.id, status: 'received',
+        sender: 'contact', body: text, wamid: m.id, status: 'received', media_url: mediaUrl, media_type: mediaUrl ? 'image' : null,
       })
       await db.from('notifications').insert({
         user_id: conn.user_id, title: `WhatsApp from ${name || from}`.slice(0, 300), message: text.slice(0, 500),
@@ -67,6 +69,7 @@ export async function POST(req: NextRequest) {
       })
       aiJobs.push(markRead(conn, m.id).catch(() => {}))
       if (m.type === 'text' || m.type === 'button' || m.type === 'interactive') aiJobs.push(maybeAiReply(conn, from, name, text, m.id).catch(e => console.error('whatsapp ai', e)))
+      else if (m.type === 'image') aiJobs.push(maybeAiReply(conn, from, name, media ? `[sent a photo: ${media}]` : '[sent a photo]', m.id, mediaUrl).catch(e => console.error('whatsapp ai', e)))
     }
   }
   await Promise.all(aiJobs)

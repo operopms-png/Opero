@@ -43,8 +43,11 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   const c = await getCaller(req); if (!c) return bad('Not signed in', 401)
-  const b = await req.json().catch(() => null); if (!b?.id || typeof b.show_partner !== 'boolean') return bad('Missing details')
-  const { error } = await db.from('maintenance_invoices').update({ show_partner: b.show_partner }).eq('id', b.id).eq('business_id', c.businessId)
+  const b = await req.json().catch(() => null); if (!b?.id || (typeof b.show_partner !== 'boolean' && typeof b.paid !== 'boolean')) return bad('Missing details')
+  const patch: Record<string, any> = {}
+  if (typeof b.show_partner === 'boolean') patch.show_partner = b.show_partner
+  if (typeof b.paid === 'boolean') { patch.paid = b.paid; patch.paid_at = b.paid ? new Date().toISOString() : null }
+  const { error } = await db.from('maintenance_invoices').update(patch).eq('id', b.id).eq('business_id', c.businessId)
   return error ? bad(error.message, 500) : NextResponse.json({ ok: true })
 }
 

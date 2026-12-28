@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase'
 
 // Staff Centre → Maintenance Board, beside an open job: the fix note and cost (the audit trail everyone sees once it is fixed)
 // and the invoices partners see. Property Management and Estate Agency jobs only.
-type Inv = { id: string; file_url: string; file_name: string | null; amount: number | null; currency: string | null; note: string | null; show_partner: boolean; created_at: string; uploaded_by: string | null }
+type Inv = { id: string; file_url: string; file_name: string | null; amount: number | null; currency: string | null; note: string | null; show_partner: boolean; paid?: boolean; paid_at?: string | null; created_at: string; uploaded_by: string | null }
 const TABLE: Record<string, string> = { pm: 'pm_maintenance', estate: 'estate_maintenance' }
 const SYM: Record<string, string> = { GBP: '£', JMD: 'J$', USD: 'US$', EUR: '€', CAD: 'CA$', AED: 'AED ' }
 const box: React.CSSProperties = { border: '1px solid #E4E7EC', borderRadius: 8, padding: '8px 10px', fontSize: 13, fontFamily: 'inherit', width: '100%', boxSizing: 'border-box', outline: 'none' }
@@ -50,6 +50,7 @@ export default function StaffMaintenanceExtras({ source, id }: { source: 'pm' | 
     setBusy(false)
   }
   const toggle = async (i: Inv) => { await api('/api/maintenance-invoices', { method: 'PATCH', body: JSON.stringify({ id: i.id, show_partner: !i.show_partner }) }).catch(() => {}); load() }
+  const togglePaid = async (i: Inv) => { await api('/api/maintenance-invoices', { method: 'PATCH', body: JSON.stringify({ id: i.id, paid: !i.paid }) }).catch(() => {}); load() }
   const remove = async (i: Inv) => { await api(`/api/maintenance-invoices?id=${i.id}`, { method: 'DELETE' }).catch(() => {}); load() }
 
   return (
@@ -66,8 +67,10 @@ export default function StaffMaintenanceExtras({ source, id }: { source: 'pm' | 
       {invs.map(i => (
         <div key={i.id} style={{ border: '1px solid #E4E7EC', borderRadius: 8, padding: '8px 10px', marginBottom: 6 }}>
           <a href={i.file_url} target="_blank" rel="noreferrer" style={{ color: '#1B2F6E', fontWeight: 600 }}>{i.note || i.file_name || 'Invoice'}</a>{i.amount != null ? ` · ${SYM[i.currency ?? ''] ?? ''}${Number(i.amount).toFixed(2)}` : ''}
-          <div style={{ display: 'flex', gap: 12, marginTop: 4, fontSize: 12 }}>
+          {i.paid && <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: '#047857' }}>PAID</span>}
+          <div style={{ display: 'flex', gap: 12, marginTop: 4, fontSize: 12, flexWrap: 'wrap' }}>
             <label style={{ cursor: 'pointer' }}><input type="checkbox" checked={i.show_partner} onChange={() => toggle(i)} /> Show to partners</label>
+            <label style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!i.paid} onChange={() => togglePaid(i)} /> Paid</label>
             <button onClick={() => remove(i)} style={{ border: 'none', background: 'none', color: '#B42318', cursor: 'pointer', padding: 0 }}>Remove</button>
           </div>
         </div>

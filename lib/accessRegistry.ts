@@ -20,6 +20,7 @@ export const STAFF_CENTRE_TABS = [
   { k: 'portalaccess', l: 'Portal Access' },
   { k: 'portals',     l: 'Property Portals' },
   { k: 'maintenance', l: 'Upkeep board' },
+  { k: 'repairs',     l: 'Repairs' },
   { k: 'compliance',  l: 'Compliance' },
   { k: 'finance',     l: 'Finance (money, payouts, arrears)' },
   { k: 'crm',         l: 'CRM' },

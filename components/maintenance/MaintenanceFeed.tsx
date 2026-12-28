@@ -6,9 +6,11 @@ import { supabase } from '@/lib/supabase'
 // and, for partners, the invoices. Read only. Data comes from /api/maintenance-portal, which decides what each person may see.
 type Inv = { id: string; file_url: string; file_name: string | null; amount: number | null; currency: string | null; note: string | null; created_at: string }
 type Issue = {
-  key: string; property_name: string; title: string; description: string | null; priority: string | null; status: 'open' | 'in_progress' | 'resolved'
+  key: string; id: string; source: 'pm' | 'estate'; property_name: string; title: string; description: string | null; priority: string | null; status: 'open' | 'in_progress' | 'resolved'
   created_at: string; in_progress_at: string | null; resolved_at: string | null; resolution_notes: string | null; cost: number | null; currency: string | null
   photos: string[]; before_media: string | null; after_media: string | null; invoices: Inv[]
+  job_no?: string | null; category?: string | null; danger?: boolean
+  pending_quote?: { id: string; amount: number | null; currency: string | null; contractor: string } | null
 }
 const SYM: Record<string, string> = { GBP: '£', JMD: 'J$', USD: 'US$', EUR: '€', CAD: 'CA$', AED: 'AED ' }
 const day = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''
@@ -19,6 +21,20 @@ export default function MaintenanceFeed({ role, target, refreshKey }: { role: 't
   const [issues, setIssues] = useState<Issue[] | null>(null)
   const [err, setErr] = useState('')
   const [notices, setNotices] = useState<{ id: string; title: string; body: string; building_name: string | null; created_at: string }[]>([])
+  const [approving, setApproving] = useState<string | null>(null)
+  const [approveErr, setApproveErr] = useState<Record<string, string>>({})
+
+  const approveQuote = async (m: Issue) => {
+    setApproving(m.key); setApproveErr(a => ({ ...a, [m.key]: '' }))
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const r = await fetch('/api/maintenance-portal/approve-quote', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` }, body: JSON.stringify({ source: m.source, id: m.id }) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error || 'Could not approve this quote')
+      setIssues(list => (list ?? []).map(x => x.key === m.key ? { ...x, pending_quote: null } : x))
+    } catch (e: any) { setApproveErr(a => ({ ...a, [m.key]: e.message })) }
+    setApproving(null)
+  }
   useEffect(() => {
     let live = true
     ;(async () => {
@@ -66,10 +82,17 @@ export default function MaintenanceFeed({ role, target, refreshKey }: { role: 't
             return (
               <div key={m.key} style={{ background: '#fff', borderRadius: 10, border: '1px solid #E4E7EC', padding: '14px 16px', marginBottom: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>
-                  <div><div style={{ fontWeight: 600, fontSize: 13.5, color: '#323338' }}>{m.title}</div><div style={{ fontSize: 11.5, color: '#98A2B3', marginTop: 2 }}>Reported {day(m.created_at)}{m.priority ? ` · ${m.priority} priority` : ''}</div></div>
+                  <div><div style={{ fontWeight: 600, fontSize: 13.5, color: '#323338' }}>{m.title}{m.danger && <span style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, color: '#DF2F4A', border: '1px solid #DF2F4A', borderRadius: 20, padding: '2px 8px' }}>URGENT</span>}</div><div style={{ fontSize: 11.5, color: '#98A2B3', marginTop: 2 }}>{m.job_no ? `Job ${m.job_no} · ` : ''}Reported {day(m.created_at)}{m.priority ? ` · ${m.priority} priority` : ''}{m.category ? ` · ${m.category}` : ''}</div></div>
                   <span style={{ fontSize: 10.5, fontWeight: 700, padding: '3px 10px', borderRadius: 20, background: b.bg, color: b.c, whiteSpace: 'nowrap' }}>{b.t}</span>
                 </div>
                 {m.description && <div style={{ fontSize: 12.5, color: '#667085', marginTop: 8, lineHeight: 1.5 }}>{m.description}</div>}
+                {m.pending_quote && (
+                  <div style={{ marginTop: 12, background: '#FFF8E6', border: '1px solid #F5DFA0', borderRadius: 8, padding: '10px 12px', fontSize: 12.5, color: '#323338' }}>
+                    <div><b>Quote waiting for your approval:</b> {m.pending_quote.contractor}{m.pending_quote.amount != null ? ` · ${money(m.pending_quote.amount, m.pending_quote.currency)}` : ''}</div>
+                    <button onClick={() => approveQuote(m)} disabled={approving === m.key} style={{ marginTop: 8, background: '#1B2F6E', color: '#fff', border: 0, borderRadius: 999, padding: '6px 16px', fontWeight: 600, fontSize: 12.5, cursor: approving === m.key ? 'wait' : 'pointer' }}>Approve this quote</button>
+                    {approveErr[m.key] && <div style={{ color: '#DF2F4A', marginTop: 6 }}>{approveErr[m.key]}</div>}
+                  </div>
+                )}
                 <div style={{ display: 'flex', marginTop: 14 }}>
                   {['Reported', 'In progress', 'Fixed'].map((s, k) => (
                     <div key={s} style={{ flex: 1, position: 'relative', paddingTop: 14, fontSize: 11, color: '#667085' }}>

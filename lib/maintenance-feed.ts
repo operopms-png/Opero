@@ -13,6 +13,10 @@ export type Issue = {
   resolution_notes: string | null; cost: number | null; currency: string | null
   photos: string[]; before_media: string | null; after_media: string | null
   invoices: { id: string; file_url: string; file_name: string | null; amount: number | null; currency: string | null; note: string | null; created_at: string }[]
+  job_no: string | null; category: string | null; danger: boolean
+  // Landlords only: a quote staff have picked that is waiting for their yes (Repairs flow). Null once approved,
+  // declined, or there is nothing to decide. The AI never sets or clears this — only a person does, on either side.
+  pending_quote: { id: string; amount: number | null; currency: string | null; contractor: string } | null
 }
 type Pair = { pm: string | null; estate: string | null; since: string | null; name: string; currency: string | null }
 
@@ -94,6 +98,8 @@ export async function issuesFor(v: Viewer): Promise<Issue[]> {
         created_at: m.created_at, in_progress_at: m.in_progress_at ?? null, resolved_at: m.resolved_at ?? null,
         resolution_notes: m.resolution_notes ?? null, cost: showMoney && m.cost != null ? Number(m.cost) : null, currency: pr.currency,
         photos: Array.isArray(m.photos) ? m.photos : [], before_media: m.before_media ?? null, after_media: m.after_media ?? null, invoices: [],
+        job_no: m.job_no ?? null, category: m.category ?? null, danger: !!m.danger,
+        pending_quote: v.role === 'landlord' && m.selected_quote_id && !m.quote_approved_at ? { id: m.selected_quote_id, amount: null, currency: null, contractor: '' } : null,
       })
     }
   }
@@ -101,6 +107,14 @@ export async function issuesFor(v: Viewer): Promise<Issue[]> {
   if (v.role === 'partner' && rows.length) {
     const { data: inv } = await db.from('maintenance_invoices').select('id, source, maintenance_id, file_url, file_name, amount, currency, note, created_at').eq('business_id', v.businessId).eq('show_partner', true).in('maintenance_id', rows.map(r => r.id)).order('created_at')
     for (const i of inv ?? []) rows.find(r => r.id === i.maintenance_id && r.source === i.source)?.invoices.push(i as any)
+  }
+  const pending = rows.filter(r => r.pending_quote)
+  if (pending.length) {
+    const { data: quotes } = await db.from('repair_quotes').select('id,amount,currency,vendor_contractors(name,company)').in('id', pending.map(r => r.pending_quote!.id))
+    for (const r of pending) {
+      const q: any = (quotes ?? []).find((x: any) => x.id === r.pending_quote!.id)
+      r.pending_quote = q ? { id: q.id, amount: q.amount, currency: q.currency, contractor: q.vendor_contractors?.company || q.vendor_contractors?.name || 'the contractor' } : null
+    }
   }
   return rows.sort((a, b) => b.created_at.localeCompare(a.created_at))
 }

@@ -92,6 +92,7 @@ export const STAFF_HUBS: Hub[] = [
   ] },
   { label: 'Operations', icon: 'wrench', tabs: [
     { href: '/staff-centre/upkeep', label: 'Upkeep', scTab: 'maintenance', badge: 'maintenance' },
+    { href: '/staff-centre/repairs', label: 'Repairs', scTab: 'repairs' },
     { href: '/staff-centre/compliance', label: 'Compliance', scTab: 'compliance', badge: 'compliance' },
     { href: '/turnovers', label: 'Turnovers', requiresModule: 'str' },
   ] },

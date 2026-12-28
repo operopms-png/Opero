@@ -9,8 +9,9 @@ import { callClaude } from '@/lib/claude'
 import { basePrompt, getSettings, isOpen, parseJSON, claim, finish, alertStaff, FAST_MODEL } from '@/lib/receptionist'
 import { authorityFor } from '@/lib/ai-authority'
 import { sendText, setAiPaused, threadState, windowOpen } from '@/lib/whatsapp-meta'
+import { draftRepairReply } from '@/lib/repairs-whatsapp'
 
-export async function maybeAiReply(conn: any, phone: string, name: string | null, incoming: string, wamid: string) {
+export async function maybeAiReply(conn: any, phone: string, name: string | null, incoming: string, wamid: string, mediaUrl: string | null = null) {
   if (!conn.ai_receptionist_enabled) return { skipped: 'AI off for this number' }
   const s = await getSettings(conn.user_id)
   if (!s) return { skipped: 'receptionist not set up' }
@@ -25,22 +26,32 @@ export async function maybeAiReply(conn: any, phone: string, name: string | null
   const { data: rows } = await db.from('whatsapp_messages').select('sender,body').eq('connection_id', conn.id).eq('contact_phone', phone).order('created_at', { ascending: false }).limit(14)
   const convo = (rows ?? []).reverse().map((r: any) => `${r.sender === 'contact' ? 'CUSTOMER' : r.sender === 'ai' ? 'YOU' : 'STAFF'}: ${r.body}`).join('\n')
   const first = !(rows ?? []).some((r: any) => r.sender === 'ai')
-  const extra = [conn.ai_receptionist_business_info && `EXTRA INFORMATION FOR THIS WHATSAPP NUMBER:\n${conn.ai_receptionist_business_info}`, first && conn.ai_receptionist_greeting && `If this is the first reply, start with this greeting: ${conn.ai_receptionist_greeting}`].filter(Boolean).join('\n\n')
-  const system = basePrompt(s, 'WhatsApp') + `
+
+  // A known tenant reporting a repair gets the Repairs flow (job number, danger alerts) instead of the
+  // general receptionist reply. Anyone else, or anything that is not a repair, falls through below.
+  const repair = await draftRepairReply(s, phone, name, convo, incoming, mediaUrl).catch(() => null)
+  let reply: string, summary: string | null, aiHandover: boolean
+  if (repair) {
+    reply = repair.reply.trim().slice(0, 1500); summary = repair.summary; aiHandover = repair.handover
+  } else {
+    const extra = [conn.ai_receptionist_business_info && `EXTRA INFORMATION FOR THIS WHATSAPP NUMBER:\n${conn.ai_receptionist_business_info}`, first && conn.ai_receptionist_greeting && `If this is the first reply, start with this greeting: ${conn.ai_receptionist_greeting}`].filter(Boolean).join('\n\n')
+    const system = basePrompt(s, 'WhatsApp') + `
 
 ${extra}
 
 Customer: ${name || phone}.
 Reply ONLY with JSON: {"reply": "your WhatsApp reply (short, plain text, no markdown)", "handover": boolean, "summary": "one line for staff"}
 - handover=true for payments, refunds, disputes, notices, complaints, contracts, legal or financial questions, emergencies, anything you cannot answer from the knowledge, or if they ask for a person. Still write a short, kind reply telling them a member of the team will take over.`
-  const r = await callClaude(system, `Conversation so far (oldest first):\n${convo}\n\nWrite the next reply to the customer.`, 600, FAST_MODEL)
-  const out = parseJSON(r.text)
-  const reply = String(out?.reply || '').trim().slice(0, 1500)
-  if (!reply) { await finish(logId, { action: 'skipped', summary: r.error ? 'AI unavailable' : 'No reply generated' }); return { skipped: 'no reply' } }
+    const r = await callClaude(system, `Conversation so far (oldest first):\n${convo}\n\nWrite the next reply to the customer.`, 600, FAST_MODEL)
+    const out = parseJSON(r.text)
+    reply = String(out?.reply || '').trim().slice(0, 1500)
+    if (!reply) { await finish(logId, { action: 'skipped', summary: r.error ? 'AI unavailable' : 'No reply generated' }); return { skipped: 'no reply' } }
+    summary = String(out?.summary || '').slice(0, 300) || null
+    aiHandover = !!out?.handover
+  }
 
-  const summary = String(out?.summary || '').slice(0, 300) || null
   const gate = await authorityFor(s.business_id, 'portal', 'portal_reply', `${incoming} ${reply}`).catch(() => ({ mode: 'auto' as const, why: '' }))
-  const handover = !!out?.handover || gate.mode !== 'auto'
+  const handover = aiHandover || gate.mode !== 'auto'
   const link = '/staff-centre/inbox'
 
   // Held back: AI Authority says a person must check it (or it is off). Nothing is sent; the draft waits in the chat.
