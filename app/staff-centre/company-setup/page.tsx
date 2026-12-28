@@ -1,15 +1,17 @@
 'use client'
-// Staff Centre → Company Setup: step-by-step plans (for example registering a US parent company),
+// Staff Centre → Company Setup: step-by-step plans,
 // with a status, owner, due date, cost, notes and documents on every step. Admins only unless ticked in Team Management.
 import React, { useEffect, useRef, useState } from 'react'
 import { C, CrmPage, CrmHeader, Body, Loading, Empty, btn, input } from '../../../components/crm/Page'
 import { staffApi } from '../../../lib/staff-api'
 import { supabase } from '../../../lib/supabase'
+import { useRole } from '../../../lib/useRole'
 
 const STATUS: Record<string, { label: string; color: string }> = { todo: { label: 'To do', color: '#9699A6' }, doing: { label: 'In progress', color: '#FDAB3D' }, done: { label: 'Done', color: '#00C875' } }
 const size = (n: number | null) => n == null ? '' : n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'
 
 export default function CompanySetup() {
+  const { isPlatformOwner } = useRole()
   const [plans, setPlans] = useState<any[] | null>(null)
   const [sel, setSel] = useState<string | null>(null)
   const [err, setErr] = useState('')
@@ -46,13 +48,15 @@ export default function CompanySetup() {
           <div style={{ display: 'grid', gap: 16 }}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               {plans.map(p => <button key={p.id} onClick={() => setSel(p.id)} style={{ ...btn(sel === p.id ? 'gold' : 'ghost', true) }}>{p.title}</button>)}
-              <button style={btn('ghost', true)} onClick={() => act({ action: 'create-plan', template: 'us-parent' })}>+ Start the US registration plan</button>
-              <button style={btn('ghost', true)} onClick={() => act({ action: 'create-plan', template: 'thailand' })}>+ Start the Thailand plan</button>
+              {isPlatformOwner && <>
+                <button style={btn('ghost', true)} onClick={() => act({ action: 'create-plan', template: 'us-parent' })}>+ Start the US registration plan</button>
+                <button style={btn('ghost', true)} onClick={() => act({ action: 'create-plan', template: 'thailand' })}>+ Start the Thailand plan</button>
+              </>}
               <input value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Or name a blank plan" style={{ ...input, width: 220 }} />
               <button style={{ ...btn('ghost', true), opacity: newTitle.trim() ? 1 : 0.6 }} disabled={!newTitle.trim()} onClick={() => act({ action: 'create-plan', title: newTitle }, () => setNewTitle(''))}>Add plan</button>
             </div>
 
-            {!plan ? <Empty>No plans yet. Start the US registration plan above, or name a blank plan of your own.</Empty> : (
+            {!plan ? <Empty>{isPlatformOwner ? 'No plans yet. Start a ready-made plan above, or name a blank plan of your own.' : 'No plans yet. Name a plan above and press Add plan.'}</Empty> : (
               <div style={{ display: 'grid', gap: 10 }}>
                 <div style={{ background: '#fff', border: '1px solid ' + C.border, borderRadius: 8, padding: 14 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>

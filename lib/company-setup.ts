@@ -2,6 +2,7 @@
 // and The Holy Ghost, so all three create and update the same records. Server-only.
 import { serviceClient as db } from '@/lib/admin-auth'
 import { hasScTab } from '@/lib/staff-access'
+import { isPlatformOwnerEmail } from '@/lib/platform-owner'
 import type { Caller } from '@/lib/mailbox'
 
 type Step = { title: string; details: string }
@@ -10,6 +11,7 @@ type Result = { ok: true; summary: string; plan?: any } | { ok: false; error: st
 
 const STATUS_NAME: Record<string, string> = { todo: 'To do', doing: 'In progress', done: 'Done' }
 
+// The ready-made plans are NOVOURQ's own: only the platform owner can start them. Clients name their own plans.
 // Starting points only. Rules, fees and tax change: check them with an adviser.
 export const TEMPLATES: Record<string, Template> = {
   'us-parent': {
@@ -45,6 +47,7 @@ export const TEMPLATES: Record<string, Template> = {
 
 export async function createPlan(c: Caller, input: { title?: unknown; summary?: unknown; template?: unknown }): Promise<Result> {
   if (!(await hasScTab(c, 'companysetup'))) return { ok: false, error: 'You do not have access to Company Setup.' }
+  if (input.template && !(isPlatformOwnerEmail(c.email) && c.uid === c.businessId)) return { ok: false, error: 'That ready-made plan is not available. Name your own plan instead.' }
   const t = input.template ? TEMPLATES[String(input.template)] : null
   const title = String(input.title || t?.title || '').trim().slice(0, 160)
   if (!title) return { ok: false, error: 'Give the plan a title' }
