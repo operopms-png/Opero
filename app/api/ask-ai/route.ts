@@ -94,6 +94,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await ownerMoneyFromReply(c, r.text)
     r.text = await devMoneyFromReply(c, r.text)
     r.text = await newsCountryFromReply(c, r.text)
+    r.text = await companySetupFromReply(c, r.text)
     r.text = await socialPostFromReply(c, r.text)
     r.text = await trinityPauseFromReply(c, r.text)
     r.text = await commanderFromReply(c, r.text)
@@ -378,6 +379,25 @@ async function devMoneyFromReply(c: NonNullable<Awaited<ReturnType<typeof getCal
         : tag === 'DEV_PHASING' ? await d.setDevPhasing(c, { project: arg(m, 'project'), stage: arg(m, 'stage'), amount: Number(arg(m, 'amount')) })
         : await d.completeDevStep(c, { project: arg(m, 'project'), step: arg(m, 'step') })
       out += r.ok ? `\n\nSaved: ${r.summary}. Check it in Real Estate Intelligence → Developments → Projects → ${tag === 'DEV_ROOM' || (tag === 'DEV_EXPENSE' && arg(m, 'room')) ? 'Rooms' : 'Checklist'}.` : `\n\n(I could not save that: ${r.error})`
+    } catch (e: any) { out += `\n\n(I could not save that: ${e?.message || 'something went wrong'})` }
+  }
+  return out
+}
+
+// If the AI added a [[SETUP_PLAN …]], [[SETUP_STEP …]] or [[SETUP_STATUS …]] line, update Company Setup. Access is checked in lib/company-setup.
+async function companySetupFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  let out = text
+  const arg = (m: RegExpMatchArray, k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+  for (const tag of ['SETUP_PLAN', 'SETUP_STEP', 'SETUP_STATUS']) {
+    const m = out.match(new RegExp('\\[\\[' + tag + '((?:"[^"]*"|[^\\]"])*)\\]\\]'))
+    if (!m) continue
+    out = out.replace(new RegExp('\\s*\\[\\[' + tag + '(?:"[^"]*"|[^\\]"])*\\]\\]\\s*', 'g'), '\n').trim()
+    try {
+      const s = await import('@/lib/company-setup')
+      const r = tag === 'SETUP_PLAN' ? await s.createPlan(c, { template: arg(m, 'template') })
+        : tag === 'SETUP_STEP' ? await s.addStep(c, { plan: arg(m, 'plan'), title: arg(m, 'title') })
+        : await s.setStepStatus(c, { plan: arg(m, 'plan'), step: arg(m, 'step'), status: arg(m, 'status') })
+      out += r.ok ? `\n\nSaved: ${r.summary}. Check it in Human Intelligence Hub → Company Setup.` : `\n\n(I could not save that: ${r.error})`
     } catch (e: any) { out += `\n\n(I could not save that: ${e?.message || 'something went wrong'})` }
   }
   return out

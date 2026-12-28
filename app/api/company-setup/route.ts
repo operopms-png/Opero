@@ -3,11 +3,12 @@ import { serviceClient as db } from '@/lib/admin-auth'
 import { getCaller } from '@/lib/mailbox'
 import { hasScTab } from '@/lib/staff-access'
 import { LEASE_DOC_BUCKET } from '@/lib/lease-doc-types'
+import { createPlan, addStep } from '@/lib/company-setup'
 
 // Staff Centre → Company Setup: step-by-step plans (for example registering a US parent company)
 // with documents stored on each step. Admins always; staff only when an admin ticks Company Setup.
 //   GET                                   -> every plan with its steps and files (files carry a short-lived download link)
-//   POST {action:'create-plan', title, summary?, template?:'us-parent'}
+//   POST {action:'create-plan', title, summary?, template?:'us-parent'|'thailand'}
 //   POST {action:'update-plan', id, title?, summary?, answers?}   |  {action:'delete-plan', id}
 //   POST {action:'add-step', plan_id, title, details?}            |  {action:'update-step', id, ...fields}
 //   POST {action:'delete-step', id}                               |  {action:'move-step', id, dir:'up'|'down'}
@@ -16,25 +17,6 @@ import { LEASE_DOC_BUCKET } from '@/lib/lease-doc-types'
 const bad = (e: string, s = 400) => NextResponse.json({ error: e }, { status: s })
 const STATUSES = ['todo', 'doing', 'done']
 const MAX_BYTES = 15 * 1024 * 1024
-
-// Starting point only. Rules, fees and tax depend on the person and the state: check it with an adviser.
-const TEMPLATES: Record<string, { title: string; summary: string; steps: { title: string; details: string }[] }> = {
-  'us-parent': {
-    title: 'Register NOVOURQ Group in the USA',
-    summary: 'A starting plan for setting up a US parent company from the UK. Check the structure, tax and filings with a US/UK cross-border tax adviser before you file anything.',
-    steps: [
-      { title: 'Choose the company structure', details: 'Corporation (Delaware C Corporation) or LLC. Decide who owns it and what it will do, such as owning NOVOURQ Jamaica and future subsidiaries. Get adviser sign-off before you file.' },
-      { title: 'Check the company name is available', details: 'Check that the name, for example NOVOURQ Group, Inc., is free in Delaware.' },
-      { title: 'Choose a registered agent', details: 'A registered agent in the state is mandatory. They receive official legal letters for the company.' },
-      { title: 'File the Certificate of Incorporation', details: 'Filed with the Delaware Division of Corporations. This creates the company.' },
-      { title: 'Issue shares and record ownership', details: 'Set the share structure and who owns what. Keep the share records.' },
-      { title: 'Apply for an EIN', details: 'The US tax number, free directly from the IRS. Non-US owners usually apply by fax or phone.' },
-      { title: 'Open a US business bank account', details: 'Needs the incorporation documents, passport, proof of address and ownership details. Requirements vary by bank.' },
-      { title: 'Set up accounting, tax and annual filings', details: 'Annual state franchise tax and filing fees, US tax filings and UK tax reporting. Appoint an accountant who handles both countries.' },
-      { title: 'Keep separate business records', details: 'Keep company finances separate from personal ones and keep real business records.' },
-    ],
-  },
-}
 
 async function allowed(req: NextRequest) {
   const c = await getCaller(req)
@@ -89,13 +71,8 @@ export async function POST(req: NextRequest) {
   const action = b.action
 
   if (action === 'create-plan') {
-    const t = b.template ? TEMPLATES[String(b.template)] : null
-    const title = String(b.title ?? t?.title ?? '').trim().slice(0, 160)
-    if (!title) return bad('Give the plan a title')
-    const { data: plan, error } = await db.from('company_plans').insert({ user_id: biz, title, summary: String(b.summary ?? t?.summary ?? '').slice(0, 1000) || null, created_by: c.name }).select('*').single()
-    if (error) return bad(error.message, 500)
-    if (t) await db.from('company_plan_steps').insert(t.steps.map((s, i) => ({ user_id: biz, plan_id: plan.id, position: i + 1, title: s.title, details: s.details })))
-    return NextResponse.json({ plan })
+    const r = await createPlan(c, { title: b.title, summary: b.summary, template: b.template })
+    return r.ok ? NextResponse.json({ plan: r.plan }) : bad(r.error)
   }
 
   if (action === 'update-plan') {
@@ -117,11 +94,8 @@ export async function POST(req: NextRequest) {
   }
 
   if (action === 'add-step') {
-    const p = await owned('company_plans', String(b.plan_id ?? ''), biz); if (!p) return bad('Plan not found', 404)
-    const title = String(b.title ?? '').trim().slice(0, 200); if (!title) return bad('Give the step a title')
-    const { data: last } = await db.from('company_plan_steps').select('position').eq('plan_id', p.id).order('position', { ascending: false }).limit(1)
-    const { error } = await db.from('company_plan_steps').insert({ user_id: biz, plan_id: p.id, position: (last?.[0]?.position ?? 0) + 1, title, details: String(b.details ?? '').slice(0, 2000) || null })
-    return error ? bad(error.message, 500) : NextResponse.json({ success: true })
+    const r = await addStep(c, { planId: String(b.plan_id ?? ''), title: b.title, details: b.details })
+    return r.ok ? NextResponse.json({ success: true }) : bad(r.error)
   }
 
   if (action === 'update-step') {

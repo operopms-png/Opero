@@ -47,6 +47,7 @@ export default function CompanySetup() {
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               {plans.map(p => <button key={p.id} onClick={() => setSel(p.id)} style={{ ...btn(sel === p.id ? 'gold' : 'ghost', true) }}>{p.title}</button>)}
               <button style={btn('ghost', true)} onClick={() => act({ action: 'create-plan', template: 'us-parent' })}>+ Start the US registration plan</button>
+              <button style={btn('ghost', true)} onClick={() => act({ action: 'create-plan', template: 'thailand' })}>+ Start the Thailand plan</button>
               <input value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Or name a blank plan" style={{ ...input, width: 220 }} />
               <button style={{ ...btn('ghost', true), opacity: newTitle.trim() ? 1 : 0.6 }} disabled={!newTitle.trim()} onClick={() => act({ action: 'create-plan', title: newTitle }, () => setNewTitle(''))}>Add plan</button>
             </div>
