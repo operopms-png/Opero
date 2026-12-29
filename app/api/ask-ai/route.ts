@@ -85,6 +85,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await queueNoticeFromReply(c, r.text)
     r.text = await queuePackFromReply(c, r.text)
     r.text = await addPackPhotosFromReply(c, r.text)
+    r.text = await attachRepairFileFromReply(c, r.text)
     r.text = await queueWhatsAppFromReply(c, r.text)
     r.text = await roadFromReply(c, r.text)
     r.text = await creatorDealFromReply(c, r.text)
@@ -180,6 +181,20 @@ async function addPackPhotosFromReply(c: NonNullable<Awaited<ReturnType<typeof g
     if (!r.ok) return clean + `\n\n(I could not add the photos: ${r.error})`
     return clean + `\n\nAdded ${r.summary}. Check them in Human Intelligence Hub → Clients and sales → Marketing → Pack Builder, where you can remove any photo with the cross.`
   } catch (e: any) { return clean + `\n\n(I could not add the photos: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added the [[ATTACH_REPAIR_FILE …]] line, attach the file(s) from the chat to that repair straight away (same as the Invoices box on the repair).
+async function attachRepairFileFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  const m = text.match(/\[\[ATTACH_REPAIR_FILE((?:"[^"]*"|[^\]"])*)\]\]/)
+  if (!m) return text
+  const clean = text.replace(/\s*\[\[ATTACH_REPAIR_FILE(?:"[^"]*"|[^\]"])*\]\]\s*/g, '\n').trim()
+  const arg = (k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+  try {
+    const { attachRepairFile } = await import('@/lib/ai-repair-files')
+    const r = await attachRepairFile(c, { property: arg('property'), repair: arg('repair'), urls: arg('urls'), note: arg('note'), partners: arg('partners'), landlord: arg('landlord') })
+    if (!r.ok) return clean + `\n\n(I could not attach the file: ${r.error})`
+    return clean + `\n\nAttached ${r.summary}. Check or change who sees it in Human Intelligence Hub → Maintenance Board → open the repair → Invoices.`
+  } catch (e: any) { return clean + `\n\n(I could not attach the file: ${e?.message || 'something went wrong'})` }
 }
 
 // If the AI added the [[WHATSAPP_SEND …]] line, queue the WhatsApp message for approval (nothing is sent until a person approves it in AI Approvals).

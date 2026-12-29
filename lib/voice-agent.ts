@@ -50,6 +50,7 @@ export const PAGES: Record<string, { path: string; label: string }> = {
 
 const TOOLS = [
   { name: 'create_task', description: 'Add a job to the Task board for the team. Use for follow-ups, chasing, calls to make and anything that needs doing.', input_schema: { type: 'object', properties: { title: { type: 'string' }, notes: { type: 'string' }, days: { type: 'number', description: 'Due in this many days, 0 for today' } }, required: ['title'] } },
+  { name: 'share_repair_files', description: 'Change who can see the files (inspection reports, invoices) already attached to a repair: linked partners, the landlord, or both. Tenants never see them. It cannot attach a new file on a call; that is done in the portal or in The Holy Trinity chat.', input_schema: { type: 'object', properties: { property: { type: 'string' }, repair: { type: 'string', description: 'Repair title as the person said it' }, partners: { type: 'string', enum: ['yes', 'no'] }, landlord: { type: 'string', enum: ['yes', 'no'] } }, required: ['property', 'repair'] } },
   { name: 'add_maintenance_request', description: 'Log a repair or maintenance issue against a property.', input_schema: { type: 'object', properties: { property: { type: 'string', description: 'Property name as the person said it' }, title: { type: 'string' }, description: { type: 'string' }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] } }, required: ['property', 'title'] } },
   { name: 'add_contact', description: 'Add a person or company to the CRM contacts (a lead, landlord, contractor, tenant enquiry).', input_schema: { type: 'object', properties: { name: { type: 'string' }, email: { type: 'string' }, phone: { type: 'string' }, company: { type: 'string' }, type: { type: 'string' }, notes: { type: 'string' } }, required: ['name'] } },
   { name: 'draft_email', description: 'Write an email for the person. It is not sent straight away: it waits in AI Approvals for them to approve. Needs a real email address.', input_schema: { type: 'object', properties: { to: { type: 'string', description: 'Email address' }, subject: { type: 'string' }, body: { type: 'string' }, about_property: { type: 'string' } }, required: ['to', 'subject', 'body'] } },
@@ -163,6 +164,12 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       const ok = await aiTaskBy('voice_agent', biz, String(i.title || '').slice(0, 140), String(i.notes || 'Added by voice'), Math.min(60, Math.max(0, Number(i.days) || 1)))
       if (ok) ctx.jobs++
       return ok ? 'Task added to the Task board.' : 'An open task with that title already exists, so nothing new was added.'
+    }
+    if (name === 'share_repair_files') {
+      const { setRepairFileVisibility } = await import('@/lib/ai-repair-files')
+      const out = await setRepairFileVisibility(biz, { property: i.property, repair: i.repair, partners: i.partners, landlord: i.landlord })
+      await log(c, `Changed who sees repair files: ${i.repair}`, 'Changed during a voice call')
+      return out
     }
     if (name === 'add_maintenance_request') {
       const { hit, names } = await findProperty(biz, String(i.property || ''))

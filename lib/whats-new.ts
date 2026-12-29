@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-29', title: 'Attach repair files by chat', text: 'In The Holy Trinity chat the paperclip now takes PDFs; tell it the property, the repair and who should see the file (partners, landlord) and it attaches it to the repair.' },
   { date: '2026-12-29', title: 'Landlords see repair files', text: 'On a repair, Fix notes and invoices now has a Show to landlord tick beside Show to partners, so a landlord can open an inspection report or invoice in their Maintenance tab.' },
   { date: '2026-12-28', title: 'Company Setup help', text: 'The Holy Trinity and The Holy Ghost can now add steps to your Company Setup plans and mark them done.' },
   { date: '2026-12-21', title: 'Deal types and stages', text: 'Saved Deals now has four deal types (sublease, buy with a mortgage, buy with no mortgage, sell) with their own stages. Moving a deal creates a task and drafts the lawyer or planner email, deals under a 25% return are rejected each morning, and stuck deals are chased.' },
