@@ -9,6 +9,7 @@ import { speak as speakShared } from '../lib/speak'
 import { VIDEO_BUCKET, PLATFORMS } from '../lib/marketing-videos'
 
 const PICTURE_MIMES = ['image/jpeg', 'image/png', 'image/webp']
+const PDF_MIME = 'application/pdf'
 const MAX_PICTURES = 10
 const MAX_PICTURE_BYTES = 20 * 1024 * 1024
 
@@ -93,14 +94,43 @@ export default function GrokPanel() {
     const chosen = Array.from(list ?? [])
     if (fileRef.current) fileRef.current.value = ''
     if (!chosen.length) return
-    const ok = chosen.filter(f => PICTURE_MIMES.includes(f.type) && f.size <= MAX_PICTURE_BYTES)
+    const ok = chosen.filter(f => (PICTURE_MIMES.includes(f.type) || f.type === PDF_MIME) && f.size <= MAX_PICTURE_BYTES)
     const skipped = chosen.length - ok.length
     const room = MAX_PICTURES - pictures.length
     setPictures(p => [...p, ...ok.slice(0, Math.max(0, room))])
     const notes: string[] = []
-    if (skipped) notes.push(`${skipped} file${skipped === 1 ? ' was' : 's were'} skipped. Use a JPG, PNG or WebP picture under 20 MB.`)
+    if (skipped) notes.push(`${skipped} file${skipped === 1 ? ' was' : 's were'} skipped. Use a JPG, PNG or WebP picture, or a PDF, under 20 MB.`)
     if (ok.length > room) notes.push(`Only ${MAX_PICTURES} pictures at a time. Send these, then add more.`)
     if (notes.length) setMessages(m => [...m, { role: 'bot', text: notes.join(' ') }])
+  }
+
+  // A PDF (or files with it) goes to the same assistant that acts for staff (/api/ask-ai), for example to attach an inspection report to a repair.
+  async function sendFiles(text: string) {
+    const files = pictures
+    const brief = text.trim() || 'Attach this file. Tell me what you need to know.'
+    setInput(''); setPictures([])
+    setMessages(m => [...m, { role: 'me', text: `${brief}\n[${files.map(f => f.name).join(', ')}]` }])
+    setBusy(true)
+    try {
+      const urls: string[] = []
+      for (const f of files) {
+        const ext = (f.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '')
+        const path = `ask-ai/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+        const up = await supabase.storage.from('pm-files').upload(path, f, { contentType: f.type })
+        if (up.error) throw new Error(up.error.message)
+        urls.push(supabase.storage.from('pm-files').getPublicUrl(path).data.publicUrl)
+      }
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/ask-ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
+        body: JSON.stringify({ action: 'send', id: null, kind: 'general', ref: null, message: brief, images: urls, use_portal: true, use_web: false }) })
+      const d = await res.json().catch(() => ({}))
+      if (!res.ok || d.error) throw new Error(d.error || 'The assistant could not answer.')
+      const last = [...(d.chat?.messages ?? [])].reverse().find((x: any) => x.role !== 'user')
+      const reply = String(last?.content || 'No answer came back.')
+      setMessages(m => [...m, { role: 'bot', text: reply.replace(/\*\*/g, '').replace(/^#+\s*/gm, '') }])
+    } catch (e: any) {
+      setMessages(m => [...m, { role: 'bot', text: e?.message || 'The file could not be sent. Try again.' }])
+    } finally { setBusy(false) }
   }
 
   // Saves each picture as a draft in Marketing → Picture library, with a title, caption and hashtags written by the AI.
@@ -147,6 +177,7 @@ export default function GrokPanel() {
   async function send(text: string) {
     const message = text.trim()
     if ((!message && !pictures.length) || busy) return
+    if (pictures.some(f => f.type === PDF_MIME)) return sendFiles(message)
     if (pictures.length) return addPictures(message)
     setInput('')
     setMessages(m => [...m, { role: 'me', text: message }])
@@ -214,13 +245,13 @@ export default function GrokPanel() {
               <button type="button" onClick={() => setPictures(p => p.filter((_, j) => j !== i))} disabled={busy} aria-label={`Remove ${f.name}`} style={{ border: 'none', background: 'transparent', color: C.brown, cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 4px' }}>×</button>
             </span>
           ))}
-          <span style={{ fontSize: 12, color: C.muted }}>Say what they are for, then press Send. They are saved as drafts in Marketing.</span>
+          <span style={{ fontSize: 12, color: C.muted }}>Say what they are for, then press Send. Pictures are saved as drafts in Marketing. A PDF goes to the assistant, for example to attach to a repair.</span>
         </div>
       )}
 
       <form onSubmit={e => { e.preventDefault(); unlockSpeech(); send(input) }} style={{ display: 'flex', gap: 10, padding: '14px 18px', borderTop: pictures.length ? 'none' : `1px solid ${C.line}` }}>
-        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => pickPictures(e.target.files)} style={{ display: 'none' }} />
-        <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} aria-label="Add pictures to Marketing" title="Add pictures to Marketing"
+        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple onChange={e => pickPictures(e.target.files)} style={{ display: 'none' }} />
+        <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} aria-label="Attach pictures or a PDF" title="Attach pictures (saved to Marketing) or a PDF (for example a repair report)"
           style={{ width: 42, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: pictures.length ? C.blue : C.soft, color: pictures.length ? '#fff' : C.brown, border: `1px solid ${pictures.length ? C.blue : '#C9DEF3'}`, borderRadius: 8, cursor: busy ? 'default' : 'pointer' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="M21 15l-5-5L5 21" /></svg>
         </button>
@@ -230,7 +261,7 @@ export default function GrokPanel() {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
           </button>
         )}
-        <input value={input} onChange={e => setInput(e.target.value)} placeholder={listening ? 'Listening…' : pictures.length ? 'What are these pictures for? (optional)' : 'Ask about arrears, compliance, maintenance or bookings'} maxLength={4000}
+        <input value={input} onChange={e => setInput(e.target.value)} placeholder={listening ? 'Listening…' : pictures.length ? 'What are these files for? (optional)' : 'Ask about arrears, compliance, maintenance or bookings'} maxLength={4000}
           style={{ flex: 1, fontSize: 13, border: `1px solid #D0D5DD`, borderRadius: 8, padding: '10px 12px', fontFamily: 'inherit', color: C.text, minWidth: 0 }} />
         <button type="submit" disabled={busy || (!input.trim() && !pictures.length)} style={{ fontSize: 13, fontWeight: 600, color: '#fff', background: C.blue, border: 'none', borderRadius: 8, padding: '10px 18px', cursor: busy || (!input.trim() && !pictures.length) ? 'default' : 'pointer', opacity: busy || (!input.trim() && !pictures.length) ? 0.6 : 1, fontFamily: 'inherit' }}>Send</button>
       </form>
