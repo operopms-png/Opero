@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 
 // The Maintenance tab body for tenants, landlords and partners: every repair at their home(s) with its stages, the fix notes
-// and, for partners, the invoices. Read only. Data comes from /api/maintenance-portal, which decides what each person may see.
+// and, for partners and landlords, the attached files. Read only. Data comes from /api/maintenance-portal, which decides what each person may see.
 type Inv = { id: string; file_url: string; file_name: string | null; amount: number | null; currency: string | null; note: string | null; created_at: string }
 type Issue = {
   key: string; property_name: string; title: string; description: string | null; priority: string | null; status: 'open' | 'in_progress' | 'resolved'
@@ -92,7 +92,7 @@ export default function MaintenanceFeed({ role, target, refreshKey }: { role: 't
                 )}
                 {m.invoices.map(i => (
                   <a key={i.id} href={i.file_url} target="_blank" rel="noreferrer" style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 10, border: '1px solid #E4E7EC', borderRadius: 8, padding: '9px 12px', fontSize: 12.5, color: '#323338', textDecoration: 'none' }}>
-                    <span>Invoice{i.note ? `: ${i.note}` : i.file_name ? `: ${i.file_name}` : ''} · {day(i.created_at)}</span><b>{i.amount != null ? money(i.amount, i.currency || m.currency) + ' · ' : ''}View</b>
+                    <span>{role === 'landlord' ? 'File' : 'Invoice'}{i.note ? `: ${i.note}` : i.file_name ? `: ${i.file_name}` : ''} · {day(i.created_at)}</span><b>{i.amount != null ? money(i.amount, i.currency || m.currency) + ' · ' : ''}View</b>
                   </a>
                 ))}
               </div>

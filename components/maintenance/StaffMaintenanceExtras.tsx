@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 
 // Staff Centre → Maintenance Board, beside an open job: the fix note and cost (the audit trail everyone sees once it is fixed)
-// and the invoices partners see. Property Management and Estate Agency jobs only.
-type Inv = { id: string; file_url: string; file_name: string | null; amount: number | null; currency: string | null; note: string | null; show_partner: boolean; created_at: string; uploaded_by: string | null }
+// and the files partners and landlords see. Property Management and Estate Agency jobs only.
+type Inv = { id: string; file_url: string; file_name: string | null; amount: number | null; currency: string | null; note: string | null; show_partner: boolean; show_landlord: boolean; created_at: string; uploaded_by: string | null }
 const TABLE: Record<string, string> = { pm: 'pm_maintenance', estate: 'estate_maintenance' }
 const SYM: Record<string, string> = { GBP: '£', JMD: 'J$', USD: 'US$', EUR: '€', CAD: 'CA$', AED: 'AED ' }
 const box: React.CSSProperties = { border: '1px solid #E4E7EC', borderRadius: 8, padding: '8px 10px', fontSize: 13, fontFamily: 'inherit', width: '100%', boxSizing: 'border-box', outline: 'none' }
@@ -20,7 +20,7 @@ async function api(path: string, init?: RequestInit) {
 export default function StaffMaintenanceExtras({ source, id }: { source: 'pm' | 'estate'; id: string }) {
   const [notes, setNotes] = useState(''), [cost, setCost] = useState('')
   const [invs, setInvs] = useState<Inv[]>([])
-  const [amount, setAmount] = useState(''), [cur, setCur] = useState('GBP'), [note, setNote] = useState(''), [show, setShow] = useState(true)
+  const [amount, setAmount] = useState(''), [cur, setCur] = useState('GBP'), [note, setNote] = useState(''), [show, setShow] = useState(true), [showL, setShowL] = useState(false)
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState('')
 
   const load = async () => {
@@ -44,12 +44,12 @@ export default function StaffMaintenanceExtras({ source, id }: { source: 'pm' | 
       const up = await supabase.storage.from('pm-files').upload(path, file)
       if (up.error) throw up.error
       const url = supabase.storage.from('pm-files').getPublicUrl(path).data.publicUrl
-      await api('/api/maintenance-invoices', { method: 'POST', body: JSON.stringify({ source, id, file_url: url, file_name: file.name, amount, currency: cur, note, show_partner: show }) })
+      await api('/api/maintenance-invoices', { method: 'POST', body: JSON.stringify({ source, id, file_url: url, file_name: file.name, amount, currency: cur, note, show_partner: show, show_landlord: showL }) })
       setAmount(''); setNote(''); await load(); setMsg('Invoice added.')
     } catch (e: any) { setMsg(e.message || 'Upload failed') }
     setBusy(false)
   }
-  const toggle = async (i: Inv) => { await api('/api/maintenance-invoices', { method: 'PATCH', body: JSON.stringify({ id: i.id, show_partner: !i.show_partner }) }).catch(() => {}); load() }
+  const toggle = async (i: Inv, k: 'show_partner' | 'show_landlord') => { await api('/api/maintenance-invoices', { method: 'PATCH', body: JSON.stringify({ id: i.id, [k]: !i[k] }) }).catch(() => {}); load() }
   const remove = async (i: Inv) => { await api(`/api/maintenance-invoices?id=${i.id}`, { method: 'DELETE' }).catch(() => {}); load() }
 
   return (
@@ -67,7 +67,8 @@ export default function StaffMaintenanceExtras({ source, id }: { source: 'pm' | 
         <div key={i.id} style={{ border: '1px solid #E4E7EC', borderRadius: 8, padding: '8px 10px', marginBottom: 6 }}>
           <a href={i.file_url} target="_blank" rel="noreferrer" style={{ color: '#1B2F6E', fontWeight: 600 }}>{i.note || i.file_name || 'Invoice'}</a>{i.amount != null ? ` · ${SYM[i.currency ?? ''] ?? ''}${Number(i.amount).toFixed(2)}` : ''}
           <div style={{ display: 'flex', gap: 12, marginTop: 4, fontSize: 12 }}>
-            <label style={{ cursor: 'pointer' }}><input type="checkbox" checked={i.show_partner} onChange={() => toggle(i)} /> Show to partners</label>
+            <label style={{ cursor: 'pointer' }}><input type="checkbox" checked={i.show_partner} onChange={() => toggle(i, 'show_partner')} /> Show to partners</label>
+            <label style={{ cursor: 'pointer' }}><input type="checkbox" checked={!!i.show_landlord} onChange={() => toggle(i, 'show_landlord')} /> Show to landlord</label>
             <button onClick={() => remove(i)} style={{ border: 'none', background: 'none', color: '#B42318', cursor: 'pointer', padding: 0 }}>Remove</button>
           </div>
         </div>
@@ -78,6 +79,7 @@ export default function StaffMaintenanceExtras({ source, id }: { source: 'pm' | 
       </div>
       <input value={note} onChange={e => setNote(e.target.value)} placeholder="Note, e.g. Electrician" style={{ ...box, marginBottom: 6 }} />
       <label style={{ fontSize: 12, display: 'block', marginBottom: 8 }}><input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} /> Show to partners</label>
+      <label style={{ fontSize: 12, display: 'block', marginBottom: 8 }}><input type="checkbox" checked={showL} onChange={e => setShowL(e.target.checked)} /> Show to landlord</label>
       <label style={{ display: 'inline-block', background: '#EAF1FB', color: '#1B2F6E', borderRadius: 999, padding: '8px 16px', fontWeight: 600, cursor: busy ? 'wait' : 'pointer' }}>
         Upload invoice (PDF or photo)
         <input type="file" accept=".pdf,image/*" disabled={busy} style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = '' }} />

@@ -1,5 +1,5 @@
 // One maintenance record for everyone. A repair reported by a tenant (Property Management or Estate Agency) shows in the
-// tenant's, the landlord's and every linked partner's Maintenance tab with its stages, the fix notes and (partners only) invoices.
+// tenant's, the landlord's and every linked partner's Maintenance tab with its stages, the fix notes and (partners and landlords, as staff tick) attached files.
 // A linked property is the same home in both modules (pm_properties.estate_property_id / estate_properties.pm_property_id),
 // so every view reads both lists and nothing has to be copied between them.
 // Server only.
@@ -98,8 +98,8 @@ export async function issuesFor(v: Viewer): Promise<Issue[]> {
     }
   }
   add('pm', pm.data ?? []); add('estate', es.data ?? [])
-  if (v.role === 'partner' && rows.length) {
-    const { data: inv } = await db.from('maintenance_invoices').select('id, source, maintenance_id, file_url, file_name, amount, currency, note, created_at').eq('business_id', v.businessId).eq('show_partner', true).in('maintenance_id', rows.map(r => r.id)).order('created_at')
+  if ((v.role === 'partner' || v.role === 'landlord') && rows.length) {
+    const { data: inv } = await db.from('maintenance_invoices').select('id, source, maintenance_id, file_url, file_name, amount, currency, note, created_at').eq('business_id', v.businessId).eq(v.role === 'partner' ? 'show_partner' : 'show_landlord', true).in('maintenance_id', rows.map(r => r.id)).order('created_at')
     for (const i of inv ?? []) rows.find(r => r.id === i.maintenance_id && r.source === i.source)?.invoices.push(i as any)
   }
   return rows.sort((a, b) => b.created_at.localeCompare(a.created_at))
