@@ -24,7 +24,7 @@ const ACT: Record<string, { l: string; c: string }> = {
   escalated: { l: 'Passed to staff', c: '#DF2F4A' }, skipped: { l: 'No action', c: '#C4C4C4' },
 }
 const DAYS: [string, string][] = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']]
-const VOICES = [{ v: 'Polly.Amy-Neural', l: 'Amy — British, female' }, { v: 'Polly.Brian-Neural', l: 'Brian — British, male' }, { v: 'Polly.Emma-Neural', l: 'Emma — British, female' }, { v: 'Polly.Arthur-Neural', l: 'Arthur — British, male' }]
+const VOICES = [{ v: 'Polly.Amy-Generative', l: 'Amy: British, female (most natural)' }, { v: 'Polly.Brian-Generative', l: 'Brian: British, male (most natural)' }, { v: 'Google.en-GB-Chirp3-HD-Aoede', l: 'Aoede: British, female (most natural)' }, { v: 'Google.en-GB-Chirp3-HD-Charon', l: 'Charon: British, male (most natural)' }, { v: 'Polly.Amy-Neural', l: 'Amy — British, female' }, { v: 'Polly.Brian-Neural', l: 'Brian — British, male' }, { v: 'Polly.Emma-Neural', l: 'Emma — British, female' }, { v: 'Polly.Arthur-Neural', l: 'Arthur — British, male' }]
 const TZ = TIMEZONES
 const when = (d: string) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
