@@ -1,6 +1,10 @@
 // Public "one link for everything" page. Landlords, tenants, representatives, a meeting and WhatsApp in one place; tap a heading and it opens.
 // The token is the company's usual link token (the same one the landlords and representatives pages use), so every company gets its own page.
 import type { Metadata } from 'next'
+import { getListings, money, bedLabel, titleCase } from '@/lib/listings'
+
+// The property list is read live, so new homes appear here without a new deploy.
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = { title: 'NOVOURQ', description: 'Landlords, tenants, representatives, meetings and WhatsApp.' }
 
@@ -25,12 +29,13 @@ const CSS = `
 .hb .go.o{background:#fff;color:${NAVY};border:1.5px solid ${NAVY}}
 `
 
-function Section({ n, title, text, label, href, open }: { n: string; title: string; text: string; label: string; href: string; open?: boolean }) {
+function Section({ n, title, text, label, href, open, children }: { n: string; title: string; text: string; label: string; href: string; open?: boolean; children?: React.ReactNode }) {
   return (
     <details open={open}>
       <summary><span className="n">{n}</span><span className="t">{title}</span><span className="c" /></summary>
       <div style={{ padding: '0 4px 24px 42px' }}>
         <div style={{ fontSize: 14.5, color: MUTED, lineHeight: 1.65, marginBottom: 16 }}>{text}</div>
+        {children}
         <a className="go" href={href}>{label}</a>
       </div>
     </details>
@@ -39,6 +44,8 @@ function Section({ n, title, text, label, href, open }: { n: string; title: stri
 
 export default async function HelloPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
+  const homes = await getListings().catch(() => [])
+  const shown = homes.slice(0, 6)
   return (
     <div className="hb" style={{ minHeight: '100vh', background: '#fff', fontFamily: "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif", color: INK }}>
       <style>{CSS}</style>
@@ -54,8 +61,22 @@ export default async function HelloPage({ params }: { params: Promise<{ token: s
         <div style={{ fontSize: 11.5, letterSpacing: 2.5, color: '#98A2B3', fontWeight: 600, marginBottom: 10 }}>HOW CAN WE HELP</div>
         <Section n="01" title="Landlords" text="Existing landlords sign in to your owners portal. New landlords can enquire about Guaranteed Rent, Short Let Partnership or property management." label="Open the landlords page" href={`/landlords/${token}`} />
         <Section n="02" title="Tenants" text="Existing tenants use the tenants portal, and anyone looking for a home can view our properties." label="Open the tenants page" href="/tenants" />
-        <Section n="03" title="Representatives of NOVOURQ" text="Staff and agents sign in here. New agents looking for a career at NOVOURQ can sign up." label="Open the representatives page" href={`/representatives/${token}`} />
-        <Section n="04" title="Book a meeting" text="Choose a time that suits you using our online booking system." label="Book a meeting" href="/meeting" />
+        <Section n="03" title="Properties for rent" text={homes.length ? `${homes.length} ${homes.length === 1 ? 'home' : 'homes'} available now. Tap one to see photos and book a viewing.` : 'See our available homes, with photos and online viewing bookings.'} label="See all properties for rent" href="/homes">
+          {shown.length > 0 && (
+            <div style={{ marginBottom: 16, borderTop: `1px solid ${LINE}` }}>
+              {shown.map(h => (
+                <a key={h.id} href={`/homes/${h.slug}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '12px 2px', borderBottom: `1px solid ${LINE}`, textDecoration: 'none', color: INK, fontSize: 14 }}>
+                  <span style={{ fontWeight: 600, color: NAVY }}>{titleCase(h.name || h.address)}{h.bedrooms ? <span style={{ fontWeight: 400, color: MUTED }}> · {bedLabel(h.bedrooms)}</span> : null}</span>
+                  <span style={{ color: MUTED, whiteSpace: 'nowrap' }}>{h.rent != null ? `${money(h.rent, h.currency)} / month` : ''}</span>
+                </a>
+              ))}
+              {homes.length > shown.length && <div style={{ fontSize: 13, color: MUTED, padding: '10px 2px' }}>and {homes.length - shown.length} more</div>}
+            </div>
+          )}
+        </Section>
+        <Section n="04" title="Representatives of NOVOURQ" text="Staff and agents sign in here. New agents looking for a career at NOVOURQ can sign up." label="Open the representatives page" href={`/representatives/${token}`} />
+        <Section n="05" title="Book a meeting" text="Choose a time that suits you using our online booking system." label="Book a meeting" href="/meeting" />
+        <Section n="06" title="Brochure" text="Read about NOVOURQ, our services and how we work with landlords and tenants." label="Open the brochure" href="/services/NOVOURQ_Brochure.pdf" />
         <div style={{ marginTop: 30, border: `1px solid ${LINE}`, borderRadius: 6, padding: '22px 22px 22px', background: '#F9FAFB' }}>
           <div style={{ fontWeight: 600, fontSize: 16, color: NAVY }}>Message us on WhatsApp</div>
           <div style={{ fontSize: 14, color: MUTED, margin: '6px 0 16px', lineHeight: 1.6 }}>Ask a question or report a repair. Our assistant Ivy replies.</div>
