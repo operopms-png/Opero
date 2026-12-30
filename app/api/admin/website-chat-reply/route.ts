@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
   const from = await staffLabel(staff.staffId, staff.email)
 
-  const crt = await (await import('@/lib/dept-route')).deptRoute(staff.businessId, 'contact')
+  const crt = await (await import('@/lib/dept-route')).senderRoute(staff.businessId, staff.staffId, staff.email, 'contact')
   const result: any = await sendEmail(
     chat.email,
     `Your enquiry with ${company}`,

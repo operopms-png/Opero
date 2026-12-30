@@ -4,7 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
-  { date: '2026-12-30', title: 'More email addresses', text: 'General messages to clients and customers and acquisition emails now use contact.us@, finance emails use finance@, admin alerts use admin@, and invoices come from billing@.' },
+  { date: '2026-12-30', title: 'More email addresses', text: 'Emails the owner, an Admin or a Co Founder send by hand (CRM emails, website chat replies) come from management@; general messages to clients and customers and acquisition emails use contact.us@, finance emails use finance@, admin alerts use admin@, and invoices come from billing@.' },
   { date: '2026-12-30', title: 'Emails by department', text: 'Maintenance emails now come from and reply to upkeep@, careers from career@, marketing from hello@, signing links and landlord, partner and tenant agreements from leasing@, rent reminders and statements from billing@, with management@ as the general reply-to.' },
   { date: '2026-12-30', title: 'Repairs texted to contractors', text: 'Contractors now have an Area, and a new repair in Property Management is drafted as a short text to the contractor who covers that area (for example Tom in Montego Bay); it waits in AI Approvals and only goes out when you press Approve, by text once Texts are connected and by email until then.' },
   { date: '2026-12-30', title: 'Partners see landlord payments', text: 'On Landlord Payments, a new Show to partners tick lets the partners linked to that property see the payment and its receipt in their portal. The Holy Trinity and The Holy Ghost can record one too.' },

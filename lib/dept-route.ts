@@ -21,3 +21,17 @@ export async function deptRoute(businessId: string, dept: Dept): Promise<{ addre
     return { address, replyTo: address, from: deptFrom((s as any)?.company_name || 'NOVOURQ', address) }
   } catch { return {} }
 }
+
+// Emails a person sends by hand from the portal: when the sender is on the management side (the account owner, an
+// Admin or a Co Founder) they go out under management@; everyone else's use the department the email belongs to.
+export async function senderRoute(businessId: string, staffId: string, staffEmail: string | null | undefined, dept: Dept) {
+  let management = staffId === businessId
+  if (!management && staffEmail) {
+    try {
+      const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+      const { data } = await db.from('team_members').select('role').eq('user_id', businessId).ilike('email', staffEmail).limit(1)
+      management = /^(admin|co[\s-]?founder)$/i.test(String(data?.[0]?.role ?? '').trim())
+    } catch { /* keep the department address */ }
+  }
+  return deptRoute(businessId, management ? 'management' : dept)
+}
