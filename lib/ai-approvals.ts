@@ -177,7 +177,14 @@ export async function executeAiAction(action: { user_id: string; action_type: st
   }
   if (action.action_type === 'owner_report') return emailOut(p.to, p.subject || 'Your monthly property report', body, action.user_id)
   if (action.action_type === 'cleaning_instruction') return emailOut(p.to, p.subject || 'Cleaning instructions', body, action.user_id)
-  if (action.action_type === 'maintenance_instruction') return emailOut(p.to, p.subject || 'Maintenance request', body, action.user_id)
+  if (action.action_type === 'maintenance_instruction') {
+    // A contractor with a phone is texted; otherwise (or if Texts are not connected) the same message is emailed.
+    if (p.phone) {
+      const { sendContractorRequest } = await import('./ai-contractors')
+      return sendContractorRequest(action.user_id, p, body, (to, subject, b) => emailOut(to, subject, b, action.user_id))
+    }
+    return emailOut(p.to, p.subject || 'Maintenance request', body, action.user_id)
+  }
 
   if (action.action_type === 'rate_change') {
     // The approved text is the new nightly rate. Staff can change the number before approving.

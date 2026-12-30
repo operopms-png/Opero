@@ -22,7 +22,7 @@ export default function VendorsView({ module: MODULE = 'dev', label: LABEL = 'De
   const [showWO, setShowWO] = useState(false)
   const [showContractor, setShowContractor] = useState(false)
   const [wo, setWo] = useState({title:'',description:'',contractor_id:'',priority:'Medium',property:''})
-  const [con, setCon] = useState({name:'',email:'',phone:'',type:'Cleaner',company:''})
+  const [con, setCon] = useState({name:'',email:'',phone:'',type:'Cleaner',company:'',area:''})
 
   useEffect(()=>{
     supabase.auth.getUser().then(async ({data:{user}})=>{
@@ -59,7 +59,7 @@ export default function VendorsView({ module: MODULE = 'dev', label: LABEL = 'De
     const {error} = await supabase.from('vendor_contractors').insert([{...con,user_id:user ? await getAccountId(user) : undefined,module:MODULE,status:'Active'}])
     setSaving(false)
     if(error){alert(error.message);return}
-    setCon({name:'',email:'',phone:'',type:'Cleaner',company:''})
+    setCon({name:'',email:'',phone:'',type:'Cleaner',company:'',area:''})
     setShowContractor(false)
     await loadAll(user!.id)
   }
@@ -178,6 +178,7 @@ export default function VendorsView({ module: MODULE = 'dev', label: LABEL = 'De
                 <div><div style={{fontSize:12,fontWeight:600,color:'#344054',marginBottom:4}}>Company</div><input value={con.company} onChange={e=>setCon({...con,company:e.target.value})} placeholder="Smith Plumbing Ltd" style={{width:'100%',padding:'9px 12px',border:'1px solid #D0D5DD',borderRadius:8,fontSize:13,fontFamily:'inherit',outline:'none',boxSizing:'border-box'}}/></div>
                 <div><div style={{fontSize:12,fontWeight:600,color:'#344054',marginBottom:4}}>Email</div><input value={con.email} onChange={e=>setCon({...con,email:e.target.value})} placeholder="john@example.com" style={{width:'100%',padding:'9px 12px',border:'1px solid #D0D5DD',borderRadius:8,fontSize:13,fontFamily:'inherit',outline:'none',boxSizing:'border-box'}}/></div>
                 <div><div style={{fontSize:12,fontWeight:600,color:'#344054',marginBottom:4}}>Phone</div><input value={con.phone} onChange={e=>setCon({...con,phone:e.target.value})} placeholder="+44 7700 900000" style={{width:'100%',padding:'9px 12px',border:'1px solid #D0D5DD',borderRadius:8,fontSize:13,fontFamily:'inherit',outline:'none',boxSizing:'border-box'}}/></div>
+                <div><div style={{fontSize:12,fontWeight:600,color:'#344054',marginBottom:4}}>Area (places they cover)</div><input value={con.area} onChange={e=>setCon({...con,area:e.target.value})} placeholder="Montego Bay, St James" style={{width:'100%',padding:'9px 12px',border:'1px solid #D0D5DD',borderRadius:8,fontSize:13,fontFamily:'inherit',outline:'none',boxSizing:'border-box'}}/></div>
                 <div><div style={{fontSize:12,fontWeight:600,color:'#344054',marginBottom:4}}>Type</div><select value={con.type} onChange={e=>setCon({...con,type:e.target.value})} style={{width:'100%',padding:'9px 12px',border:'1px solid #D0D5DD',borderRadius:8,fontSize:13,fontFamily:'inherit',outline:'none',background:'#fff',boxSizing:'border-box'}}>{VENDOR_TYPES.map(t=><option key={t}>{t}</option>)}</select></div>
               </div>
               <div style={{display:'flex',gap:8}}><button onClick={addContractor} disabled={saving} style={{padding:'9px 20px',borderRadius:8,border:'none',background:ACCENT,color:'#fff',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit',opacity:saving?0.6:1}}>{saving?'Saving…':'Add contractor'}</button><button onClick={()=>setShowContractor(false)} style={{padding:'9px 20px',borderRadius:8,border:'1px solid #D0D5DD',background:'#fff',fontSize:13,cursor:'pointer',fontFamily:'inherit',color:'#344054'}}>Cancel</button></div>
@@ -188,7 +189,7 @@ export default function VendorsView({ module: MODULE = 'dev', label: LABEL = 'De
               </div>
               {contractors.length===0?(<div style={{textAlign:'center',padding:60,color:'#98A2B3'}}><div style={{fontSize:40,marginBottom:12}}>👷</div><div style={{fontSize:15,fontWeight:600,color:'#323338',marginBottom:6}}>No contractors yet</div><div style={{fontSize:13}}>Add your first contractor to start assigning work orders.</div></div>):contractors.map(c=>(
                 <div key={c.id} style={{display:'grid',gridTemplateColumns:'1fr 140px 140px 120px 80px 80px',padding:'14px 20px',borderBottom:'1px solid #F2F4F7',alignItems:'center',gap:8}}>
-                  <div style={{display:'flex',alignItems:'center',gap:10}}><div style={{width:32,height:32,borderRadius:'50%',background:ACCENT+'18',display:'flex',alignItems:'center',justifyContent:'center',fontSize:12,fontWeight:700,color:ACCENT}}>{c.name.charAt(0)}</div><div><div style={{fontSize:13,fontWeight:500,color:'#323338'}}>{c.name}</div><div style={{fontSize:11,color:'#667085'}}>{c.email}</div></div></div>
+                  <div style={{display:'flex',alignItems:'center',gap:10}}><div style={{width:32,height:32,borderRadius:'50%',background:ACCENT+'18',display:'flex',alignItems:'center',justifyContent:'center',fontSize:12,fontWeight:700,color:ACCENT}}>{c.name.charAt(0)}</div><div><div style={{fontSize:13,fontWeight:500,color:'#323338'}}>{c.name}</div><div style={{fontSize:11,color:'#667085'}}>{c.email}{c.area?(c.email?' · ':'')+c.area:''}</div></div></div>
                   <span style={{fontSize:12,fontWeight:600,color:'#344054',background:'#F2F4F7',padding:'3px 8px',borderRadius:4,display:'inline-block'}}>{c.type}</span>
                   <span style={{fontSize:13,color:'#667085'}}>{c.company||'—'}</span>
                   <span style={{fontSize:13,color:'#344054'}}>{c.phone||'—'}</span>

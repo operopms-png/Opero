@@ -86,6 +86,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await queuePackFromReply(c, r.text)
     r.text = await addPackPhotosFromReply(c, r.text)
     r.text = await attachRepairFileFromReply(c, r.text)
+    r.text = await addContractorFromReply(c, r.text)
     r.text = await recordLandlordPaymentFromReply(c, r.text)
     r.text = await queueWhatsAppFromReply(c, r.text)
     r.text = await roadFromReply(c, r.text)
@@ -210,6 +211,21 @@ async function attachRepairFileFromReply(c: NonNullable<Awaited<ReturnType<typeo
     if (!r.ok) return clean + `\n\n(I could not attach the file: ${r.error})`
     return clean + `\n\nAttached ${r.summary}. Check or change who sees it in Human Intelligence Hub → Maintenance Board → open the repair → Invoices.`
   } catch (e: any) { return clean + `\n\n(I could not attach the file: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added the [[ADD_CONTRACTOR …]] line, add the contractor to the Contractors list (admins only). Nothing is sent to them.
+async function addContractorFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  const m = text.match(/\[\[ADD_CONTRACTOR((?:"[^"]*"|[^\]"])*)\]\]/)
+  if (!m) return text
+  const clean = text.replace(/\s*\[\[ADD_CONTRACTOR(?:"[^"]*"|[^\]"])*\]\]\s*/g, '\n').trim()
+  const arg = (k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+  if (!(c as any).isAdmin) return clean + '\n\n(Only an admin can add a contractor.)'
+  try {
+    const { addContractor } = await import('@/lib/ai-contractors')
+    const r = await addContractor(c.businessId, { name: arg('name'), phone: arg('phone'), email: arg('email'), type: arg('type'), company: arg('company'), area: arg('area') })
+    if (!r.ok) return clean + `\n\n(I could not add the contractor: ${r.error})`
+    return clean + `\n\nDone: ${r.summary}. Check it in Human Intelligence Hub → Property Management → Operations → Contractors.`
+  } catch (e: any) { return clean + `\n\n(I could not add the contractor: ${e?.message || 'something went wrong'})` }
 }
 
 // If the AI added the [[WHATSAPP_SEND …]] line, queue the WhatsApp message for approval (nothing is sent until a person approves it in AI Approvals).

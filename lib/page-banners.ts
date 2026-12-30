@@ -91,7 +91,7 @@ const MODULE_PAGES: Record<string, B> = {
   crm: { title: 'CRM', text: 'Enquiries, contacts and deals for this part of the business, with follow-ups.' },
   service: { title: 'Service', text: 'Support tickets and requests from tenants, guests and owners, and how each was resolved.' },
   marketing: { title: 'Marketing', text: 'Campaigns, content and lead sources for this part of the business.' },
-  vendors: { title: 'Vendors', text: 'Contractors and suppliers you use, with work orders and costs.' },
+  vendors: { title: 'Vendors', text: 'Contractors and suppliers you use, with work orders and costs. Add a phone and the area they cover: new repairs there are drafted to them as a text for you to approve.' },
 }
 export function bannerFor(path: string): B | null {
   const p = path.replace(/\/+$/, '')
