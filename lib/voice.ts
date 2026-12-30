@@ -76,7 +76,7 @@ export async function runCommand(c: Caller, text: string, history: { role: 'user
 
 // The speaker says "Novourq, ..." to give an instruction instead of dictating. Speech engines
 // often mishear the name, so the common mishearings are accepted too.
-const WAKE = /^\s*(?:hey|hi|ok|okay)?\s*,?\s*(?:novourq|novork|no\s?vork|nova\s?q|nova\s?cue|novo\s?q|novo\s?cue|nuvorq|novourk)\b[\s,.:;!-]*/i
+const WAKE = /^\s*(?:hey|hi|ok|okay)?\s*,?\s*(?:ivy|ivey|novourq|novork|no\s?vork|nova\s?q|nova\s?cue|novo\s?q|novo\s?cue|nuvorq|novourk)\b[\s,.:;!-]*/i
 export function stripWake(raw: string): string | null {
   return WAKE.test(raw) ? raw.replace(WAKE, '').trim() : null
 }

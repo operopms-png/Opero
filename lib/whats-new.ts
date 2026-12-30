@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-30', title: 'Ivy talks like Jarvis', text: 'Say Ivy to start voice, watch the new glowing orb react as it listens, thinks and speaks, and hear a spoken brief of what needs you and what Ivy handled on your first call each day.' },
   { date: '2026-12-30', title: 'Ivy', text: 'The AI is now called Ivy for everyone, NOVOURQ staff included, instead of The Holy Trinity or Novourq Cloud AI.' },
   { date: '2026-12-30', title: 'AI answers WhatsApp by itself', text: 'On Human Intelligence Hub, Clients and sales, WhatsApp, a new tick lets The Holy Trinity answer messages on the linked company number, hand anything about money or complaints to the team, and stay quiet once a person replies. It knows tenants by their number, files their messages and logs repairs they report.' },
   { date: '2026-12-30', title: 'More email addresses', text: 'Emails the owner, an Admin or a Co Founder send by hand (CRM emails, website chat replies) come from management@; general messages to clients and customers and acquisition emails use contact.us@, finance emails use finance@, admin alerts use admin@, and invoices come from billing@.' },

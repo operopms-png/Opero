@@ -1,13 +1,14 @@
 'use client'
 // Voice anywhere in the portal. Hold Ctrl+Shift+Space (or tap the mic) and talk: the words are
 // tidied by the AI (no ums, corrections resolved, punctuation added, your dictionary applied)
-// and typed into whichever box you were in. Start with "Novourq, ..." to give an instruction
+// and typed into whichever box you were in. Start with "Ivy, ..." (or "Novourq, ...") to give an instruction
 // instead. Never types into password boxes.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import AiMark from '@/components/ai/AiMark'
 import { TrinitySpin } from '@/components/ai/TrinityShield'
+import IvyOrb from '@/components/ai/IvyOrb'
 import { speak, stopSpeech, unlockSpeech, canSpeak, setGender } from '@/lib/speak'
 
 type Editable = HTMLInputElement | HTMLTextAreaElement | HTMLElement
@@ -162,7 +163,7 @@ export default function VoiceDictation({ portal = false }: { portal?: boolean })
     } catch {
       convo.current = false
       if (call.current) hangUp()
-      say('Could not reach Novourq. Check your connection and try again.', 'err')
+      say('Could not reach Ivy. Check your connection and try again.', 'err')
     } finally {
       setState('idle'); setLive('')
     }
@@ -234,6 +235,26 @@ export default function VoiceDictation({ portal = false }: { portal?: boolean })
     if (followUp) setTimeout(() => { if (stateRef.current === 'listening' && !heard.current) stop() }, 9000)
   }
 
+  // Spoken morning brief: the first call of each day reads out what needs you and what Ivy handled since yesterday.
+  async function briefing(): Promise<string> {
+    try {
+      const today = new Date().toISOString().slice(0, 10)
+      if (localStorage.getItem('ivy-brief-date') === today) return ''
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) return ''
+      const r = await fetch('/api/ai-briefing', { headers: { Authorization: `Bearer ${session.access_token}` } })
+      if (!r.ok) return ''
+      const d = await r.json()
+      try { localStorage.setItem('ivy-brief-date', today) } catch {}
+      const items: { label: string; count: number }[] = (d.items || []).slice(0, 3)
+      const h = new Date().getHours()
+      const hello = h < 12 ? 'Good morning.' : h < 18 ? 'Good afternoon.' : 'Good evening.'
+      const need = items.length ? `${items.length === 1 ? 'One thing needs' : 'A few things need'} you. ${items.map(i => `${i.count} ${i.label.charAt(0).toLowerCase() + i.label.slice(1)}`).join('. ')}.` : 'Nothing needs you right now.'
+      const did = d.did > 0 ? ` I have handled ${d.did} ${d.did === 1 ? 'thing' : 'things'} since yesterday.` : ''
+      return `${hello} ${need}${did} What would you like to do?`
+    } catch { return '' }
+  }
+
   function startCall() {
     if (stateRef.current !== 'idle' || call.current) return
     unlockSpeech(); stopSpeech()
@@ -246,7 +267,12 @@ export default function VoiceDictation({ portal = false }: { portal?: boolean })
     navigator.mediaDevices.getUserMedia({ audio: true }).then(st => { callStream.current = st }).catch(() => { hangUp(); say('Allow the microphone in your browser to use voice.', 'err') })
     try { (navigator as any).wakeLock?.request('screen').then((l: any) => { wake.current = l }).catch(() => {}) } catch {}
     setSpeaking(true)
-    speak('Hi, Novourq here. What can I do for you?', () => { setSpeaking(false); if (call.current) start(true) })
+    const open = (text: string) => { if (!call.current) return; setLastAi(text); speak(text, () => { setSpeaking(false); if (call.current) start(true) }) }
+    if (portal) open('Hi, Ivy here. How can I help?')
+    else briefing().then(b => {
+      if (b) { try { hist.current = [{ role: 'assistant', content: b } as any] } catch {} }
+      open('Hi, Ivy here. ' + (b || 'What can I do for you?'))
+    })
   }
   function hangUp() {
     call.current = false; convo.current = false; cancelled.current = true
@@ -291,14 +317,12 @@ export default function VoiceDictation({ portal = false }: { portal?: boolean })
     const status = speaking ? 'Speaking' : listening ? 'Listening' : 'Thinking'
     const mm = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0')
     return (
-      <div role="dialog" aria-label="Call with Novourq" className="nvq-call" style={{ position: 'fixed', right: 'max(18px, env(safe-area-inset-right, 0px))', bottom: 'max(18px, env(safe-area-inset-bottom, 0px))', zIndex: 9000, width: 'min(340px, calc(100vw - 36px))', background: '#0B1B45', color: '#fff', borderRadius: 18, padding: 16, boxShadow: '0 12px 36px rgba(7,18,48,.5)', fontFamily: 'inherit' }}>
+      <div role="dialog" aria-label="Call with Ivy" className="nvq-call" style={{ position: 'fixed', right: 'max(18px, env(safe-area-inset-right, 0px))', bottom: 'max(18px, env(safe-area-inset-bottom, 0px))', zIndex: 9000, width: 'min(340px, calc(100vw - 36px))', background: '#0B1B45', color: '#fff', borderRadius: 18, padding: 16, boxShadow: '0 12px 36px rgba(7,18,48,.5)', fontFamily: 'inherit' }}>
         <style>{`@media (max-width:600px){.nvq-call{left:0!important;right:0!important;bottom:0!important;width:auto!important;border-radius:18px 18px 0 0!important;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))!important}.nvq-call button{width:56px!important;height:56px!important}}@media (prefers-reduced-motion:no-preference){.nvq-live .nvq-bar{transform-origin:center;animation:nvqw .9s ease-in-out infinite}.nvq-live .nvq-bar:nth-child(2){animation-delay:.15s}.nvq-live .nvq-bar:nth-child(3){animation-delay:.3s}.nvq-live .nvq-bar:nth-child(4){animation-delay:.45s}.nvq-live .nvq-bar:nth-child(5){animation-delay:.6s}}@keyframes nvqw{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}`}</style>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span className={status === 'Thinking' ? '' : 'nvq-live'} style={{ width: 44, height: 44, borderRadius: '50%', display: 'grid', placeItems: 'center', flex: 'none', background: 'linear-gradient(135deg,#7fe4ff,#3a8bff)', color: '#fff' }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path className="nvq-bar" d="M4 10v4" /><path className="nvq-bar" d="M8 6v12" /><path className="nvq-bar" d="M12 3v18" /><path className="nvq-bar" d="M16 7v10" /><path className="nvq-bar" d="M20 10v4" /></svg>
-          </span>
+          <IvyOrb size={52} state={speaking ? 'speaking' : listening ? 'listening' : 'thinking'} />
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 14, fontWeight: 700 }}>The Holy Trinity</div>
+            <div style={{ fontSize: 14, fontWeight: 700 }}>Ivy</div>
             <div style={{ fontSize: 12, color: '#9FC4F5', fontVariantNumeric: 'tabular-nums' }}>On call {mm} · {status}</div>
           </div>
           <button type="button" onClick={hangUp} aria-label="Hang up" title="Hang up" style={{ width: 44, height: 44, borderRadius: '50%', border: 0, background: '#E5484D', color: '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center', flex: 'none' }}>
@@ -308,7 +332,7 @@ export default function VoiceDictation({ portal = false }: { portal?: boolean })
         {(live || lastUser || lastAi) && (
           <div style={{ marginTop: 12, fontSize: 13, lineHeight: 1.5, display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 190, overflowY: 'auto' }}>
             {(live || lastUser) && <div style={{ color: '#CFE0FA' }}><span style={{ opacity: .6 }}>You: </span>{live || lastUser}</div>}
-            {lastAi && !live && <div><span style={{ opacity: .6 }}>Novourq: </span>{lastAi}</div>}
+            {lastAi && !live && <div><span style={{ opacity: .6 }}>Ivy: </span>{lastAi}</div>}
           </div>
         )}
         <div style={{ marginTop: 10, fontSize: 11.5, color: '#9FC4F5' }}>Speak naturally. Say "goodbye" or tap the red button to end. Money and contracts still need your approval.</div>
@@ -341,7 +365,7 @@ export default function VoiceDictation({ portal = false }: { portal?: boolean })
         onClick={() => { if (speaking) { convo.current = false; stopSpeech(); setSpeaking(false) } else if (listening) { convo.current = false; stop() } else startCall() }}
         disabled={state === 'working'}
         aria-label={listening ? 'Stop The Holy Ghost' : 'The Holy Ghost'}
-        title={listening ? 'Tap to finish' : 'Tap to talk to Novourq like a phone call. To dictate into a box, hold Ctrl+Shift+Space'}
+        title={listening ? 'Tap to finish' : 'Tap to talk to Ivy like a phone call. To dictate into a box, hold Ctrl+Shift+Space'}
         style={{ height: 46, borderRadius: 23, border: 0, cursor: 'pointer', color: '#0B1B45', background: '#BFDDF7', padding: '0 18px 0 4px', display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'inherit', fontSize: 13, fontWeight: 700, boxShadow: listening ? '0 0 0 5px rgba(229,72,77,.25), 0 6px 18px rgba(11,27,69,.25)' : '0 6px 18px rgba(11,27,69,.25)', opacity: state === 'working' ? 0.6 : 1 }}>
         {!listening && <span style={{ width: 40, height: 40, display: 'grid', placeItems: 'center', flexShrink: 0 }}><TrinitySpin size={54} fast={state === 'working' || speaking} /></span>}
         {listening && <span style={{ width: 30, height: 30, borderRadius: '50%', display: 'grid', placeItems: 'center', color: '#fff', background: '#E5484D' }}>

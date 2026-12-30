@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
   let out: Record<string, unknown>
   if (wake !== null) {
     kind = 'command'
-    if (!wake) return bad('I heard the name but no instruction. Try "Novourq, what is overdue?"')
+    if (!wake) return bad('I heard the name but no instruction. Try "Ivy, what is overdue?"')
     const text = call ? wake : await tidy(wake, dict, 'an instruction to a property management assistant')
     const r = await runCommand(c, text, history, call)
     out = { mode: 'command', text, reply: r.reply, tasks: r.tasks, actions: r.actions }

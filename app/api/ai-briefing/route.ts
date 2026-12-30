@@ -72,5 +72,6 @@ export async function GET(req: NextRequest) {
 
   const rank = { urgent: 0, soon: 1, info: 2 }
   items.sort((a, b) => rank[a.level] - rank[b.level])
-  return NextResponse.json({ date: today, items })
+  const did = await rows(db.from('ai_activity_log').select('id').eq('user_id', biz).gte('created_at', new Date(Date.now() - 86400000).toISOString()).limit(500))
+  return NextResponse.json({ date: today, items, did: did.length })
 }
