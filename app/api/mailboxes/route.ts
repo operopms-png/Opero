@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient } from '@/lib/admin-auth'
 import { processNewEmails } from '@/lib/receptionist'
+import { isPlatformOwnerEmail } from '@/lib/platform-owner'
 import { getFormat, formatEmail, listTemplates, saveTemplate, setDefaultTemplate, deleteTemplate } from '@/lib/email-format'
 import { getCaller, canAccess, PUBLIC_COLS, encrypt, testConnection, syncMailbox, sendFromMailbox, setSeen, fetchAttachment, friendlyError, folderPath } from '@/lib/mailbox'
 
@@ -58,7 +59,8 @@ export async function GET(req: NextRequest) {
 
   if (sp.get('messages')) {
     const which = sp.get('messages')!
-    const ids = which === 'all' ? mine.map(m => m.id) : mine.filter(m => m.id === which).map(m => m.id)
+    // All mailboxes is the business inbox only: a private mailbox never mixes in. 'private' is every private mailbox (Admin Personal → My Email).
+    const ids = which === 'all' ? mine.filter(m => m.kind !== 'private').map(m => m.id) : which === 'private' ? mine.filter(m => m.kind === 'private').map(m => m.id) : mine.filter(m => m.id === which).map(m => m.id)
     if (!ids.length) return NextResponse.json({ messages: [] })
     let q = serviceClient.from('mailbox_messages').select('id,mailbox_id,folder,from_name,from_email,to_list,subject,snippet,date,seen,attachments,ai_category,ai_status,sent_by').in('mailbox_id', ids).eq('folder', sp.get('folder') || 'INBOX').order('date', { ascending: false }).limit(60)
     if (sp.get('before')) q = q.lt('date', sp.get('before')!)
@@ -81,7 +83,7 @@ export async function GET(req: NextRequest) {
     team = data ?? []
   }
   const templates = await listTemplates(c.businessId)
-  return NextResponse.json({ mailboxes: mine.map(m => ({ ...m, unread: unread[m.id] ?? 0 })), isAdmin: c.isAdmin, team, templates, me: { name: c.name } })
+  return NextResponse.json({ mailboxes: mine.map(m => ({ ...m, unread: unread[m.id] ?? 0 })), isAdmin: c.isAdmin, isOwner: isPlatformOwnerEmail(c.email) && c.uid === c.businessId, team, templates, me: { name: c.name } })
 }
 
 export async function POST(req: NextRequest) {

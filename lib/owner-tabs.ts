@@ -25,6 +25,7 @@ export const INTERNAL_TABS: InternalTab[] = [
 ]
 export const PERSONAL_TABS: { href: string; label: string; icon: string }[] = [
   { href: '/staff-centre/platform/money', label: 'My Money', icon: 'calculator' },
+  { href: '/staff-centre/platform/mail', label: 'My Email', icon: 'mail' },
 ]
 export const INTERNAL_KEYS = INTERNAL_TABS.map(t => t.key)
 export const tabByKey = (k: string) => INTERNAL_TABS.find(t => t.key === k)

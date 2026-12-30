@@ -7,6 +7,7 @@
 // and its branded footer is added on send -- admins manage templates under
 // Mailbox settings → Email templates; staff pick one when writing.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
 import { C, CrmPage, Modal, Pill, Avatar, btn, input, label } from '../../../components/crm/Page'
 import { DEFAULT_FORMAT, footerHtml, type EmailTemplate } from '../../../lib/email-format-shared'
@@ -66,13 +67,16 @@ const kb = (n: number) => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.
 type Draft = { from: string; to: string; cc: string; subject: string; body: string; template_id?: string; footer_override?: string | null; footerRev?: number; toName?: string | null; reply_to_message_id?: string; quoted?: string; files: { filename: string; content: string; contentType: string; size: number }[] }
 
 export default function EmailPage() {
+  // Admin Personal → My Email (/staff-centre/platform/mail) shows only the owner's private mailboxes; the Email page never mixes them into All mailboxes.
+  const personal = !!usePathname()?.startsWith('/staff-centre/platform/mail')
+  const [isOwner, setIsOwner] = useState(false)
   const [loading, setLoading] = useState(true)
   const FOLDER_LABEL: Record<string, string> = { INBOX: 'Inbox', Drafts: 'Drafts', Sent: 'Sent', Archive: 'Archive', Spam: 'Spam', Trash: 'Trash' }
   const [boxes, setBoxes] = useState<any[]>([])
   const [isAdmin, setIsAdmin] = useState(false)
   const [team, setTeam] = useState<any[]>([])
   const [view, setView] = useState<'mail' | 'settings' | 'templates'>('mail')
-  const [box, setBox] = useState<string>('all')
+  const [box, setBox] = useState<string>(personal ? 'private' : 'all')
   const [folder, setFolder] = useState<string>('INBOX')
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [q, setQ] = useState('')
@@ -125,7 +129,10 @@ export default function EmailPage() {
 
   const connected = boxes.filter(b => b.status === 'connected')
   const byId = (id: string) => boxes.find(b => b.id === id)
-  const current = box === 'all' ? null : byId(box)
+  const current = box === 'all' || box === 'private' ? null : byId(box)
+  // Private mailboxes: the owner sees them only in Admin Personal → My Email; other staff keep theirs on this page under Private.
+  const showPrivateHere = !personal && !isOwner
+  const businessBoxes = boxes.filter(b => b.kind !== 'private')
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(''), 5000) }
 
   useEffect(() => {
@@ -139,7 +146,7 @@ export default function EmailPage() {
 
   async function loadBoxes() {
     const d = await api('')
-    setBoxes(d.mailboxes); setIsAdmin(d.isAdmin); setTeam(d.team ?? [])
+    setBoxes(d.mailboxes); setIsAdmin(d.isAdmin); setIsOwner(!!d.isOwner); setTeam(d.team ?? [])
     if (d.templates?.length) setTemplates(d.templates); if (d.me) setMe(d.me)
     return d.mailboxes as any[]
   }
@@ -202,7 +209,7 @@ export default function EmailPage() {
 
   function compose(kind: 'new' | 'reply' | 'replyAll' | 'forward') {
     caret.current = null
-    const fromId = (msg && byId(msg.mailbox_id)?.status === 'connected') ? msg.mailbox_id : (current?.status === 'connected' ? current.id : connected[0]?.id)
+    const fromId = (msg && byId(msg.mailbox_id)?.status === 'connected') ? msg.mailbox_id : (current?.status === 'connected' ? current.id : (connected.find(b => personal ? b.kind === 'private' : b.kind !== 'private') ?? connected[0])?.id)
     if (!fromId) { flash('Connect a mailbox first (Mailbox settings).'); return }
     if (kind === 'new' || !msg) { setDraft({ from: fromId, to: '', cc: '', subject: '', body: formatted(), template_id: defaultT.id, files: [] }); return }
     const me = (byId(msg.mailbox_id)?.email ?? '').toLowerCase()
@@ -243,7 +250,8 @@ export default function EmailPage() {
     setDraft({ ...draft, files: [...draft.files, ...added] })
   }
 
-  const totalUnread = boxes.reduce((s, b) => s + (b.unread || 0), 0)
+  const totalUnread = businessBoxes.reduce((s, b) => s + (b.unread || 0), 0)
+  const privateUnread = boxes.filter(b => b.kind === 'private').reduce((s, b) => s + (b.unread || 0), 0)
   const frameDoc = useMemo(() => {
     if (!msg) return ''
     const body = msg.body_html || `<pre style="white-space:pre-wrap;font-family:inherit;margin:0">${esc(msg.body_text || '')}</pre>`
@@ -290,32 +298,46 @@ export default function EmailPage() {
           </div>
           <button onClick={() => compose('new')} style={{ ...btn('gold'), justifyContent: 'center', marginBottom: 14 }}>+ New email</button>
           <div style={{ fontSize: 12, color: C.muted, padding: '0 6px 4px' }}>Folders</div>
-          <NavItem on={view === 'mail' && folder === 'INBOX'} onClick={() => { setView('mail'); setFolder('INBOX'); setOpenId(null); setMsg(null) }} count={box === 'all' ? totalUnread : (current?.unread ?? 0)}>Inbox</NavItem>
+          <NavItem on={view === 'mail' && folder === 'INBOX'} onClick={() => { setView('mail'); setFolder('INBOX'); setOpenId(null); setMsg(null) }} count={box === 'all' ? totalUnread : box === 'private' ? privateUnread : (current?.unread ?? 0)}>Inbox</NavItem>
           <NavItem on={view === 'mail' && folder === 'Drafts'} onClick={() => { setView('mail'); setFolder('Drafts'); setOpenId(null); setMsg(null) }}>Drafts</NavItem>
           <NavItem on={view === 'mail' && folder === 'Sent'} onClick={() => { setView('mail'); setFolder('Sent'); setOpenId(null); setMsg(null) }}>Sent</NavItem>
           <NavItem on={view === 'mail' && folder === 'Archive'} onClick={() => { setView('mail'); setFolder('Archive'); setOpenId(null); setMsg(null) }}>Archive</NavItem>
           <NavItem on={view === 'mail' && folder === 'Spam'} onClick={() => { setView('mail'); setFolder('Spam'); setOpenId(null); setMsg(null) }}>Spam</NavItem>
           <NavItem on={view === 'mail' && folder === 'Trash'} onClick={() => { setView('mail'); setFolder('Trash'); setOpenId(null); setMsg(null) }}>Trash</NavItem>
-          <div style={{ fontSize: 12, color: C.muted, padding: '12px 6px 4px' }}>Mailboxes</div>
-          <NavItem on={view === 'mail' && box === 'all'} onClick={() => { setView('mail'); setBox('all'); setOpenId(null); setMsg(null) }} count={totalUnread}>All mailboxes</NavItem>
-          {boxes.filter(b => b.kind !== 'staff' && b.kind !== 'private').map(b => (
-            <NavItem key={b.id} on={view === 'mail' && box === b.id} onClick={() => { setView('mail'); setBox(b.id); setOpenId(null); setMsg(null) }} count={b.unread} dot={b.status === 'connected' ? colorFor(b.email) : C.grey}>
-              <span title={b.email}>{b.email.split('@')[0]}</span>
-            </NavItem>
-          ))}
-          {boxes.some(b => b.kind === 'private') && <div style={{ fontSize: 12, color: C.muted, padding: '12px 6px 4px' }}>Private (only you)</div>}
-          {boxes.filter(b => b.kind === 'private').map(b => (
-            <NavItem key={b.id} on={view === 'mail' && box === b.id} onClick={() => { setView('mail'); setBox(b.id); setOpenId(null); setMsg(null) }} count={b.unread} dot={b.status === 'connected' ? colorFor(b.email) : C.grey}>
-              <span title={b.email}>{b.display_name || b.email.split('@')[0]}</span>
-            </NavItem>
-          ))}
-          {boxes.some(b => b.kind === 'staff') && <div style={{ fontSize: 12, color: C.muted, padding: '12px 6px 4px' }}>Staff</div>}
-          {boxes.filter(b => b.kind === 'staff').map(b => (
-            <NavItem key={b.id} on={view === 'mail' && box === b.id} onClick={() => { setView('mail'); setBox(b.id); setOpenId(null); setMsg(null) }} count={b.unread} dot={b.status === 'connected' ? colorFor(b.email) : C.grey}>
-              <span title={b.email}>{b.display_name || b.email.split('@')[0]}</span>
-            </NavItem>
-          ))}
-          {boxes.length === 0 && <div style={{ fontSize: 12.5, color: C.faint, padding: '4px 8px' }}>No mailboxes shared with you yet.</div>}
+          {personal ? (
+            <>
+              <div style={{ fontSize: 12, color: C.muted, padding: '12px 6px 4px' }}>My private mailboxes (only you)</div>
+              <NavItem on={view === 'mail' && box === 'private'} onClick={() => { setView('mail'); setBox('private'); setOpenId(null); setMsg(null) }} count={privateUnread}>All private</NavItem>
+              {boxes.filter(b => b.kind === 'private').map(b => (
+                <NavItem key={b.id} on={view === 'mail' && box === b.id} onClick={() => { setView('mail'); setBox(b.id); setOpenId(null); setMsg(null) }} count={b.unread} dot={b.status === 'connected' ? colorFor(b.email) : C.grey}>
+                  <span title={b.email}>{b.display_name || b.email.split('@')[0]}</span>
+                </NavItem>
+              ))}
+            </>
+          ) : (
+            <>
+              <div style={{ fontSize: 12, color: C.muted, padding: '12px 6px 4px' }}>Mailboxes</div>
+              <NavItem on={view === 'mail' && box === 'all'} onClick={() => { setView('mail'); setBox('all'); setOpenId(null); setMsg(null) }} count={totalUnread}>All mailboxes</NavItem>
+              {boxes.filter(b => b.kind !== 'staff' && b.kind !== 'private').map(b => (
+                <NavItem key={b.id} on={view === 'mail' && box === b.id} onClick={() => { setView('mail'); setBox(b.id); setOpenId(null); setMsg(null) }} count={b.unread} dot={b.status === 'connected' ? colorFor(b.email) : C.grey}>
+                  <span title={b.email}>{b.email.split('@')[0]}</span>
+                </NavItem>
+              ))}
+              {showPrivateHere && boxes.some(b => b.kind === 'private') && <div style={{ fontSize: 12, color: C.muted, padding: '12px 6px 4px' }}>Private (only you)</div>}
+              {showPrivateHere && boxes.filter(b => b.kind === 'private').map(b => (
+                <NavItem key={b.id} on={view === 'mail' && box === b.id} onClick={() => { setView('mail'); setBox(b.id); setOpenId(null); setMsg(null) }} count={b.unread} dot={b.status === 'connected' ? colorFor(b.email) : C.grey}>
+                  <span title={b.email}>{b.display_name || b.email.split('@')[0]}</span>
+                </NavItem>
+              ))}
+              {boxes.some(b => b.kind === 'staff') && <div style={{ fontSize: 12, color: C.muted, padding: '12px 6px 4px' }}>Staff</div>}
+              {boxes.filter(b => b.kind === 'staff').map(b => (
+                <NavItem key={b.id} on={view === 'mail' && box === b.id} onClick={() => { setView('mail'); setBox(b.id); setOpenId(null); setMsg(null) }} count={b.unread} dot={b.status === 'connected' ? colorFor(b.email) : C.grey}>
+                  <span title={b.email}>{b.display_name || b.email.split('@')[0]}</span>
+                </NavItem>
+              ))}
+            </>
+          )}
+          {(personal ? !boxes.some(b => b.kind === 'private') : boxes.length === 0) && <div style={{ fontSize: 12.5, color: C.faint, padding: '4px 8px' }}>{personal ? 'No private mailbox yet. Add one in Human Intelligence Hub, Inbox, Email, Mailbox settings (choose Private).' : 'No mailboxes shared with you yet.'}</div>}
           <div style={{ flex: 1 }} />
           <NavItem on={view === 'templates'} onClick={() => setView('templates')}>Email templates</NavItem>
           {isAdmin && <NavItem on={view === 'settings'} onClick={() => setView('settings')}>Mailbox settings</NavItem>}
@@ -371,7 +393,7 @@ export default function EmailPage() {
                       </div>
                       <div style={{ fontSize: 13, fontWeight: m.seen ? 400 : 600, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.subject || '(no subject)'}</div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
-                        {box === 'all' && mbx && <span style={{ fontSize: 11, color: '#fff', background: colorFor(mbx.email), borderRadius: 3, padding: '1px 6px', flexShrink: 0 }}>{mbx.email.split('@')[0]}</span>}
+                        {(box === 'all' || box === 'private') && mbx && <span style={{ fontSize: 11, color: '#fff', background: colorFor(mbx.email), borderRadius: 3, padding: '1px 6px', flexShrink: 0 }}>{mbx.email.split('@')[0]}</span>}
                         {m.ai_category && m.ai_category !== 'Other' && <span style={{ fontSize: 11, color: '#fff', background: CAT_COLOR[m.ai_category] ?? C.grey, borderRadius: 3, padding: '1px 6px', flexShrink: 0 }}>{m.ai_category}</span>}
                         {m.ai_status === 'drafted' && <span title="AI reply ready" style={{ fontSize: 11, color: C.goldDark, border: '1px solid ' + C.gold, borderRadius: 3, padding: '0 5px', flexShrink: 0 }}>AI draft</span>}
                         {m.ai_status === 'replied' && <span title="AI replied" style={{ fontSize: 11, color: '#00854D', border: '1px solid #A6E9C9', borderRadius: 3, padding: '0 5px', flexShrink: 0 }}>AI replied</span>}
