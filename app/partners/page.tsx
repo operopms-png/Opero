@@ -14,6 +14,7 @@ import AgentLinks from '../../components/partners/AgentLinks'
 import LongTermLink from '../../components/partners/LongTermLink'
 import PartnerDocuments from '../../components/partners/PartnerDocuments'
 import MaintenanceFeed from '@/components/maintenance/MaintenanceFeed'
+import LandlordPaymentsForPartners from '@/components/partners/LandlordPaymentsForPartners'
 import { buckets, bucketSum, Kpi, Panel, StackedBars, TrendLine, Funnel, Legend, Seg, Badge, Avatar, agentTier, ST_COL, LT_COL, PERIOD_LABEL, type Period, type Bucket } from '../../components/partners/PartnerCharts'
 
 // Partners
@@ -1341,6 +1342,7 @@ export default function PartnersPage() {
                   </div>
                 ))}
               </div>
+              {!!lt?.properties?.length && <LandlordPaymentsForPartners />}
               {!!lt?.properties?.length && (
                 <div style={card}>
                   <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Long-term properties</div>

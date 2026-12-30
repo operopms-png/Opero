@@ -86,6 +86,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await queuePackFromReply(c, r.text)
     r.text = await addPackPhotosFromReply(c, r.text)
     r.text = await attachRepairFileFromReply(c, r.text)
+    r.text = await recordLandlordPaymentFromReply(c, r.text)
     r.text = await queueWhatsAppFromReply(c, r.text)
     r.text = await roadFromReply(c, r.text)
     r.text = await creatorDealFromReply(c, r.text)
@@ -181,6 +182,20 @@ async function addPackPhotosFromReply(c: NonNullable<Awaited<ReturnType<typeof g
     if (!r.ok) return clean + `\n\n(I could not add the photos: ${r.error})`
     return clean + `\n\nAdded ${r.summary}. Check them in Human Intelligence Hub → Clients and sales → Marketing → Pack Builder, where you can remove any photo with the cross.`
   } catch (e: any) { return clean + `\n\n(I could not add the photos: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added the [[RECORD_LANDLORD_PAYMENT …]] line, record the payment to the landlord (admins only), the same record as Landlord Payments in Property Management.
+async function recordLandlordPaymentFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  const m = text.match(/\[\[RECORD_LANDLORD_PAYMENT((?:"[^"]*"|[^\]"])*)\]\]/)
+  if (!m) return text
+  const clean = text.replace(/\s*\[\[RECORD_LANDLORD_PAYMENT(?:"[^"]*"|[^\]"])*\]\]\s*/g, '\n').trim()
+  const arg = (k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+  try {
+    const { recordLandlordPayment } = await import('@/lib/ai-landlord-payments')
+    const r = await recordLandlordPayment(c, { property: arg('property'), amount: arg('amount'), paid_date: arg('paid'), due_date: arg('due'), category: arg('category'), notes: arg('note'), partners: arg('partners'), receipt_url: arg('receipt'), agentKey: 'ask_ai', via: 'in chat' })
+    if (!r.ok) return clean + `\n\n(I could not record the payment: ${r.error})`
+    return clean + `\n\nRecorded: ${r.summary}. Check it in Human Intelligence Hub → Property Management → Landlord Payments.`
+  } catch (e: any) { return clean + `\n\n(I could not record the payment: ${e?.message || 'something went wrong'})` }
 }
 
 // If the AI added the [[ATTACH_REPAIR_FILE …]] line, attach the file(s) from the chat to that repair straight away (same as the Invoices box on the repair).

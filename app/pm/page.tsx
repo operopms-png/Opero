@@ -491,7 +491,7 @@ function PMPageInner() {
   const [showAddBank, setShowAddBank] = useState(false)
   const [landlordPayments, setLandlordPayments] = useState<any[]>([])
   const [showAddLandlordPayment, setShowAddLandlordPayment] = useState(false)
-  const [lpForm, setLpForm] = useState({landlord_id:'',property_id:'',category:'Rent Share',amount:'',due_date:'',paid_date:'',notes:'',receipt_url:''})
+  const [lpForm, setLpForm] = useState({landlord_id:'',property_id:'',category:'Rent Share',amount:'',due_date:'',paid_date:'',notes:'',receipt_url:'',show_partner:false})
   const [editingPaymentId, setEditingPaymentId] = useState<string|null>(null)
   const [msgLandlord, setMsgLandlord] = useState<any>(null)
   const [messages, setMessages] = useState<any[]>([])
@@ -3451,7 +3451,7 @@ function PMPageInner() {
             </div>
 
             <div style={{display:'flex',justifyContent:'flex-end',marginBottom:16}}>
-              <button onClick={()=>{setEditingPaymentId(null);setLpForm({landlord_id:'',property_id:'',category:'Rent Share',amount:'',due_date:'',paid_date:'',notes:'',receipt_url:''});setShowAddLandlordPayment(true)}} style={{background:'#2F6DB5',color:'#fff',border:'none',borderRadius:8,padding:'9px 18px',fontSize:14,fontWeight:500,cursor:'pointer'}}>+ Add Payment to Landlord</button>
+              <button onClick={()=>{setEditingPaymentId(null);setLpForm({landlord_id:'',property_id:'',category:'Rent Share',amount:'',due_date:'',paid_date:'',notes:'',receipt_url:'',show_partner:false});setShowAddLandlordPayment(true)}} style={{background:'#2F6DB5',color:'#fff',border:'none',borderRadius:8,padding:'9px 18px',fontSize:14,fontWeight:500,cursor:'pointer'}}>+ Add Payment to Landlord</button>
             </div>
 
             {showAddLandlordPayment&&(
@@ -3466,6 +3466,7 @@ function PMPageInner() {
                   <div><label style={lbl}>Paid Date (leave blank if not yet paid)</label><input type="date" style={inp} value={lpForm.paid_date} onChange={e=>setLpForm({...lpForm,paid_date:e.target.value})}/></div>
                   <div style={{gridColumn:'span 2'}}><label style={lbl}>Notes</label><input style={inp} value={lpForm.notes} onChange={e=>setLpForm({...lpForm,notes:e.target.value})} placeholder="Optional"/></div>
                   <div style={{gridColumn:'span 2'}}><FileUpload label="Receipt (photo or PDF)" value={lpForm.receipt_url} onChange={url=>setLpForm({...lpForm,receipt_url:url})} folder="landlord-payment-receipts" /></div>
+                  <label style={{gridColumn:'span 2',fontSize:13,color:'#344054',display:'flex',gap:8,alignItems:'center',cursor:'pointer'}}><input type="checkbox" checked={!!lpForm.show_partner} onChange={e=>setLpForm({...lpForm,show_partner:e.target.checked})}/> Show to partners linked to this property (they see the amount, dates and receipt, never the landlord's details)</label>
                 </div>
                 <div style={{display:'flex',gap:8}}>
                   <button onClick={async ()=>{
@@ -3477,9 +3478,9 @@ function PMPageInner() {
                       ? await supabase.from('pm_landlord_payments').update(payload).eq('id',editingPaymentId)
                       : await supabase.from('pm_landlord_payments').insert([{...payload,user_id:accountId}])
                     if(error){alert(error.message);return}
-                    setLpForm({landlord_id:'',property_id:'',category:'Rent Share',amount:'',due_date:'',paid_date:'',notes:'',receipt_url:''});setEditingPaymentId(null);setShowAddLandlordPayment(false);await loadAll()
+                    setLpForm({landlord_id:'',property_id:'',category:'Rent Share',amount:'',due_date:'',paid_date:'',notes:'',receipt_url:'',show_partner:false});setEditingPaymentId(null);setShowAddLandlordPayment(false);await loadAll()
                   }} style={{padding:'9px 20px',borderRadius:8,border:'none',background:'#2F6DB5',color:'#fff',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>Save</button>
-                  <button onClick={()=>{setShowAddLandlordPayment(false);setEditingPaymentId(null);setLpForm({landlord_id:'',property_id:'',category:'Rent Share',amount:'',due_date:'',paid_date:'',notes:'',receipt_url:''})}} style={{padding:'9px 20px',borderRadius:8,border:'1px solid #D0D5DD',background:'#fff',fontSize:13,cursor:'pointer',fontFamily:'inherit',color:'#344054'}}>Cancel</button>
+                  <button onClick={()=>{setShowAddLandlordPayment(false);setEditingPaymentId(null);setLpForm({landlord_id:'',property_id:'',category:'Rent Share',amount:'',due_date:'',paid_date:'',notes:'',receipt_url:'',show_partner:false})}} style={{padding:'9px 20px',borderRadius:8,border:'1px solid #D0D5DD',background:'#fff',fontSize:13,cursor:'pointer',fontFamily:'inherit',color:'#344054'}}>Cancel</button>
                 </div>
               </div>
             )}
@@ -3493,7 +3494,7 @@ function PMPageInner() {
                 return (
                 <div key={p.id} style={{display:'grid',gridTemplateColumns:'1fr 1fr 110px 90px 90px 90px 120px 60px 90px',padding:'13px 20px',borderBottom:'1px solid #F2F4F7',alignItems:'center',gap:8}}>
                   <span style={{fontSize:13,fontWeight:500,color:'#323338'}}>{p.pm_landlords?.name??'—'}</span>
-                  <span style={{fontSize:13,color:'#344054'}}>{p.pm_properties?.name??'—'}</span>
+                  <span style={{fontSize:13,color:'#344054'}}>{p.pm_properties?.name??'—'}{p.show_partner&&<span title="Linked partners can see this payment" style={{marginLeft:6,fontSize:10,fontWeight:700,padding:'2px 6px',borderRadius:4,background:'#EAF1FB',color:'#1B2F6E'}}>Partners</span>}</span>
                   <span style={{fontSize:11,fontWeight:600,padding:'3px 8px',borderRadius:4,background:'#F2F4F7',color:'#344054'}}>{p.category}</span>
                   <span style={{fontSize:13,fontWeight:600,color:'#323338'}}>{cur()}{parseFloat(p.amount).toLocaleString()}</span>
                   <span style={{fontSize:12,color:'#667085'}}>{p.due_date??'—'}</span>
@@ -3507,7 +3508,7 @@ function PMPageInner() {
                   ):<span style={{fontSize:11,color:'#D0D5DD'}}>—</span>}
                   <div style={{display:'flex',gap:6}}>
                     <button onClick={()=>{
-                      setLpForm({landlord_id:p.landlord_id??'',property_id:p.property_id??'',category:p.category??'Rent Share',amount:String(p.amount??''),due_date:p.due_date??'',paid_date:p.paid_date??'',notes:p.notes??'',receipt_url:p.receipt_url??''})
+                      setLpForm({landlord_id:p.landlord_id??'',property_id:p.property_id??'',category:p.category??'Rent Share',amount:String(p.amount??''),due_date:p.due_date??'',paid_date:p.paid_date??'',notes:p.notes??'',receipt_url:p.receipt_url??'',show_partner:!!p.show_partner})
                       setEditingPaymentId(p.id)
                       setShowAddLandlordPayment(true)
                     }} style={{fontSize:11,color:'#2F6DB5',background:'none',border:'1px solid #2F6DB5',borderRadius:6,padding:'3px 8px',cursor:'pointer'}}>Edit</button>
