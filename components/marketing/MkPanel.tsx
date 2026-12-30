@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BRAND } from '@/lib/crm-board'
+import { staffApi } from '@/lib/staff-api'
 import { type MkBoard, fmtDate } from '@/lib/marketing-boards'
 import MkCell from './MkCell'
 import { applicationReply, APP_REPLY_LABEL, type AppReply } from '@/lib/application-messages'
@@ -64,11 +65,9 @@ export function ApplicantReply({ row, onStage, initialKind = 'decline' }: { row:
           if (!confirm(`Send this ${APP_REPLY_LABEL[kind].toLowerCase()} message to ${row.email}?`)) return
           setSending(true); setErr(''); setDone('')
           try {
-            const r = await fetch('/api/applications/reply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: row.id, subject, body }) })
-            const j = await r.json().catch(() => ({}))
-            if (!r.ok) setErr(j.error || 'Could not send')
-            else { onStage(stageFor[kind]); setDone(`Sent from ${j.from}`) }
-          } catch { setErr('Could not send') }
+            const j = await staffApi('/api/applications/reply', { id: row.id, subject, body })
+            onStage(stageFor[kind]); setDone(`Sent from ${j.from}`)
+          } catch (e: any) { setErr(e?.message || 'Could not send') }
           setSending(false)
         }}>{sending ? 'Sending...' : 'Send to ' + row.email}</button>}
         {row.email
@@ -99,11 +98,9 @@ export function ApplicantDecision({ row, save }: { row: any; save: (p: Record<st
   const run = async () => {
     setBusy(true); setErr('')
     try {
-      const r = await fetch('/api/applications/screen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: row.id }) })
-      const j = await r.json().catch(() => ({}))
-      if (!r.ok) setErr(j.error || 'Could not review this CV')
-      else save({ ai_score: j.ai_score, ai_verdict: j.ai_verdict, ai_reasons: j.ai_reasons, ai_concerns: j.ai_concerns, ai_reviewed_at: j.ai_reviewed_at })
-    } catch { setErr('Could not review this CV') }
+      const j = await staffApi('/api/applications/screen', { id: row.id })
+      save({ ai_score: j.ai_score, ai_verdict: j.ai_verdict, ai_reasons: j.ai_reasons, ai_concerns: j.ai_concerns, ai_reviewed_at: j.ai_reviewed_at })
+    } catch (e: any) { setErr(e?.message || 'Could not review this CV') }
     setBusy(false)
   }
   const choose = (d: typeof DECISIONS[number]) => {
