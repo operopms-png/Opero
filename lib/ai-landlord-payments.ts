@@ -27,7 +27,17 @@ export async function recordLandlordPayment(c: Who, input: { property: unknown; 
   const partners = yes(input.partners)
   if (paid) {
     const { data: dup } = await db.from('pm_landlord_payments').select('id').eq('user_id', c.businessId).eq('property_id', prop.id).eq('amount', amount).eq('paid_date', paid).limit(1)
-    if (dup?.length) return { ok: false, error: `A payment of ${amount} on ${paid} is already recorded for ${prop.name}, so I did not add it twice.` }
+    if (dup?.length) {
+      // Already recorded: do not add it twice. If a new receipt or a partner choice was given, update that record instead.
+      const patch: Record<string, unknown> = {}
+      if (receipt) patch.receipt_url = receipt
+      if (input.partners !== undefined && String(input.partners).trim() !== '') patch.show_partner = partners
+      if (!Object.keys(patch).length) return { ok: false, error: `A payment of ${amount} on ${paid} is already recorded for ${prop.name}, so I did not add it twice.` }
+      const { error: ue } = await db.from('pm_landlord_payments').update(patch).eq('id', dup[0].id).eq('user_id', c.businessId)
+      if (ue) return { ok: false, error: ue.message }
+      await db.from('ai_activity_log').insert({ user_id: c.businessId, agent_key: input.agentKey, action: `Updated the ${amount} payment to the landlord of ${prop.name}`.slice(0, 300), reason: `Asked for ${input.via} by ${c.name || c.email}.${receipt ? ' New receipt attached.' : ''}${'show_partner' in patch ? (partners ? ' Shown to partners.' : ' Hidden from partners.') : ''}`.slice(0, 500), authorised_by: `${c.name || c.email} asked` })
+      return { ok: true, summary: `the existing ${amount} payment for ${prop.name} (paid ${paid}) was updated${receipt ? ' with the new receipt' : ''}${'show_partner' in patch ? (partners ? '; partners can see it' : '; hidden from partners') : ''}` }
+    }
   }
   const { error } = await db.from('pm_landlord_payments').insert({ user_id: c.businessId, landlord_id: prop.owner_id, property_id: prop.id, category, amount, due_date: date(input.due_date), paid_date: paid, notes: String(input.notes || '').slice(0, 500) || null, receipt_url: receipt, show_partner: partners })
   if (error) return { ok: false, error: error.message }
