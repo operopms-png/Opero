@@ -23,6 +23,7 @@ export async function POST(req: NextRequest) {
   const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
   const from = await staffLabel(staff.staffId, staff.email)
 
+  const crt = await (await import('@/lib/dept-route')).deptRoute(staff.businessId, 'contact')
   const result: any = await sendEmail(
     chat.email,
     `Your enquiry with ${company}`,
@@ -31,7 +32,8 @@ export async function POST(req: NextRequest) {
       ${esc(text).split('\n').map(l => `<p style="margin:0 0 8px">${l || '&nbsp;'}</p>`).join('')}
       <p style="margin-top:16px">${esc(from.replace(/\s*\(.*\)$/, ''))}<br>${esc(company)}</p>
     </div>`,
-    settings?.alert_email || staff.email || undefined,
+    crt.replyTo || settings?.alert_email || staff.email || undefined,
+    crt.from,
   )
   if (result?.error) return NextResponse.json({ error: 'The email could not be sent. Please try again.' }, { status: 500 })
 

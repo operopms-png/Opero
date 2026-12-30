@@ -32,6 +32,7 @@ export async function POST(req: NextRequest) {
   await addCrmLead({ businessId: business, name, email, phone, source: 'Agent page', module: 'str', type: 'agent', notes, dealName: `${name} — Agent` })
   alertTeam(business, `New agent application: ${name}`, notes, '/staff-centre/crm', email).catch(() => {})
   const signup = `${SITE_URL}/agent-signup/${token}`
-  sendEmail(email, 'Your NOVOURQ agent application', `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#16233F"><p>Dear ${esc(name.split(' ')[0])},</p><p>Thank you for applying to become a NOVOURQ agent. We will be in touch shortly.</p><p>To get your own agent portal, create your login here:</p><p><a href="${signup}">Create my agent account</a></p></div>`).catch(() => {})
+  const crt = await (await import('@/lib/dept-route')).deptRoute(business, 'contact')
+  sendEmail(email, 'Your NOVOURQ agent application', `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#16233F"><p>Dear ${esc(name.split(' ')[0])},</p><p>Thank you for applying to become a NOVOURQ agent. We will be in touch shortly.</p><p>To get your own agent portal, create your login here:</p><p><a href="${signup}">Create my agent account</a></p></div>`, crt.replyTo, crt.from).catch(() => {})
   return reply({ ok: true, signup })
 }

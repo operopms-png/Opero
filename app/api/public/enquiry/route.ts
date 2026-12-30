@@ -54,6 +54,7 @@ export async function POST(req: NextRequest) {
   // Ticked "receive news and offers": record it as a real opt-in so they can be emailed from Marketing → Emails → Mailing list.
   if (contactId && b.marketing === true) await db.from('crm_contacts').update({ marketing_opt_in: true, marketing_opt_in_at: new Date().toISOString(), marketing_unsub_at: null }).eq('id', contactId)
   alertTeam(business, `New enquiry: ${name} (${svc.label})`, notes, '/staff-centre/crm', email).catch(() => {})
-  sendEmail(email, `We have your enquiry — ${svc.label}`, `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#16233F"><p>Dear ${esc(first)},</p><p>Thank you for your interest in <b>${esc(svc.label)}</b>. We have your details and a member of our team will contact you shortly to arrange a call.</p><p>If anything changes in the meantime, just reply to this email.</p></div>`).catch(() => {})
+  const crt = await (await import('@/lib/dept-route')).deptRoute(business, 'contact')
+  sendEmail(email, `We have your enquiry — ${svc.label}`, `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#16233F"><p>Dear ${esc(first)},</p><p>Thank you for your interest in <b>${esc(svc.label)}</b>. We have your details and a member of our team will contact you shortly to arrange a call.</p><p>If anything changes in the meantime, just reply to this email.</p></div>`, crt.replyTo, crt.from).catch(() => {})
   return NextResponse.json({ ok: true })
 }

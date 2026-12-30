@@ -34,7 +34,8 @@ export async function POST(req: NextRequest) {
       const { data: contact } = await serviceClient.from('crm_contacts').select('reply_token').eq('id', contact_id).single()
       if (contact?.reply_token) replyTo = `crm+${contact.reply_token}@${EMAIL_DOMAIN}`
     }
-    result = await sendEmail(to, subject || 'Message from your property manager', `<p>${body.replace(/\n/g, '<br/>')}</p>`, replyTo)
+    const rt = await (await import('@/lib/dept-route')).deptRoute(userId, 'contact')
+    result = await sendEmail(to, subject || 'Message from your property manager', `<p>${body.replace(/\n/g, '<br/>')}</p>`, replyTo ?? rt.replyTo, rt.from)
   } else if (channel === 'sms') {
     result = await sendSms(to, body)
   } else {

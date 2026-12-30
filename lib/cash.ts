@@ -111,6 +111,6 @@ export async function cashWatch(biz: string) {
   const { SITE_URL } = await import('./brand')
   const s = c.symbol
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5"><p><b>Cash Safety: ${c.status === 'danger' ? 'danger' : 'watch'}</b></p><p>Projected cash falls below your safety buffer in week ${c.breachWeek}. Lowest projected balance ${s}${c.lowest}; shortfall ${s}${c.gap}.</p><p>Fastest ways out: ${c.levers.filter(l => l.speed === 'Days').map(l => `${l.title} (${s}${l.amount})`).join('; ') || 'none recorded'}.</p><p><a href="${SITE_URL}/staff-centre/cash-safety">Open Cash Safety</a></p></div>`
-  await sendEmail(email, `Cash Safety: ${c.status === 'danger' ? 'danger' : 'watch'}, cash below buffer in week ${c.breachWeek}`, html).catch(() => {})
+  await sendEmail(email, `Cash Safety: ${c.status === 'danger' ? 'danger' : 'watch'}, cash below buffer in week ${c.breachWeek}`, html, undefined, (await (await import('./dept-route')).deptRoute(biz, 'finance')).from).catch(() => {})
   await db.from('cash_safety_settings').upsert({ business_id: biz, last_alert_at: new Date().toISOString() }, { onConflict: 'business_id' })
 }

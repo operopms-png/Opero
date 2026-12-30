@@ -1,3 +1,4 @@
+import { deptFrom } from '@/lib/dept-route'
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
 import { getCaller } from '@/lib/mailbox'
@@ -148,7 +149,7 @@ export async function POST(req: NextRequest) {
       <a href="${link}" style="display:inline-block;background:#89CFF0;color:#fff;font-weight:700;padding:11px 20px;border-radius:6px;text-decoration:none">View invoice</a><br><br>
       <span style="font-size:12.5px;color:#676879">The invoice is attached as a PDF. Please use <b>${esc(inv.number)}</b> as your payment reference.</span></div>
       <div style="border-top:3px solid #89CFF0;padding:12px 22px;font-size:11px;color:#8A877F;background:#FAF8F3">${esc((s.contact_lines || '').split('\n').join(' · '))}</div></div>`
-    const r = await sendEmail(to, `Invoice ${inv.number} from ${s.company_name}`, html, s.reply_to || undefined, `${s.company_name} <notifications@${EMAIL_DOMAIN}>`, [{ filename: `${inv.number}.pdf`, content: Buffer.from(bytes).toString('base64') }])
+    const r = await sendEmail(to, `Invoice ${inv.number} from ${s.company_name}`, html, s.reply_to || undefined, deptFrom(s.company_name, deptEmails(s0).billing) || `${s.company_name} <notifications@${EMAIL_DOMAIN}>`, [{ filename: `${inv.number}.pdf`, content: Buffer.from(bytes).toString('base64') }])
     if ((r as any).skipped) return bad('Email isn’t set up on the portal yet (RESEND_API_KEY missing in Netlify). Download the PDF and send it yourself for now.', 503)
     if ((r as any).error) return bad(`The email didn’t go: ${(r as any).error}`.slice(0, 400), 502)
     const { data } = await db.from('invoices').update({ status: inv.status === 'paid' ? 'paid' : 'sent', sent_at: new Date().toISOString(), sent_to: to, bill_to_email: inv.bill_to_email || to, updated_at: new Date().toISOString() }).eq('id', inv.id).select('*').single()

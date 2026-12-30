@@ -61,7 +61,7 @@ export async function runEscalations() {
       }
       try {
         const { sendEmail } = await import('./send-email')
-        const r: any = await sendEmail(rule.notify_email, `Needs attention: ${hit.title}`, `<p><b>${esc(hit.title)}</b></p><p>${esc(hit.message)}</p>`)
+        const r: any = await sendEmail(rule.notify_email, `Needs attention: ${hit.title}`, `<p><b>${esc(hit.title)}</b></p><p>${esc(hit.message)}</p>`, undefined, (await (await import('./dept-route')).deptRoute(rule.user_id, 'admin')).from)
         if (!r?.skipped && !r?.error) out.emailed++
       } catch (e) { out.errors.push(e instanceof Error ? e.message : String(e)) }
     }
