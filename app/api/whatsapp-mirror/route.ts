@@ -9,6 +9,7 @@ import { bridgeCall, canUseWhatsApp, getBridge, sendWhatsApp } from '@/lib/whats
 //   GET ?view=thread&jid=     -> { messages: [...] }
 //   POST {action:'setup', bridge_url?}   creates this company's bridge secret and saves the bridge address
 //   POST {action:'send', to, text}       sends now (a person pressing Send); Ava's sends go through AI Approvals instead
+//   POST {action:'ai', enabled, when}    switches the AI answering this number on or off ('always' or 'out_of_hours')
 //   POST {action:'logout'}               unlinks the number
 const bad = (e: string, s = 400) => NextResponse.json({ error: e }, { status: s })
 
@@ -23,7 +24,8 @@ export async function GET(req: NextRequest) {
     if (!b) return NextResponse.json({ configured: false })
     if (!b.bridge_url) return NextResponse.json({ configured: true, bridge_url: '', secret: b.secret, status: 'no_url' })
     const r = await bridgeCall(b, '/status', undefined, 6000)
-    return NextResponse.json({ configured: true, bridge_url: b.bridge_url, secret: b.secret, status: r.ok ? r.data.status : 'unreachable', qr: r.ok ? r.data.qr || '' : '', phone: r.ok ? r.data.phone || '' : '' })
+    const { data: ai } = await db.from('wa_bridges').select('ai_enabled, ai_when').eq('business_id', c.businessId).maybeSingle()
+    return NextResponse.json({ configured: true, bridge_url: b.bridge_url, secret: b.secret, status: r.ok ? r.data.status : 'unreachable', qr: r.ok ? r.data.qr || '' : '', phone: r.ok ? r.data.phone || '' : '', ai_enabled: !!ai?.ai_enabled, ai_when: ai?.ai_when || 'always' })
   }
 
   if (view === 'chats') {
@@ -72,6 +74,12 @@ export async function POST(req: NextRequest) {
     const r = await sendWhatsApp(c.businessId, { to: String(b.to || ''), text: String(b.text || ''), by: c.name || c.email })
     if (!r.ok) return bad(r.error)
     return NextResponse.json({ ok: true })
+  }
+
+  if (b.action === 'ai') {
+    const { setWhatsAppAi } = await import('@/lib/whatsapp-mirror-ai')
+    const r = await setWhatsAppAi(c.businessId, { enabled: typeof b.enabled === 'boolean' ? b.enabled : undefined, when: b.when })
+    return r.ok ? NextResponse.json({ ok: true }) : bad(r.error)
   }
 
   if (b.action === 'logout') {

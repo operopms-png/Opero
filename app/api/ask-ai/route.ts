@@ -87,6 +87,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await addPackPhotosFromReply(c, r.text)
     r.text = await attachRepairFileFromReply(c, r.text)
     r.text = await addContractorFromReply(c, r.text)
+    r.text = await whatsappAiFromReply(c, r.text)
     r.text = await recordLandlordPaymentFromReply(c, r.text)
     r.text = await queueWhatsAppFromReply(c, r.text)
     r.text = await roadFromReply(c, r.text)
@@ -226,6 +227,22 @@ async function addContractorFromReply(c: NonNullable<Awaited<ReturnType<typeof g
     if (!r.ok) return clean + `\n\n(I could not add the contractor: ${r.error})`
     return clean + `\n\nDone: ${r.summary}. Check it in Human Intelligence Hub → Property Management → Operations → Contractors.`
   } catch (e: any) { return clean + `\n\n(I could not add the contractor: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added the [[WHATSAPP_AI …]] line, switch the AI answering the linked WhatsApp number on or off (admins only).
+async function whatsappAiFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  const m = text.match(/\[\[WHATSAPP_AI((?:"[^"]*"|[^\]"])*)\]\]/)
+  if (!m) return text
+  const clean = text.replace(/\s*\[\[WHATSAPP_AI(?:"[^"]*"|[^\]"])*\]\]\s*/g, '\n').trim()
+  const arg = (k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+  if (!c.isAdmin) return clean + '\n\n(Only an admin can change this.)'
+  try {
+    const { setWhatsAppAi } = await import('@/lib/whatsapp-mirror-ai')
+    const st = arg('state').toLowerCase()
+    const r = await setWhatsAppAi(c.businessId, { enabled: /^(on|yes|true)/.test(st) ? true : /^(off|no|false)/.test(st) ? false : undefined, when: arg('when') })
+    if (!r.ok) return clean + `\n\n(I could not change it: ${r.error})`
+    return clean + `\n\nDone: ${r.summary}. Change it in Human Intelligence Hub → Clients and sales → WhatsApp.`
+  } catch (e: any) { return clean + `\n\n(I could not change it: ${e?.message || 'something went wrong'})` }
 }
 
 // If the AI added the [[WHATSAPP_SEND …]] line, queue the WhatsApp message for approval (nothing is sent until a person approves it in AI Approvals).

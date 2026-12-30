@@ -90,6 +90,17 @@ export default function WhatsAppPage() {
               <button style={btn('ghost', true)} onClick={() => { setComposing(true); setJid(null) }}>New message</button>
               <button style={btn('ghost', true)} disabled={busy} onClick={() => { if (confirm('Unlink this WhatsApp number? You will need to scan a new code to link it again.')) act(async () => { await staffApi('/api/whatsapp-mirror', { action: 'logout' }); await status() }) }}>Unlink number</button>
             </div>
+            <div style={card}>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 600, fontSize: 14 }}>
+                <input type="checkbox" checked={!!st.ai_enabled} disabled={busy} onChange={e => act(async () => { await staffApi('/api/whatsapp-mirror', { action: 'ai', enabled: e.target.checked }); await status() })} />
+                The Holy Trinity answers new messages by itself
+              </label>
+              <div style={{ fontSize: 13, color: '#667085', margin: '6px 0 8px' }}>It answers every private chat on this number using your AI Assistant knowledge and hours, hands anything about money, contracts, complaints or emergencies to your team, and stays quiet in a chat once a person has replied there (for 12 hours). Use it only on a company number, not a personal one.</div>
+              <select style={input} disabled={busy || !st.ai_enabled} value={st.ai_when || 'always'} onChange={e => act(async () => { await staffApi('/api/whatsapp-mirror', { action: 'ai', when: e.target.value }); await status() })}>
+                <option value="always">Answer at all times</option>
+                <option value="out_of_hours">Answer only outside opening hours</option>
+              </select>
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px,300px) minmax(0,1fr)', gap: 14, alignItems: 'start' }} className="wa-grid">
               <div style={{ background: '#fff', border: '1px solid #D9E2F0', borderRadius: 8, maxHeight: 560, overflowY: 'auto' }}>
                 {chats.length === 0 && <div style={{ padding: 16, fontSize: 13.5, color: '#667085' }}>No chats yet. Messages appear here as they arrive or are sent.</div>}

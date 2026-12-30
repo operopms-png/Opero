@@ -19,5 +19,12 @@ export async function POST(req: NextRequest) {
     from_me: !!m?.from_me, body, at: isNaN(at.getTime()) ? new Date().toISOString() : at.toISOString(),
   }, { onConflict: 'business_id,wa_id', ignoreDuplicates: true })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  // A customer's message: let the AI answer if an admin switched that on. Never lets an AI problem fail the save above.
+  if (!m?.from_me) {
+    try {
+      const { maybeMirrorAiReply } = await import('@/lib/whatsapp-mirror-ai')
+      await maybeMirrorAiReply(br.business_id, { jid, phone: String(m?.phone || '').replace(/\D/g, '') || null, name: String(m?.name || '').slice(0, 120) || null, body, wa_id: m?.wa_id ? String(m.wa_id).slice(0, 120) : null })
+    } catch (e) { console.error('[whatsapp-mirror ai]', e instanceof Error ? e.message : e) }
+  }
   return NextResponse.json({ ok: true })
 }
