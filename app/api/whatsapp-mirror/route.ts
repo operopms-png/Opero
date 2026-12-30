@@ -82,6 +82,15 @@ export async function POST(req: NextRequest) {
     return r.ok ? NextResponse.json({ ok: true }) : bad(r.error)
   }
 
+  if (b.action === 'pair') {
+    if (!c.isAdmin) return bad('Only an admin can link the number.')
+    const br = await getBridge(c.businessId)
+    if (!br) return bad('Set up WhatsApp first.')
+    const r: any = await bridgeCall(br, '/pair', { phone: String(b.phone || '') }, 20000)
+    if (!r?.code) return bad(r?.error || 'Could not get a code. Try again in a minute.')
+    return NextResponse.json({ ok: true, code: r.code })
+  }
+
   if (b.action === 'logout') {
     const br = await getBridge(c.businessId)
     if (br) await bridgeCall(br, '/logout', {}, 10000)

@@ -13,6 +13,7 @@ const who = (c: any) => c.name || (c.phone ? '+' + c.phone : String(c.jid).split
 export default function WhatsAppPage() {
   const [st, setSt] = useState<any>(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
   const [url, setUrl] = useState(''), [copied, setCopied] = useState('')
+  const [pairPhone, setPairPhone] = useState(''), [pairCode, setPairCode] = useState('')
   const [chats, setChats] = useState<any[]>([]), [jid, setJid] = useState<string | null>(null), [msgs, setMsgs] = useState<any[]>([])
   const [text, setText] = useState(''), [newTo, setNewTo] = useState(''), [composing, setComposing] = useState(false)
   const end = useRef<HTMLDivElement>(null)
@@ -77,6 +78,14 @@ export default function WhatsAppPage() {
             <div style={{ flex: 1, minWidth: 220, fontSize: 14, color: '#344054', lineHeight: 1.6 }}>
               <div style={{ fontWeight: 600, marginBottom: 6 }}>Scan to link the spare number</div>
               On the spare phone open WhatsApp, then Settings, then Linked devices, then Link a device, and scan this code. It refreshes by itself and this page updates when it links.
+              <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #EAECF0' }}>
+                <div style={{ fontWeight: 600, marginBottom: 6 }}>Only have one phone? Link with the number instead</div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <input value={pairPhone} onChange={e => setPairPhone(e.target.value)} placeholder="WhatsApp number with country code, e.g. 19832023636" style={{ flex: 1, minWidth: 200, padding: '8px 10px', border: '1px solid #D0D5DD', borderRadius: 6, fontSize: 14 }} />
+                  <button style={btn('gold')} disabled={busy || pairPhone.replace(/\D/g, '').length < 8} onClick={() => act(async () => { const r: any = await staffApi('/api/whatsapp-mirror', { action: 'pair', phone: pairPhone }); setPairCode(r.code || '') })}>Get code</button>
+                </div>
+                {pairCode && <div style={{ marginTop: 10 }}>Type this code in WhatsApp: Settings, Linked devices, Link a device, Link with phone number instead.<div style={{ fontSize: 26, fontWeight: 700, letterSpacing: 4, marginTop: 6 }}>{pairCode}</div></div>}
+              </div>
             </div>
           </div>
         )}

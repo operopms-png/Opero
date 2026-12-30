@@ -82,6 +82,15 @@ app.use((req, res, next) => { if (req.headers.authorization !== `Bearer ${SECRET
 
 app.get('/status', (_req, res) => res.json({ status: state.status, qr: state.qr, phone: state.phone }))
 
+// Link with a phone number instead of the QR code: WhatsApp shows an 8-character code to type into Linked devices.
+app.post('/pair', async (req, res) => {
+  if (!sock || state.status === 'connected') return res.status(409).json({ error: 'Already linked, or the bridge is not ready. Wait a few seconds and try again.' })
+  const digits = String(req.body?.phone || '').replace(/\D/g, '')
+  if (digits.length < 8) return res.status(400).json({ error: 'Enter the number with the country code, for example 19832023636.' })
+  try { const code = await sock.requestPairingCode(digits); return res.json({ code }) }
+  catch (e) { return res.status(500).json({ error: e?.message || 'Could not get a code. Try again in a minute.' }) }
+})
+
 app.post('/send', async (req, res) => {
   if (state.status !== 'connected' || !sock) return res.status(409).json({ error: 'WhatsApp is not linked. Scan the QR code in the portal first.' })
   const to = String(req.body?.to || '').trim()
