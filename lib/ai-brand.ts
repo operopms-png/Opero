@@ -1,5 +1,5 @@
-// Who sees which name for the AI. NOVOURQ's own staff see "The Holy Trinity" (Father, Son, Holy Ghost);
-// everyone else (client companies and their teams, partners, investors, visitors) sees "Ivy" (named in
+// Who sees which name for the AI. Since Dec 2026 everyone sees "Ivy" (NOVOURQ staff used to see "The Holy Trinity"
+// (Father, Son, Holy Ghost); client companies, partners, investors and visitors saw
 // Dec 2026; it was "Novourq Cloud AI") with the baby-blue logo. No imports, so server routes and the browser can both use it.
 
 export const CLOUD_NAME = 'Ivy'
@@ -27,7 +27,9 @@ export function toCloudName(text: string): string {
 }
 
 // Staff = a login inside NOVOURQ's own company (the platform owner's business) that is not a Partner or Viewer.
+// Dec 2026: everyone, NOVOURQ staff included, now sees "Ivy". To bring the Trinity names back for staff, delete the first line below.
 export function isTrinityStaff(c: { uid: string; businessId: string; email: string; role: string }, ownerId: string | null): boolean {
+  return false
   if (!ownerId || c.businessId !== ownerId) return false
   const r = (c.role || '').toLowerCase()
   return !(r === 'partner' || r === 'viewer')
