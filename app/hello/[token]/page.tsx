@@ -66,7 +66,7 @@ export default async function HelloPage({ params }: { params: Promise<{ token: s
             <div style={{ marginBottom: 16, borderTop: `1px solid ${LINE}` }}>
               {shown.map(h => (
                 <a key={h.id} href={`/homes/${h.slug}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '12px 2px', borderBottom: `1px solid ${LINE}`, textDecoration: 'none', color: INK, fontSize: 14 }}>
-                  <span style={{ fontWeight: 600, color: NAVY }}>{titleCase(h.name || h.address)}{h.bedrooms ? <span style={{ fontWeight: 400, color: MUTED }}> · {bedLabel(h.bedrooms)}</span> : null}</span>
+                  <span style={{ fontWeight: 600, color: NAVY }}>{titleCase(h.name || h.address)}{h.bedrooms ? <span style={{ display: 'block', fontWeight: 400, color: MUTED, fontSize: 13, marginTop: 2 }}>{bedLabel(h.bedrooms)}</span> : null}</span>
                   <span style={{ color: MUTED, whiteSpace: 'nowrap' }}>{h.rent != null ? `${money(h.rent, h.currency)} / month` : ''}</span>
                 </a>
               ))}
