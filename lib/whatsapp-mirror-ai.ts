@@ -12,7 +12,7 @@ import { basePrompt, getSettings, isOpen, parseJSON, claim, finish, alertStaff, 
 import { authorityFor } from '@/lib/ai-authority'
 import { sendWhatsApp } from '@/lib/whatsapp'
 
-export const AI_SENDER = 'The Holy Trinity (AI)'
+export const AI_SENDER = 'Ivy (AI)'
 const PAUSE_MS = 12 * 3600 * 1000
 
 export async function setWhatsAppAi(biz: string, input: { enabled?: boolean; when?: string }): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {
