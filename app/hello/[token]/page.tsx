@@ -74,9 +74,12 @@ export default async function HelloPage({ params }: { params: Promise<{ token: s
             </div>
           )}
         </Section>
-        <Section n="04" title="Representatives of NOVOURQ" text="Staff and agents sign in here. New agents looking for a career at NOVOURQ can sign up." label="Open the representatives page" href={`/representatives/${token}`} />
-        <Section n="05" title="Book a meeting" text="Choose a time that suits you using our online booking system." label="Book a meeting" href="/meeting" />
-        <Section n="06" title="Brochure" text="Read about NOVOURQ, our services and how we work with landlords and tenants." label="Open the brochure" href="/services/NOVOURQ_Brochure.pdf" />
+        <Section n="04" title="Development projects" text="Investors in a NOVOURQ development sign in to see project updates, milestones, shared documents and their own payments. To talk about investing in a project, book a meeting with us." label="Investor sign in" href="/dev-investor-portal">
+          <a href="/meeting" style={{ display: 'block', textAlign: 'center', fontSize: 14, fontWeight: 600, color: NAVY, textDecoration: 'none', padding: '0 0 16px' }}>Talk to us about investing</a>
+        </Section>
+        <Section n="05" title="Representatives of NOVOURQ" text="Staff and agents sign in here. New agents looking for a career at NOVOURQ can sign up." label="Open the representatives page" href={`/representatives/${token}`} />
+        <Section n="06" title="Book a meeting" text="Choose a time that suits you using our online booking system." label="Book a meeting" href="/meeting" />
+        <Section n="07" title="Brochure" text="Read about NOVOURQ, our services and how we work with landlords and tenants." label="Open the brochure" href="/services/NOVOURQ_Brochure.pdf" />
         <div style={{ marginTop: 30, border: `1px solid ${LINE}`, borderRadius: 6, padding: '22px 22px 22px', background: '#F9FAFB' }}>
           <div style={{ fontWeight: 600, fontSize: 16, color: NAVY }}>Message us on WhatsApp</div>
           <div style={{ fontSize: 14, color: MUTED, margin: '6px 0 16px', lineHeight: 1.6 }}>Ask a question or report a repair. Our assistant Ivy replies.</div>

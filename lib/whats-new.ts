@@ -4,7 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
-  { date: '2026-12-30', title: 'One link for everything', text: 'Marketing now has a single link to a page where Landlords, Tenants, Properties for rent (a live list of your homes), Representatives, Book a meeting, the Brochure and WhatsApp each open when tapped.' },
+  { date: '2026-12-30', title: 'One link for everything', text: 'Marketing now has a single link to a page where Landlords, Tenants, Properties for rent (a live list of your homes), Development projects (investor sign in), Representatives, Book a meeting, the Brochure and WhatsApp each open when tapped.' },
   { date: '2026-12-30', title: 'Applicant replies send again', text: 'Sending an acceptance, decline or interview message from Applications, and the AI CV review, no longer say Not signed in.' },
   { date: '2026-12-30', title: 'Private email moved', text: 'All mailboxes now shows business mail only; the owner private mailbox is in Admin Personal, My Email.' },
   { date: '2026-12-30', title: 'WhatsApp is in the Inbox', text: 'WhatsApp now sits with the other messages: Clients and sales, Inbox, WhatsApp.' },
