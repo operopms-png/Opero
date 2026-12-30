@@ -3,6 +3,7 @@ import { serviceClient, requireUser } from '@/lib/admin-auth'
 import { sendEmail } from '@/lib/send-email'
 import { BRAND_NAME, SITE_URL } from '@/lib/brand'
 import { replyToFor } from '@/lib/branded-email'
+import { deptRoute } from '@/lib/dept-route'
 import { companyName } from '@/lib/ai-proposal-utils'
 import { companySymbol } from '@/lib/company-currency-server'
 
@@ -67,7 +68,7 @@ export async function POST(req: NextRequest) {
     </div>
   </div>`
 
-  const res = await sendEmail(landlord.email, `${await companyName(st.user_id)}: your ${st.period_label} statement`, html, await replyToFor(st.user_id))
+  const res = await sendEmail(landlord.email, `${await companyName(st.user_id)}: your ${st.period_label} statement`, html, (await deptRoute(st.user_id, 'billing')).replyTo ?? await replyToFor(st.user_id), (await deptRoute(st.user_id, 'billing')).from)
   const emailed = !!(res as any)?.success
   if (emailed) await serviceClient.from('landlord_statements').update({ emailed_to: landlord.email }).eq('id', id)
   return NextResponse.json({ emailed, skipped: !!(res as any)?.skipped })

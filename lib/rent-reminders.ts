@@ -108,7 +108,8 @@ export async function deliverReminder(row: any, by: string) {
       const { sendEmail } = await import('./send-email')
       const { brandedEmail } = await import('./branded-email')
       const b = await brandedEmail(row.business_id, row.message)
-      const r: any = await sendEmail(row.email, 'Your rent reminder', b.html, b.replyTo, b.from)
+      const rt = await (await import('./dept-route')).deptRoute(row.business_id, 'billing')
+      const r: any = await sendEmail(row.email, 'Your rent reminder', b.html, rt.replyTo ?? b.replyTo, rt.from ?? b.from)
       if (r?.error) errors.push(`email: ${r.error}`); else if (!r?.skipped) sent.push('email')
     } catch (e) { errors.push(`email: ${e instanceof Error ? e.message : String(e)}`) }
   }

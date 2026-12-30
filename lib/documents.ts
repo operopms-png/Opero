@@ -21,6 +21,7 @@ export const PERSON_KINDS: Record<string, string> = {
 }
 
 import { deptEmails, deptFor, withDept } from '@/lib/dept-email'
+import { deptFrom } from '@/lib/dept-route'
 
 export async function docSettings(biz: string) {
   let s = await one(db.from('invoice_settings').select('*').eq('business_id', biz).maybeSingle())
@@ -164,7 +165,7 @@ export async function deliverDocument(doc: any, opts: { reminder?: boolean } = {
     : (String(doc.email_message || '').trim() || `Please find your ${doc.title}${doc.property_label ? ` for ${doc.property_label}` : ''}. ${doc.needs_signature ? 'You can read it and sign online in a couple of minutes.' : 'You can read it online or open the PDF attached.'}`)
   const subject = opts.reminder ? `Reminder: ${doc.title} is waiting for your signature` : (String(doc.email_subject || '').trim().replace(/\{company_name\}/g, company).replace(/\{(recipient_name|employee_name)\}/g, String(doc.recipient_name || '')).replace(/\{first_name\}/g, first) || `${doc.title}${doc.property_label ? ` — ${doc.property_label}` : ''}`)
   const html = docEmailHtml(company, cf.contact_lines, first, msg, link, doc.needs_signature ? 'Review and sign' : 'View document', 'A PDF copy is attached. Questions? Just reply to this email.')
-  const r = await sendEmail(to, subject, html, doc.created_email || cf.reply_to || undefined, `${company} <notifications@${EMAIL_DOMAIN}>`, [{ filename: `${String(doc.title).replace(/[^\w\- ]+/g, '').trim() || 'document'}.pdf`, content: Buffer.from(bytes).toString('base64') }])
+  const r = await sendEmail(to, subject, html, doc.created_email || cf.reply_to || undefined, deptFrom(company, deptEmails(s)[deptFor(doc.title)]) || `${company} <notifications@${EMAIL_DOMAIN}>`, [{ filename: `${String(doc.title).replace(/[^\w\- ]+/g, '').trim() || 'document'}.pdf`, content: Buffer.from(bytes).toString('base64') }])
   if ((r as any).skipped) return 'Email isn’t set up on the portal yet (RESEND_API_KEY missing in Netlify). Download the PDF and send it yourself for now.'
   if ((r as any).error) return `The email didn’t go: ${(r as any).error}`.slice(0, 400)
   const now = new Date().toISOString()

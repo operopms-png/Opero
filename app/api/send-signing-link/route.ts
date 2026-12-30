@@ -30,7 +30,8 @@ export async function POST(req: NextRequest) {
   if (!tenantEmail) return NextResponse.json({ error: "This tenant doesn't have an email address on file." }, { status: 400 })
 
   const signUrl = `${req.nextUrl.origin}/sign/${tenancy.sign_token}`
-  const from = from_email ? `${from_name || 'Property Management Team'} <${from_email}>` : undefined
+  const rt = await (await import('@/lib/dept-route')).deptRoute(userId, 'leasing')
+  const from = from_email ? `${from_name || 'Property Management Team'} <${from_email}>` : rt.from
 
   const result = await sendEmail(
     tenantEmail,
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
      <p>Please review and sign your tenancy agreement for <strong>${propertyName}</strong> using the secure link below:</p>
      <p><a href="${signUrl}" style="display:inline-block;background:#323338;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;">Review & Sign Agreement</a></p>
      <p>Or copy this link into your browser: ${signUrl}</p>`,
-    undefined,
+    rt.replyTo,
     from
   )
 

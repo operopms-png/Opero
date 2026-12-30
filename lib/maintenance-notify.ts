@@ -63,13 +63,14 @@ export async function runMaintenanceNotify(limit = 40) {
       if (ev.event === 'reported') {
         await db.from('notifications').insert({ user_id: issue.user_id, title: `New maintenance issue: ${String(issue.title).slice(0, 120)}`, message: `${where}${issue.priority ? ` · ${issue.priority} priority` : ''}`, type: 'maintenance', module: 'staffcentre', property_name: propertyName || null, link: '/staff-centre/maintenance', read: false })
       }
+      const route = await (await import('./dept-route')).deptRoute(issue.user_id, 'upkeep')
       for (const r of to) {
         // Landlords and partners hear about every stage; tenants too. Nobody is emailed about things they cannot see.
         const subject = ev.event === 'reported' ? (r.kind === 'tenant' ? `We have your repair report: ${issue.title}` : `New repair reported at ${where}`)
           : ev.event === 'in_progress' ? `Repair started at ${where}: ${issue.title}` : `Repair fixed at ${where}: ${issue.title}`
         const lines = [`${issue.title}${issue.description ? ': ' + String(issue.description).slice(0, 300) : ''}`, `Stage: ${STAGE[ev.event]}`]
         if (ev.event === 'resolved' && issue.resolution_notes) lines.push(`Fix: ${String(issue.resolution_notes).slice(0, 400)}`)
-        const res: any = await sendEmail(r.email, subject, html(r.name, subject, lines, r.link)).catch((e: any) => ({ error: String(e?.message || e) }))
+        const res: any = await sendEmail(r.email, subject, html(r.name, subject, lines, r.link), route.replyTo, route.from).catch((e: any) => ({ error: String(e?.message || e) }))
         if (res?.error) result.errors.push(`${r.email}: ${res.error}`); else if (!res?.skipped) result.emails++
       }
     } catch (e: any) { result.errors.push(String(e?.message || e)) }

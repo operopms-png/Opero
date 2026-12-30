@@ -91,6 +91,8 @@ export async function POST(req: NextRequest) {
       const { data } = await serviceClient.auth.admin.getUserById(s.business_id)
       to = data?.user?.email ?? null
     }
+    const rt = await (await import('@/lib/dept-route')).deptRoute(s.business_id, 'career')
+    if (rt.address) to = rt.address
     if (to) {
       const esc = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
       const site = SITE_URL
@@ -109,6 +111,7 @@ export async function POST(req: NextRequest) {
           <p><a href="${site}/staff-centre/applications" style="display:inline-block;background:#89CFF0;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Open Applications</a></p>
         </div>`,
         email,
+        rt.from,
       )
     }
 

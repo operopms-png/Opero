@@ -109,14 +109,15 @@ async function autoSendIfOn(userId: string, agentKey: string, actionType: string
 
 const esc = (t: string) => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!))
 
-async function emailOut(to: string | undefined, subject: string, body: string, businessId?: string) {
+async function emailOut(to: string | undefined, subject: string, body: string, businessId?: string, dept?: import('./dept-email').Dept) {
   if (!to) return { error: 'Missing recipient email' }
   const { sendEmail } = await import('./send-email')
   let result: any
   if (businessId) {
     const { brandedEmail } = await import('./branded-email')
     const b = await brandedEmail(businessId, body)
-    result = await sendEmail(to, subject, b.html, b.replyTo, b.from)
+    const rt = dept ? await (await import('./dept-route')).deptRoute(businessId, dept) : null
+    result = await sendEmail(to, subject, b.html, rt?.replyTo ?? b.replyTo, rt?.from ?? b.from)
   } else result = await sendEmail(to, subject, `<p>${esc(body).replace(/\n/g, '<br/>')}</p>`)
   if (result?.skipped) return { error: 'Email is not configured (RESEND_API_KEY missing), so nothing was sent.' }
   if (result?.error) return { error: String(result.error) }
@@ -176,14 +177,14 @@ export async function executeAiAction(action: { user_id: string; action_type: st
     return { success: true }
   }
   if (action.action_type === 'owner_report') return emailOut(p.to, p.subject || 'Your monthly property report', body, action.user_id)
-  if (action.action_type === 'cleaning_instruction') return emailOut(p.to, p.subject || 'Cleaning instructions', body, action.user_id)
+  if (action.action_type === 'cleaning_instruction') return emailOut(p.to, p.subject || 'Cleaning instructions', body, action.user_id, 'upkeep')
   if (action.action_type === 'maintenance_instruction') {
     // A contractor with a phone is texted; otherwise (or if Texts are not connected) the same message is emailed.
     if (p.phone) {
       const { sendContractorRequest } = await import('./ai-contractors')
-      return sendContractorRequest(action.user_id, p, body, (to, subject, b) => emailOut(to, subject, b, action.user_id))
+      return sendContractorRequest(action.user_id, p, body, (to, subject, b) => emailOut(to, subject, b, action.user_id, 'upkeep'))
     }
-    return emailOut(p.to, p.subject || 'Maintenance request', body, action.user_id)
+    return emailOut(p.to, p.subject || 'Maintenance request', body, action.user_id, 'upkeep')
   }
 
   if (action.action_type === 'rate_change') {
