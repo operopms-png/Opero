@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-30', title: 'Landlord deals move by themselves', text: 'A new Landlord contact now gets a pipeline deal at Lead, and logging a sent message or a reply moves it to Contacted or Enquiry.' },
   { date: '2026-12-30', title: 'Let homes stay visible', text: 'Homes that are let or rented now stay on your listings page and one-link page, greyed out as Currently let, so visitors can look and tell you what they need.' },
   { date: '2026-12-30', title: 'One link for everything', text: 'Marketing now has a single link to a page where Landlords, Tenants, Properties for rent (a live list of your homes), Development projects (investor sign in), Representatives, Book a meeting, the Brochure and WhatsApp each open when tapped.' },
   { date: '2026-12-30', title: 'Applicant replies send again', text: 'Sending an acceptance, decline or interview message from Applications, and the AI CV review, no longer say Not signed in.' },

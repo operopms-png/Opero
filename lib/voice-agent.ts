@@ -57,6 +57,7 @@ const TOOLS = [
   { name: 'setup_retell_ivy', description: 'Admins only. Rename the Retell phone agent on the given Retell number to Ivy and add the ivy_line function so the owner can run the portal by phone.', input_schema: { type: 'object', properties: { phone: { type: 'string' } }, required: ['phone'] } },
   { name: 'ivy_phone_line', description: 'Admins only. Set the owner phone number and 4 to 8 digit PIN for the Ivy phone line, or switch it off. Never read the PIN back.', input_schema: { type: 'object', properties: { phone: { type: 'string' }, pin: { type: 'string' }, off: { type: 'boolean' } }, required: [] } },
   { name: 'whatsapp_ai_replies', description: 'Admins only. Switch the AI answering the linked company WhatsApp number (Human Intelligence Hub, Clients and sales, WhatsApp) on or off, and choose all the time or only outside opening hours. Use only on a company number, not a personal one.', input_schema: { type: 'object', properties: { state: { type: 'string', enum: ['on', 'off'] }, when: { type: 'string', enum: ['always', 'out_of_hours'] } }, required: [] } },
+  { name: 'log_contact_activity', description: 'Log what happened with a CRM contact, mainly a landlord being approached. kind outreach = our message to them was actually sent (moves their pipeline deal from Lead to Contacted); kind reply = they answered (moves it to Enquiry); kind note = just a note. Only log outreach after the message really went out. It sends nothing.', input_schema: { type: 'object', properties: { contact: { type: 'string', description: 'Contact name or phone number' }, kind: { type: 'string', enum: ['outreach', 'reply', 'note'] }, summary: { type: 'string' } }, required: ['contact', 'kind'] } },
   { name: 'add_contact', description: 'Add a person or company to the CRM contacts (a lead, landlord, contractor, tenant enquiry).', input_schema: { type: 'object', properties: { name: { type: 'string' }, email: { type: 'string' }, phone: { type: 'string' }, company: { type: 'string' }, type: { type: 'string' }, notes: { type: 'string' } }, required: ['name'] } },
   { name: 'draft_email', description: 'Write an email for the person. It is not sent straight away: it waits in AI Approvals for them to approve. Needs a real email address.', input_schema: { type: 'object', properties: { to: { type: 'string', description: 'Email address' }, subject: { type: 'string' }, body: { type: 'string' }, about_property: { type: 'string' } }, required: ['to', 'subject', 'body'] } },
   { name: 'post_building_notice', description: 'Staff only. Draft a Building notice for tenants, landlords and partners of chosen homes (gate works, lift out of order, water off). It does NOT go out yet: it waits in AI Approvals and is posted and emailed when a person approves it. Never say it has been posted.', input_schema: { type: 'object', properties: { title: { type: 'string' }, body: { type: 'string', description: 'The full notice text' }, homes: { type: 'string', description: 'Property names from Property Management separated by semicolons, or all' }, building: { type: 'string' }, who: { type: 'string', description: 'all, tenants, landlords or partners' }, email: { type: 'boolean', description: 'Also email them. Default true' } }, required: ['title', 'body', 'homes'] } },
@@ -228,6 +229,22 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       ctx.jobs++
       await log(c, `Logged maintenance: ${i.title} at ${hit.name}`, 'Added during a voice call')
       return `Maintenance request logged at ${hit.name} with ${priority} priority.`
+    }
+    if (name === 'log_contact_activity') {
+      const q = String(i.contact || '').trim()
+      if (!q) return 'Tell me which contact.'
+      const digits = q.replace(/\D/g, '')
+      const { data: all } = await db.from('crm_contacts').select('id,name,phone').eq('user_id', biz).limit(5000)
+      const hits = (all ?? []).filter((x: any) => (digits.length >= 7 && String(x.phone || '').replace(/\D/g, '').endsWith(digits.slice(-7))) || (digits.length < 7 && String(x.name || '').toLowerCase().includes(q.toLowerCase())))
+      if (!hits.length) return 'No contact matches that. Add them first.'
+      if (hits.length > 1) return 'More than one contact matches: ' + hits.slice(0, 5).map((x: any) => x.name).join(', ') + '. Say which one.'
+      const kind = ['outreach', 'reply', 'note'].includes(i.kind) ? i.kind : 'note'
+      const text = String(i.summary || '').slice(0, 1000)
+      const { error } = await db.from('crm_activities').insert({ user_id: biz, contact_id: hits[0].id, type: kind, subject: kind === 'outreach' ? 'Message sent' : kind === 'reply' ? 'They replied' : 'Note', body: text, content: text, logged_by: 'The Holy Ghost' })
+      if (error) return 'Could not log it: ' + error.message
+      ctx.jobs++
+      await log(c, `Logged ${kind} for ${hits[0].name}`, text || 'Added by the AI')
+      return kind === 'outreach' ? `Logged. ${hits[0].name}'s pipeline deal moves from Lead to Contacted.` : kind === 'reply' ? `Logged. ${hits[0].name}'s pipeline deal moves to Enquiry.` : 'Note logged.'
     }
     if (name === 'add_contact') {
       const { error } = await db.from('crm_contacts').insert({ user_id: biz, name: String(i.name).slice(0, 120), email: String(i.email || '').slice(0, 160) || null, phone: String(i.phone || '').slice(0, 40) || null, company: String(i.company || '').slice(0, 120) || null, type: String(i.type || '').slice(0, 40) || null, source: 'Voice', notes: String(i.notes || '').slice(0, 1000) || null })
