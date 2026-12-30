@@ -1,5 +1,5 @@
 'use client'
-// Staff Centre → Human Intelligence Hub → Clients and sales → WhatsApp. A mirror of one linked WhatsApp number (use a spare number):
+// Staff Centre → Human Intelligence Hub → Clients and sales → Inbox → WhatsApp. A mirror of one linked WhatsApp number (use a spare number):
 // link it once with a QR code, then read every private chat and send from here. Ava can draft sends, but they wait in AI Approvals.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { staffApi } from '@/lib/staff-api'

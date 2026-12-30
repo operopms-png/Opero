@@ -1,6 +1,6 @@
 // The Holy Trinity answering on the linked (QR) WhatsApp number, with hand-over to staff. Server-only.
 // Runs from /api/whatsapp-mirror/inbound after a customer's message is saved. It is OFF until an admin switches it on
-// (Staff Centre → Human Intelligence Hub → Clients and sales → WhatsApp). It stays silent when:
+// (Staff Centre → Human Intelligence Hub → Clients and sales → Inbox → WhatsApp). It stays silent when:
 //   - it is off, or the office is open and it is set to out-of-hours only
 //   - a person has typed in that chat in the last 12 hours, or the AI handed it over (the chat is paused for 12 hours)
 //   - AI Authority says replies here wait for a person (the draft is sent to staff instead)
@@ -17,7 +17,7 @@ const PAUSE_MS = 12 * 3600 * 1000
 
 export async function setWhatsAppAi(biz: string, input: { enabled?: boolean; when?: string }): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {
   const { data: b } = await db.from('wa_bridges').select('business_id, ai_enabled, ai_when').eq('business_id', biz).maybeSingle()
-  if (!b) return { ok: false, error: 'WhatsApp is not set up yet. Open Human Intelligence Hub → Clients and sales → WhatsApp.' }
+  if (!b) return { ok: false, error: 'WhatsApp is not set up yet. Open Human Intelligence Hub → Clients and sales → Inbox → WhatsApp.' }
   const upd: Record<string, any> = {}
   if (typeof input.enabled === 'boolean') upd.ai_enabled = input.enabled
   if (input.when === 'always' || input.when === 'out_of_hours') upd.ai_when = input.when

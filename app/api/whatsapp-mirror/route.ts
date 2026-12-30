@@ -3,7 +3,7 @@ import { serviceClient as db } from '@/lib/admin-auth'
 import { getCaller } from '@/lib/mailbox'
 import { bridgeCall, canUseWhatsApp, getBridge, sendWhatsApp } from '@/lib/whatsapp'
 
-// Staff Centre → Human Intelligence Hub → Clients and sales → WhatsApp. Admins and co-founders only (these are private chats).
+// Staff Centre → Human Intelligence Hub → Clients and sales → Inbox → WhatsApp. Admins and co-founders only (these are private chats).
 //   GET ?view=status          -> { configured, bridge_url, secret, status: 'qr'|'connected'|'closed'|'starting'|'unreachable'|'no_url', qr, phone }
 //   GET ?view=chats           -> { chats: [{ jid, phone, name, last_body, last_at, last_from_me }] }
 //   GET ?view=thread&jid=     -> { messages: [...] }

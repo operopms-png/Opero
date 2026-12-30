@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-30', title: 'WhatsApp is in the Inbox', text: 'WhatsApp now sits with the other messages: Clients and sales, Inbox, WhatsApp.' },
   { date: '2026-12-30', title: 'Link WhatsApp with a code', text: 'If you only have one phone, link the company WhatsApp number by typing a code instead of scanning the QR.' },
   { date: '2026-12-30', title: 'More natural phone voice', text: 'Pick a most natural voice for the phone receptionist in AI Assistant → Phone; they sound much closer to a real person.' },
   { date: '2026-12-30', title: 'Ivy knows who is calling', text: 'When a tenant or landlord rings, Ivy greets them by name, files the call on their record and logs a tenant repair as a maintenance job.' },

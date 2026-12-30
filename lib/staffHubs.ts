@@ -35,6 +35,7 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff-centre/email', label: 'Email', scTab: 'inbox' },
     { href: '/staff-centre/airbnb', label: 'Airbnb Inbox', scTab: 'inbox' },
     { href: '/staff-centre/website-chats', label: 'Website Chats', scTab: 'inbox', badge: 'webchat' },
+    { href: '/staff-centre/whatsapp', label: 'WhatsApp', scTab: 'inbox' },
     { href: '/staff-centre/receptionist', label: 'AI Assistant', scTab: 'inbox' },
     { href: '/staff-centre/calls', label: 'AI Call Line', scTab: 'calls' },
   ] },
@@ -69,7 +70,6 @@ export const STAFF_HUBS: Hub[] = [
     { href: '/staff-centre/marketing', label: 'Marketing', scTab: 'marketing' },
     { href: '/staff-centre/services-pack', label: 'Services Pack', scTab: 'marketing' },
     { href: '/staff-centre/packs', label: 'Pack Builder', scTab: 'marketing' },
-    { href: '/staff-centre/whatsapp', label: 'WhatsApp', scTab: 'marketing' },
     { href: '/staff-centre/listings', label: 'Listings', scTab: 'listings', badge: 'listings' },
   ] },
   { label: 'Schedule', icon: 'calendar', tabs: [

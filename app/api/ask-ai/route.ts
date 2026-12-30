@@ -243,7 +243,7 @@ async function whatsappAiFromReply(c: NonNullable<Awaited<ReturnType<typeof getC
     const st = arg('state').toLowerCase()
     const r = await setWhatsAppAi(c.businessId, { enabled: /^(on|yes|true)/.test(st) ? true : /^(off|no|false)/.test(st) ? false : undefined, when: arg('when') })
     if (!r.ok) return clean + `\n\n(I could not change it: ${r.error})`
-    return clean + `\n\nDone: ${r.summary}. Change it in Human Intelligence Hub → Clients and sales → WhatsApp.`
+    return clean + `\n\nDone: ${r.summary}. Change it in Human Intelligence Hub → Clients and sales → Inbox → WhatsApp.`
   } catch (e: any) { return clean + `\n\n(I could not change it: ${e?.message || 'something went wrong'})` }
 }
 
