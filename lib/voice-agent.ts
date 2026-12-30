@@ -54,6 +54,7 @@ const TOOLS = [
   { name: 'share_repair_files', description: 'Change who can see the files (inspection reports, invoices) already attached to a repair: linked partners, the landlord, or both. Tenants never see them. It cannot attach a new file on a call; that is done in the portal or in The Holy Trinity chat.', input_schema: { type: 'object', properties: { property: { type: 'string' }, repair: { type: 'string', description: 'Repair title as the person said it' }, partners: { type: 'string', enum: ['yes', 'no'] }, landlord: { type: 'string', enum: ['yes', 'no'] } }, required: ['property', 'repair'] } },
   { name: 'add_maintenance_request', description: 'Log a repair or maintenance issue against a property.', input_schema: { type: 'object', properties: { property: { type: 'string', description: 'Property name as the person said it' }, title: { type: 'string' }, description: { type: 'string' }, priority: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] } }, required: ['property', 'title'] } },
   { name: 'add_contractor', description: 'Admins only. Add a contractor (plumber, electrician, handyman) to the Contractors list so repairs can be sent to them. Give a phone with country code, an email, or both, and the area they cover, e.g. Montego Bay. It sends them nothing: repair requests are always drafted into AI Approvals and only go out when a person approves them.', input_schema: { type: 'object', properties: { name: { type: 'string' }, phone: { type: 'string', description: 'With country code, e.g. +1 876 414 3852' }, email: { type: 'string' }, company: { type: 'string' }, type: { type: 'string', description: 'Plumber, Electrician, Handyman, Maintenance...' }, area: { type: 'string', description: 'Places they cover, e.g. Montego Bay, St James' } }, required: ['name'] } },
+  { name: 'setup_retell_ivy', description: 'Admins only. Rename the Retell phone agent on the given Retell number to Ivy and add the ivy_line function so the owner can run the portal by phone.', input_schema: { type: 'object', properties: { phone: { type: 'string' } }, required: ['phone'] } },
   { name: 'ivy_phone_line', description: 'Admins only. Set the owner phone number and 4 to 8 digit PIN for the Ivy phone line, or switch it off. Never read the PIN back.', input_schema: { type: 'object', properties: { phone: { type: 'string' }, pin: { type: 'string' }, off: { type: 'boolean' } }, required: [] } },
   { name: 'whatsapp_ai_replies', description: 'Admins only. Switch the AI answering the linked company WhatsApp number (Human Intelligence Hub, Clients and sales, WhatsApp) on or off, and choose all the time or only outside opening hours. Use only on a company number, not a personal one.', input_schema: { type: 'object', properties: { state: { type: 'string', enum: ['on', 'off'] }, when: { type: 'string', enum: ['always', 'out_of_hours'] } }, required: [] } },
   { name: 'add_contact', description: 'Add a person or company to the CRM contacts (a lead, landlord, contractor, tenant enquiry).', input_schema: { type: 'object', properties: { name: { type: 'string' }, email: { type: 'string' }, phone: { type: 'string' }, company: { type: 'string' }, type: { type: 'string' }, notes: { type: 'string' } }, required: ['name'] } },
@@ -184,6 +185,15 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       ctx.jobs++
       await log(c, `Added contractor: ${i.name}`, 'Added during a voice call')
       return `${r.summary}. It is in Contractors.`
+    }
+    if (name === 'setup_retell_ivy') {
+      if (!c.isAdmin) return 'Only an admin can change this.'
+      const { setupRetellIvy } = await import('@/lib/retell-ivy')
+      const r = await setupRetellIvy(String(i.phone || ''), process.env.NEXT_PUBLIC_SITE_URL || 'https://app.thenovourq.com')
+      if (!r.ok) return r.error || 'Failed.'
+      ctx.jobs++
+      await log(c, 'Set up Retell as Ivy', 'Changed during a voice call')
+      return `${r.summary}.`
     }
     if (name === 'ivy_phone_line') {
       if (!c.isAdmin) return 'Only an admin can change this.'

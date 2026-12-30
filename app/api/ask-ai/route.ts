@@ -89,6 +89,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await addContractorFromReply(c, r.text)
     r.text = await whatsappAiFromReply(c, r.text)
     r.text = await ivyLineFromReply(c, r.text)
+    r.text = await retellIvyFromReply(c, r.text)
     r.text = await recordLandlordPaymentFromReply(c, r.text)
     r.text = await queueWhatsAppFromReply(c, r.text)
     r.text = await roadFromReply(c, r.text)
@@ -259,6 +260,20 @@ async function ivyLineFromReply(c: NonNullable<Awaited<ReturnType<typeof getCall
     if (!r.ok) return clean + `\n\n(I could not change it: ${r.error})`
     return clean + `\n\nDone: ${r.summary}.`
   } catch (e: any) { return clean + `\n\n(I could not change it: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added the [[RETELL_IVY …]] line, turn the Retell phone agent into Ivy with the ivy_line function (admins only).
+async function retellIvyFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  const m = text.match(/\[\[RETELL_IVY((?:"[^"]*"|[^\]"])*)\]\]/)
+  if (!m) return text
+  const clean = text.replace(/\s*\[\[RETELL_IVY(?:"[^"]*"|[^\]"])*\]\]\s*/g, '\n').trim()
+  const phone = (m[1].match(/phone=(?:"([^"]*)"|([^\s\]]+))/) || []).slice(1).find(Boolean) || ''
+  if (!c.isAdmin) return clean + '\n\n(Only an admin can change this.)'
+  try {
+    const { setupRetellIvy } = await import('@/lib/retell-ivy')
+    const r = await setupRetellIvy(phone, process.env.NEXT_PUBLIC_SITE_URL || 'https://app.thenovourq.com')
+    return clean + (r.ok ? `\n\nDone: ${r.summary}.` : `\n\n(I could not do it: ${r.error})`)
+  } catch (e: any) { return clean + `\n\n(I could not do it: ${e?.message || 'something went wrong'})` }
 }
 
 // If the AI added the [[WHATSAPP_SEND …]] line, queue the WhatsApp message for approval (nothing is sent until a person approves it in AI Approvals).
