@@ -88,6 +88,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await attachRepairFileFromReply(c, r.text)
     r.text = await addContractorFromReply(c, r.text)
     r.text = await whatsappAiFromReply(c, r.text)
+    r.text = await ivyLineFromReply(c, r.text)
     r.text = await recordLandlordPaymentFromReply(c, r.text)
     r.text = await queueWhatsAppFromReply(c, r.text)
     r.text = await roadFromReply(c, r.text)
@@ -242,6 +243,21 @@ async function whatsappAiFromReply(c: NonNullable<Awaited<ReturnType<typeof getC
     const r = await setWhatsAppAi(c.businessId, { enabled: /^(on|yes|true)/.test(st) ? true : /^(off|no|false)/.test(st) ? false : undefined, when: arg('when') })
     if (!r.ok) return clean + `\n\n(I could not change it: ${r.error})`
     return clean + `\n\nDone: ${r.summary}. Change it in Human Intelligence Hub → Clients and sales → WhatsApp.`
+  } catch (e: any) { return clean + `\n\n(I could not change it: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added the [[IVY_LINE …]] line, set the owner's phone number and PIN for the Ivy phone line (admins only). The PIN is stored hashed.
+async function ivyLineFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  const m = text.match(/\[\[IVY_LINE((?:"[^"]*"|[^\]"])*)\]\]/)
+  if (!m) return text
+  const clean = text.replace(/\s*\[\[IVY_LINE(?:"[^"]*"|[^\]"])*\]\]\s*/g, '\n').trim()
+  const arg = (k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+  if (!c.isAdmin) return clean + '\n\n(Only an admin can change this.)'
+  try {
+    const { setIvyLine } = await import('@/lib/ivy-line')
+    const r = await setIvyLine(c.businessId, { phone: arg('phone'), pin: arg('pin'), off: /^(off|no)/i.test(arg('state')) })
+    if (!r.ok) return clean + `\n\n(I could not change it: ${r.error})`
+    return clean + `\n\nDone: ${r.summary}.`
   } catch (e: any) { return clean + `\n\n(I could not change it: ${e?.message || 'something went wrong'})` }
 }
 

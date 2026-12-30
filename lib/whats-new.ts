@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-30', title: 'Ring Ivy', text: 'Ask Ivy to set up the Ivy phone line with your number and a PIN, then ring the company number and run the portal by voice.' },
   { date: '2026-12-30', title: 'Ivy on WhatsApp and the receptionist', text: 'WhatsApp AI replies now show as Ivy, and the website chat and phone receptionist introduce themselves as Ivy by default.' },
   { date: '2026-12-30', title: 'Ivy talks like Jarvis', text: 'Say Ivy to start voice, watch the new glowing orb react as it listens, thinks and speaks, and hear a spoken brief of what needs you and what Ivy handled on your first call each day.' },
   { date: '2026-12-30', title: 'Ivy', text: 'The AI is now called Ivy for everyone, NOVOURQ staff included, instead of The Holy Trinity or Novourq Cloud AI.' },
