@@ -4,23 +4,34 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: 'NOVOURQ', description: 'Landlords, tenants, representatives, meetings and WhatsApp.' }
 
-const NAVY = '#16233F'
-const BLUE = '#2F6DB5'
+const NAVY = '#101C36'
+const INK = '#1D2939'
+const MUTED = '#667085'
+const LINE = '#E4E7EC'
+const SERIF = "Georgia, 'Times New Roman', serif"
 // The company WhatsApp number (digits only, no plus). One per company is a later step.
 const WHATSAPP = '19832023636'
 
-const box: React.CSSProperties = { background: '#fff', borderRadius: 10, boxShadow: '0 1px 3px rgba(16,24,40,.08)', border: '1px solid #DDE3EE', marginBottom: 12 }
-const sum: React.CSSProperties = { padding: '18px 20px', fontWeight: 700, fontSize: 17, cursor: 'pointer', listStyle: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }
-const body: React.CSSProperties = { padding: '0 20px 18px', fontSize: 14, color: '#475467', lineHeight: 1.55 }
-const btn: React.CSSProperties = { display: 'block', textAlign: 'center', background: BLUE, color: '#fff', textDecoration: 'none', fontWeight: 600, fontSize: 15, padding: '12px 14px', borderRadius: 8, marginTop: 12 }
+const CSS = `
+.hb details{border-top:1px solid ${LINE}}
+.hb details:last-of-type{border-bottom:1px solid ${LINE}}
+.hb summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:16px;padding:22px 4px}
+.hb summary::-webkit-details-marker{display:none}
+.hb .n{font-size:12px;letter-spacing:2px;color:#98A2B3;font-weight:600;min-width:22px}
+.hb .t{flex:1;font-size:17px;font-weight:600;color:${NAVY}}
+.hb .c{width:9px;height:9px;border-right:2px solid ${NAVY};border-bottom:2px solid ${NAVY};transform:rotate(45deg);transition:transform .2s;margin-right:6px}
+.hb details[open] .c{transform:rotate(-135deg)}
+.hb .go{display:block;text-align:center;text-decoration:none;font-weight:600;font-size:14px;letter-spacing:.4px;padding:14px 16px;border-radius:4px;background:${NAVY};color:#fff}
+.hb .go.o{background:#fff;color:${NAVY};border:1.5px solid ${NAVY}}
+`
 
-function Section({ title, text, label, href, open }: { title: string; text: string; label: string; href: string; open?: boolean }) {
+function Section({ n, title, text, label, href, open }: { n: string; title: string; text: string; label: string; href: string; open?: boolean }) {
   return (
-    <details style={box} open={open}>
-      <summary style={sum}><span>{title}</span><span style={{ color: BLUE, fontSize: 20 }}>+</span></summary>
-      <div style={body}>
-        <div>{text}</div>
-        <a href={href} style={btn}>{label}</a>
+    <details open={open}>
+      <summary><span className="n">{n}</span><span className="t">{title}</span><span className="c" /></summary>
+      <div style={{ padding: '0 4px 24px 42px' }}>
+        <div style={{ fontSize: 14.5, color: MUTED, lineHeight: 1.65, marginBottom: 16 }}>{text}</div>
+        <a className="go" href={href}>{label}</a>
       </div>
     </details>
   )
@@ -29,25 +40,31 @@ function Section({ title, text, label, href, open }: { title: string; text: stri
 export default async function HelloPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
   return (
-    <div style={{ minHeight: '100vh', background: '#F2F5F9', fontFamily: "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif", color: NAVY }}>
-      <div style={{ background: NAVY, color: '#fff', padding: '28px 16px 64px', textAlign: 'center' }}>
-        <div style={{ letterSpacing: 4, fontWeight: 700, fontSize: 15 }}>NOVOURQ</div>
-        <h1 style={{ margin: '12px 0 6px', fontSize: 24, fontWeight: 700 }}>Welcome to NOVOURQ</h1>
-        <div style={{ opacity: .85, fontSize: 14, maxWidth: 440, margin: '0 auto', lineHeight: 1.5 }}>We believe progress is built together. We invest in real estate, cyber security, places, platforms and people.</div>
+    <div className="hb" style={{ minHeight: '100vh', background: '#fff', fontFamily: "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif", color: INK }}>
+      <style>{CSS}</style>
+      <div style={{ background: NAVY, color: '#fff', padding: '34px 24px 38px', textAlign: 'center' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-512.png" alt="NOVOURQ" width={56} height={56} style={{ borderRadius: 10, display: 'block', margin: '0 auto 14px' }} />
+        <div style={{ letterSpacing: 6, fontWeight: 600, fontSize: 14 }}>NOVOURQ</div>
+        <div style={{ width: 36, height: 1, background: 'rgba(255,255,255,.35)', margin: '18px auto' }} />
+        <h1 style={{ margin: '0 0 10px', fontFamily: SERIF, fontWeight: 400, fontSize: 27, letterSpacing: .2 }}>Welcome to NOVOURQ</h1>
+        <div style={{ opacity: .8, fontSize: 14, maxWidth: 420, margin: '0 auto', lineHeight: 1.65 }}>We believe progress is built together. We invest in real estate, cyber security, places, platforms and people.</div>
       </div>
-      <div style={{ maxWidth: 560, margin: '-38px auto 0', padding: '0 16px 40px' }}>
-        <Section title="Landlords" text="Existing landlords sign in to your owners portal. New landlords can enquire about Guaranteed Rent, Short Let Partnership or property management." label="Open the landlords page" href={`/landlords/${token}`} />
-        <Section title="Tenants" text="Existing tenants use the tenants portal, and anyone looking for a home can view our properties." label="Open the tenants page" href="/tenants" />
-        <Section title="Representatives of NOVOURQ" text="Staff and agents sign in here. New agents looking for a career at NOVOURQ can sign up." label="Open the representatives page" href={`/representatives/${token}`} />
-        <Section title="Book a meeting" text="Choose a time that suits you using our online booking system." label="Book a meeting" href="/meeting" />
-        <div style={box}>
-          <div style={{ padding: '18px 20px' }}>
-            <div style={{ fontWeight: 700, fontSize: 17 }}>Message us on WhatsApp</div>
-            <div style={{ fontSize: 14, color: '#475467', marginTop: 4, lineHeight: 1.55 }}>Ask a question or report a repair. Our assistant Ivy replies.</div>
-            <a href={`https://wa.me/${WHATSAPP}`} style={{ ...btn, background: '#1F9D55' }}>Open WhatsApp</a>
-          </div>
+      <div style={{ maxWidth: 560, margin: '0 auto', padding: '28px 20px 44px' }}>
+        <div style={{ fontSize: 11.5, letterSpacing: 2.5, color: '#98A2B3', fontWeight: 600, marginBottom: 10 }}>HOW CAN WE HELP</div>
+        <Section n="01" title="Landlords" text="Existing landlords sign in to your owners portal. New landlords can enquire about Guaranteed Rent, Short Let Partnership or property management." label="Open the landlords page" href={`/landlords/${token}`} />
+        <Section n="02" title="Tenants" text="Existing tenants use the tenants portal, and anyone looking for a home can view our properties." label="Open the tenants page" href="/tenants" />
+        <Section n="03" title="Representatives of NOVOURQ" text="Staff and agents sign in here. New agents looking for a career at NOVOURQ can sign up." label="Open the representatives page" href={`/representatives/${token}`} />
+        <Section n="04" title="Book a meeting" text="Choose a time that suits you using our online booking system." label="Book a meeting" href="/meeting" />
+        <div style={{ marginTop: 30, border: `1px solid ${LINE}`, borderRadius: 6, padding: '22px 22px 22px', background: '#F9FAFB' }}>
+          <div style={{ fontWeight: 600, fontSize: 16, color: NAVY }}>Message us on WhatsApp</div>
+          <div style={{ fontSize: 14, color: MUTED, margin: '6px 0 16px', lineHeight: 1.6 }}>Ask a question or report a repair. Our assistant Ivy replies.</div>
+          <a className="go o" href={`https://wa.me/${WHATSAPP}`}>Open WhatsApp</a>
         </div>
-        <div style={{ textAlign: 'center', marginTop: 18 }}><a href="https://www.thenovourq.com" style={{ color: BLUE, fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>www.thenovourq.com</a></div>
+        <div style={{ textAlign: 'center', marginTop: 34 }}>
+          <a href="https://www.thenovourq.com" style={{ color: NAVY, fontSize: 14, fontWeight: 600, textDecoration: 'none', letterSpacing: .4 }}>www.thenovourq.com</a>
+          <div style={{ fontSize: 11.5, color: '#98A2B3', letterSpacing: 1.2, marginTop: 10 }}>REAL ESTATE &nbsp;·&nbsp; CYBER SECURITY &nbsp;·&nbsp; PLACES &nbsp;·&nbsp; PLATFORMS &nbsp;·&nbsp; PEOPLE</div>
+        </div>
       </div>
     </div>
   )
