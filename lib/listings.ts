@@ -1,13 +1,14 @@
 // Public lettings listings (app.thenovourq.com/homes): Estate Agency
-// properties switched on with "Show on listings link", minus rented/archived
-// ones. Only listing-safe fields ever leave the server.
+// properties switched on with "Show on listings link". Let/rented ones stay
+// visible but greyed out (taken); archived and sold ones are hidden. Only listing-safe fields ever leave the server.
 import { serviceClient } from '@/lib/admin-auth'
 import { CURRENCIES, parseVideos, type Listing } from '@/lib/listings-shared'
 import { sanitizeLayout } from '@/lib/flat-layout'
 export * from '@/lib/listings-shared'
 
 export const LISTINGS_BUSINESS_ID = process.env.LISTINGS_BUSINESS_ID || 'bd780fdd-15e3-4306-8c87-788b23647ee5'
-const HIDDEN = ['rented', 'archived', 'let agreed', 'sold', 'sale agreed']
+const HIDDEN = ['archived', 'sold']
+const TAKEN = ['rented', 'let agreed', 'sale agreed'] // shown greyed out as "Currently let", never offered for viewing
 
 function photosOf(row: any): { url: string; caption: string }[] {
   let urls: string[] = []
@@ -23,7 +24,7 @@ export function toListing(row: any): Listing {
     id: row.id, slug: row.listing_slug || row.id, name: String(row.name || '').trim(), address: String(row.address || '').trim(),
     type: row.type || 'Property', bedrooms: row.bedrooms ? String(row.bedrooms) : '', bathrooms: row.bathrooms ? String(row.bathrooms) : '',
     rent: row.rent != null && row.rent !== '' && Number(row.rent) > 0 ? Number(row.rent) : null, for_sale: !!row.for_sale, sale_price: row.sale_price != null && Number(row.sale_price) > 0 ? Number(row.sale_price) : null, currency: cur,
-    status: String(row.status || '').toLowerCase() === 'maintenance' ? 'soon' : available ? 'soon' : 'now', available_from: available,
+    status: String(row.status || '').toLowerCase() === 'maintenance' ? 'soon' : available ? 'soon' : 'now', available_from: available, taken: TAKEN.includes(String(row.status || '').toLowerCase()),
     description: row.description || '', features: Array.isArray(row.features) ? row.features.filter(Boolean) : [], photos: photosOf(row), videos: parseVideos(row.video_urls),
   }
 }
@@ -32,7 +33,8 @@ const COLS = 'id,name,address,type,bedrooms,bathrooms,rent,for_sale,sale_price,c
 
 export async function getListings(): Promise<Listing[]> {
   const { data } = await serviceClient.from('estate_properties').select(COLS).eq('user_id', LISTINGS_BUSINESS_ID).is('ended_at', null).eq('listed', true).order('created_at', { ascending: false })
-  return (data ?? []).filter(r => !HIDDEN.includes(String(r.status || '').toLowerCase())).map(toListing)
+  const all = (data ?? []).filter(r => !HIDDEN.includes(String(r.status || '').toLowerCase())).map(toListing)
+  return [...all.filter(h => !h.taken), ...all.filter(h => h.taken)] // available homes first, let ones after
 }
 
 const COLS_DETAIL = COLS + ',layout' // the room layout is only needed on the property page, not the list

@@ -2,7 +2,7 @@
 // Public lettings page (app.thenovourq.com/homes): every listed property
 // as a card with a swipeable photo slider, simple filters, and a
 // "Tell us what you need" form for tenants who don't see a match.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import PhotoSlider, { BRAND } from './PhotoSlider'
 import { money, bedLabel, titleCase, type Listing } from '@/lib/listings-shared'
 
@@ -36,11 +36,13 @@ export default function ListingsBrowser({ homes }: { homes: Listing[] }) {
 
   const areas = useMemo(() => Array.from(new Set(homes.map(h => areaOf(h.address)).filter(Boolean))).sort(), [homes])
   const shown = useMemo(() => {
-    let list = homes.filter(h => (!area || areaOf(h.address) === area) && (!beds || (beds === 'studio' ? bedsNum(h.bedrooms) === 0 : bedsNum(h.bedrooms) >= Number(beds))) && (!when || h.status === 'now'))
+    let list = homes.filter(h => (!area || areaOf(h.address) === area) && (!beds || (beds === 'studio' ? bedsNum(h.bedrooms) === 0 : bedsNum(h.bedrooms) >= Number(beds))) && (!when || (h.status === 'now' && !h.taken)))
     if (sort === 'low') list = [...list].sort((a, b) => ((a.for_sale ? a.sale_price : a.rent) ?? 9e12) - ((b.for_sale ? b.sale_price : b.rent) ?? 9e12))
     if (sort === 'high') list = [...list].sort((a, b) => ((b.for_sale ? b.sale_price : b.rent) ?? -1) - ((a.for_sale ? a.sale_price : a.rent) ?? -1))
-    return list
+    return [...list.filter(h => !h.taken), ...list.filter(h => h.taken)] // let homes always last
   }, [homes, area, beds, when, sort])
+  const freeCount = shown.filter(h => !h.taken).length, takenCount = shown.length - freeCount
+  useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#wanted') setWanted(true) }, [])
 
   const sel: React.CSSProperties = { padding: '11px 12px', border: '1px solid #D5D8E0', borderRadius: 9, font: 'inherit', fontSize: 14.5, background: '#fff', color: BRAND.ink, minWidth: 0, flex: '1 1 160px', cursor: 'pointer' }
   return (
@@ -61,7 +63,7 @@ export default function ListingsBrowser({ homes }: { homes: Listing[] }) {
       </div>
 
       <div style={{ maxWidth: 1180, margin: '0 auto', padding: '16px 20px 40px' }}>
-        <div style={{ color: BRAND.muted, fontSize: 14, marginBottom: 14 }}>{shown.length} {shown.length === 1 ? 'home' : 'homes'} available</div>
+        <div style={{ color: BRAND.muted, fontSize: 14, marginBottom: 14 }}>{freeCount} {freeCount === 1 ? 'home' : 'homes'} available{takenCount > 0 ? ` · ${takenCount} currently let (shown for reference)` : ''}</div>
         {shown.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '50px 16px', color: BRAND.muted, border: `1px dashed ${BRAND.line}`, borderRadius: 14 }}>
             No homes match those filters right now. <button onClick={() => setWanted(true)} style={{ border: 'none', background: 'none', color: BRAND.gd, fontWeight: 600, cursor: 'pointer', font: 'inherit' }}>Tell us what you need</button> and we’ll let you know.
@@ -69,9 +71,9 @@ export default function ListingsBrowser({ homes }: { homes: Listing[] }) {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: 22 }}>
             {shown.map(h => (
-              <a key={h.id} href={`/homes/${h.slug}`} className="lst-card" style={{ border: `1px solid ${BRAND.line}`, borderRadius: 14, overflow: 'hidden', background: '#fff', boxShadow: '0 4px 16px rgba(98,73,32,.06)', textDecoration: 'none', color: 'inherit', display: 'block' }}>
+              <a key={h.id} href={`/homes/${h.slug}`} className="lst-card" style={{ ...(h.taken ? { filter: 'grayscale(1)', opacity: 0.62 } : {}), border: `1px solid ${BRAND.line}`, borderRadius: 14, overflow: 'hidden', background: '#fff', boxShadow: '0 4px 16px rgba(98,73,32,.06)', textDecoration: 'none', color: 'inherit', display: 'block' }}>
                 <PhotoSlider photos={h.photos} height={210}>
-                  <span style={{ position: 'absolute', top: 12, left: 12, background: '#fff', borderRadius: 20, padding: '5px 11px', fontSize: 12.5, fontWeight: 600, color: h.status === 'now' ? '#00864E' : '#B7791F', zIndex: 3 }}>● {h.status === 'now' ? 'Available now' : h.available_from ? `Available ${new Date(h.available_from + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'Available soon'}</span>
+                  <span style={{ position: 'absolute', top: 12, left: 12, background: '#fff', borderRadius: 20, padding: '5px 11px', fontSize: 12.5, fontWeight: 600, color: h.taken ? '#475467' : h.status === 'now' ? '#00864E' : '#B7791F', zIndex: 3 }}>● {h.taken ? 'Currently let' : h.status === 'now' ? 'Available now' : h.available_from ? `Available ${new Date(h.available_from + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'Available soon'}</span>
                 </PhotoSlider>
                 <div style={{ padding: '14px 16px 16px' }}>
                   <div style={{ fontSize: 21, fontWeight: 700, color: BRAND.brown }}>{h.for_sale ? (h.sale_price ? <>{money(h.sale_price, h.currency)} <span style={{ fontSize: 13, fontWeight: 500, color: BRAND.muted }}>for sale</span></> : <span style={{ fontSize: 16 }}>For sale · price on request</span>) : h.rent ? <>{money(h.rent, h.currency)} <span style={{ fontSize: 13, fontWeight: 500, color: BRAND.muted }}>/ month</span></> : <span style={{ fontSize: 16 }}>Price on request</span>}</div>

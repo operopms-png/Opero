@@ -31,6 +31,7 @@ export async function POST(req: NextRequest) {
   if (b.kind === 'viewing') {
     const home = await getListing(clean(b.property_id, 80))
     if (!home) return bad('Sorry, that property is no longer available.', 404)
+    if (home.taken) return bad('Sorry, that home is currently let. Please tell us what you need and we will let you know when something similar comes up.', 409)
     const when = clean(b.preferred_time, 200)
     const label = titleCase(home.name)
     const details = [`Viewing request: ${label}${home.address ? ` (${titleCase(home.address)})` : ''}`, home.rent ? `Rent: ${money(home.rent, home.currency)} / month` : '', `Phone: ${phone || '—'}`, when && `Preferred time: ${when}`, message && `Message: ${message}`].filter(Boolean).join('\n')

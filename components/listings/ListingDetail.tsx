@@ -17,7 +17,7 @@ export default function ListingDetail({ home }: { home: Listing }) {
   const [copied, setCopied] = useState(false)
   const [view3d, setView3d] = useState<number | null>(null)
   const name = titleCase(home.name)
-  const avail = home.status === 'now' ? 'Now' : home.available_from ? new Date(home.available_from + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : 'Soon'
+  const avail = home.taken ? 'Currently let' : home.status === 'now' ? 'Now' : home.available_from ? new Date(home.available_from + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : 'Soon'
 
   async function share() {
     const url = window.location.href
@@ -85,7 +85,13 @@ export default function ListingDetail({ home }: { home: Listing }) {
                 {v.title && <div style={{ fontSize: 13.5, color: BRAND.muted, marginTop: 4 }}>{v.title}</div>}</div>) })}</div>
             </>}
           </div>
-          <ViewingForm home={home} />
+          {home.taken ? (
+            <div style={{ border: `1px solid ${BRAND.line}`, borderRadius: 14, padding: 20, background: '#F9FAFB' }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: BRAND.brown }}>This home is currently let</div>
+              <div style={{ color: BRAND.muted, fontSize: 14.5, lineHeight: 1.55, margin: '6px 0 14px' }}>You can look around the photos here. Tell us what you need and we will let you know when this home or a similar one comes up.</div>
+              <a href="/homes#wanted" style={{ display: 'block', textAlign: 'center', padding: 13, borderRadius: 10, background: BRAND.gd, color: '#fff', fontWeight: 600, fontSize: 16, textDecoration: 'none' }}>Tell us what you need</a>
+            </div>
+          ) : <ViewingForm home={home} />}
         </div>
       </div>
       {full !== null && home.photos.length > 0 && <Lightbox photos={home.photos} start={full} onClose={() => setFull(null)} />}

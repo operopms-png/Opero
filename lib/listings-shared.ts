@@ -20,6 +20,7 @@ export type Listing = {
   id: string; slug: string; name: string; address: string; type: string
   bedrooms: string; bathrooms: string; rent: number | null; for_sale: boolean; sale_price: number | null; currency: string
   status: 'now' | 'soon'; available_from: string | null
+  taken?: boolean // let or rented: still shown (greyed out) so people can look and register interest, but cannot book a viewing
   description: string; features: string[]; photos: { url: string; caption: string }[]
   videos: { url: string; title: string }[]
   flats?: { id: string; unit: string; layout: Layout }[] // flats with saved rooms, for the public 3D walk-through (property page only)

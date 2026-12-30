@@ -45,6 +45,7 @@ function Section({ n, title, text, label, href, open, children }: { n: string; t
 export default async function HelloPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
   const homes = await getListings().catch(() => [])
+  const free = homes.filter(h => !h.taken)
   const shown = homes.slice(0, 6)
   return (
     <div className="hb" style={{ minHeight: '100vh', background: '#fff', fontFamily: "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif", color: INK }}>
@@ -61,13 +62,13 @@ export default async function HelloPage({ params }: { params: Promise<{ token: s
         <div style={{ fontSize: 11.5, letterSpacing: 2.5, color: '#98A2B3', fontWeight: 600, marginBottom: 10 }}>HOW CAN WE HELP</div>
         <Section n="01" title="Landlords" text="Existing landlords sign in to your owners portal. New landlords can enquire about Guaranteed Rent, Short Let Partnership or property management." label="Open the landlords page" href={`/landlords/${token}`} />
         <Section n="02" title="Tenants" text="Existing tenants use the tenants portal, and anyone looking for a home can view our properties." label="Open the tenants page" href="/tenants" />
-        <Section n="03" title="Properties for rent" text={homes.length ? `${homes.length} ${homes.length === 1 ? 'home' : 'homes'} available now. Tap one to see photos and book a viewing.` : 'See our available homes, with photos and online viewing bookings.'} label="See all properties for rent" href="/homes">
+        <Section n="03" title="Properties for rent" text={free.length ? `${free.length} ${free.length === 1 ? 'home' : 'homes'} available now. Tap one to see photos and book a viewing.${homes.length > free.length ? ' Homes shown in grey are currently let.' : ''}` : 'See our available homes, with photos and online viewing bookings.'} label="See all properties for rent" href="/homes">
           {shown.length > 0 && (
             <div style={{ marginBottom: 16, borderTop: `1px solid ${LINE}` }}>
               {shown.map(h => (
-                <a key={h.id} href={`/homes/${h.slug}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '12px 2px', borderBottom: `1px solid ${LINE}`, textDecoration: 'none', color: INK, fontSize: 14 }}>
+                <a key={h.id} href={`/homes/${h.slug}`} style={{ ...(h.taken ? { filter: 'grayscale(1)', opacity: 0.6 } : {}), display: 'flex', justifyContent: 'space-between', gap: 12, padding: '12px 2px', borderBottom: `1px solid ${LINE}`, textDecoration: 'none', color: INK, fontSize: 14 }}>
                   <span style={{ fontWeight: 600, color: NAVY }}>{titleCase(h.name || h.address)}{h.bedrooms ? <span style={{ display: 'block', fontWeight: 400, color: MUTED, fontSize: 13, marginTop: 2 }}>{bedLabel(h.bedrooms)}</span> : null}</span>
-                  <span style={{ color: MUTED, whiteSpace: 'nowrap' }}>{h.rent != null ? `${money(h.rent, h.currency)} / month` : ''}</span>
+                  <span style={{ color: MUTED, whiteSpace: 'nowrap' }}>{h.taken ? 'Currently let' : h.rent != null ? `${money(h.rent, h.currency)} / month` : ''}</span>
                 </a>
               ))}
               {homes.length > shown.length && <div style={{ fontSize: 13, color: MUTED, padding: '10px 2px' }}>and {homes.length - shown.length} more</div>}
