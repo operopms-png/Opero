@@ -1,5 +1,5 @@
 'use client'
-// For everyone outside NOVOURQ's own staff, shows the original name "Novourq Cloud AI" wherever the
+// For everyone outside NOVOURQ's own staff, shows the name "Ivy" wherever the
 // portal says The Holy Trinity / Holy Ghost / Father / Son. Staff see the Trinity names untouched.
 import { useEffect } from 'react'
 import { toCloudName } from '@/lib/ai-brand'

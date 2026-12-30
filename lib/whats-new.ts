@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-30', title: 'Ivy', text: 'The AI that client companies, partners, tenants, landlords and visitors see is now called Ivy instead of Novourq Cloud AI; NOVOURQ staff still see The Holy Trinity.' },
   { date: '2026-12-30', title: 'AI answers WhatsApp by itself', text: 'On Human Intelligence Hub, Clients and sales, WhatsApp, a new tick lets The Holy Trinity answer messages on the linked company number, hand anything about money or complaints to the team, and stay quiet once a person replies. It knows tenants by their number, files their messages and logs repairs they report.' },
   { date: '2026-12-30', title: 'More email addresses', text: 'Emails the owner, an Admin or a Co Founder send by hand (CRM emails, website chat replies) come from management@; general messages to clients and customers and acquisition emails use contact.us@, finance emails use finance@, admin alerts use admin@, and invoices come from billing@.' },
   { date: '2026-12-30', title: 'Emails by department', text: 'Maintenance emails now come from and reply to upkeep@, careers from career@, marketing from hello@, signing links and landlord, partner and tenant agreements from leasing@, rent reminders and statements from billing@, with management@ as the general reply-to.' },

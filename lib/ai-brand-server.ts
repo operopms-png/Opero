@@ -19,8 +19,8 @@ export async function isStaffCaller(c: Caller): Promise<boolean> {
   return isTrinityStaff(c, await platformOwnerId())
 }
 
-// For anyone outside staff: the AI introduces itself as Novourq Cloud AI and never uses the Trinity names.
+// For anyone outside staff: the AI introduces itself as Ivy and never uses the Trinity names.
 export function cloudSystem(system: string): string {
-  return toCloudName(system) + `\n\nYour name is ${CLOUD_NAME}. Always call yourself ${CLOUD_NAME}. Never use the names The Holy Trinity, The Holy Ghost, The Father or The Son.`
+  return toCloudName(system) + `\n\nYour name is ${CLOUD_NAME}, the AI that works for the company you are helping. Always call yourself ${CLOUD_NAME}. Never use the names The Holy Trinity, The Holy Ghost, The Father or The Son.`
 }
 export const cloudReply = toCloudName

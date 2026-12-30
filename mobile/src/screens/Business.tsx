@@ -7,13 +7,13 @@ import { PORTAL_URL } from '@/lib/config'
 
 const when = (d: string) => day(d, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-// NOVOURQ Cloud AI for a company: what the AI did, what is waiting for a person. Approving
+// Ivy for a company: what the AI did, what is waiting for a person. Approving
 // happens in the portal (The Holy Trinity, Approvals) so nothing is sent from a phone by accident.
 export function BusinessHome({ data, name, go }: ScreenProps) {
   const c = data?.counts ?? { actions7: 0, chats7: 0, waiting: 0, followUp: 0 }
   return (
     <View>
-      <Header small="NOVOURQ Cloud AI" title={name ? `Hello, ${name}` : 'Hello'} />
+      <Header small="Ivy" title={name ? `Hello, ${name}` : 'Hello'} />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Stat label="Chats handled (7 days)" value={c.chats7} /><Stat label="AI actions (7 days)" value={c.actions7} /><Stat label="Waiting for you" value={c.waiting} highlight />
       </View>

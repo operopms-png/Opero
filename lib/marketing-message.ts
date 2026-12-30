@@ -27,7 +27,7 @@ const MESSAGE = {
 
 // The ready-written message for people who want the AI platform (software), not our management service.
 const PLATFORM_MESSAGE = {
-  subject: 'NOVOURQ Cloud AI: your property business, run by AI',
+  subject: 'Ivy: your property business, run by AI',
   text: [
     'Hello {{first_name}},',
     '',
