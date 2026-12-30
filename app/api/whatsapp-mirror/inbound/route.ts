@@ -13,14 +13,20 @@ export async function POST(req: NextRequest) {
   const jid = String(m?.jid || '').slice(0, 120), body = String(m?.body || '').slice(0, 4000)
   if (!jid || !body || jid.endsWith('@g.us')) return NextResponse.json({ ok: true })
   const at = new Date(m?.at)
-  const { error } = await db.from('wa_messages').upsert({
+  const { data: inserted, error } = await db.from('wa_messages').upsert({
     business_id: br.business_id, wa_id: m?.wa_id ? String(m.wa_id).slice(0, 120) : null, jid,
     phone: String(m?.phone || '').replace(/\D/g, '').slice(0, 20) || null, name: m?.from_me ? null : (String(m?.name || '').slice(0, 120) || null),
     from_me: !!m?.from_me, body, at: isNaN(at.getTime()) ? new Date().toISOString() : at.toISOString(),
-  }, { onConflict: 'business_id,wa_id', ignoreDuplicates: true })
+  }, { onConflict: 'business_id,wa_id', ignoreDuplicates: true }).select('id')
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   // A customer's message: let the AI answer if an admin switched that on. Never lets an AI problem fail the save above.
-  if (!m?.from_me) {
+  if (inserted?.length || !m?.wa_id) {
+    try {
+      const { fileMirrorMessage } = await import('@/lib/whatsapp-mirror-ai')
+      await fileMirrorMessage(br.business_id, String(m?.phone || '').replace(/\D/g, '') || null, !!m?.from_me, body)
+    } catch (e) { console.error('[whatsapp-mirror file]', e instanceof Error ? e.message : e) }
+  }
+  if (!m?.from_me && (inserted?.length || !m?.wa_id)) {
     try {
       const { maybeMirrorAiReply } = await import('@/lib/whatsapp-mirror-ai')
       await maybeMirrorAiReply(br.business_id, { jid, phone: String(m?.phone || '').replace(/\D/g, '') || null, name: String(m?.name || '').slice(0, 120) || null, body, wa_id: m?.wa_id ? String(m.wa_id).slice(0, 120) : null })
