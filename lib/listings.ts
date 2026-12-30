@@ -23,7 +23,7 @@ export function toListing(row: any): Listing {
   return {
     id: row.id, slug: row.listing_slug || row.id, name: String(row.name || '').trim(), address: String(row.address || '').trim(),
     type: row.type || 'Property', bedrooms: row.bedrooms ? String(row.bedrooms) : '', bathrooms: row.bathrooms ? String(row.bathrooms) : '',
-    rent: row.rent != null && row.rent !== '' && Number(row.rent) > 0 ? Number(row.rent) : null, for_sale: !!row.for_sale, sale_price: row.sale_price != null && Number(row.sale_price) > 0 ? Number(row.sale_price) : null, currency: cur,
+    rent: !TAKEN.includes(String(row.status || '').toLowerCase()) && row.rent != null && row.rent !== '' && Number(row.rent) > 0 ? Number(row.rent) : null,  for_sale: !!row.for_sale, sale_price: row.sale_price != null && Number(row.sale_price) > 0 ? Number(row.sale_price) : null, currency: cur,
     status: String(row.status || '').toLowerCase() === 'maintenance' ? 'soon' : available ? 'soon' : 'now', available_from: available, taken: TAKEN.includes(String(row.status || '').toLowerCase()),
     description: row.description || '', features: Array.isArray(row.features) ? row.features.filter(Boolean) : [], photos: photosOf(row), videos: parseVideos(row.video_urls),
   }
