@@ -43,12 +43,12 @@ Reply ONLY with JSON: {"reply": "your WhatsApp reply (short, plain text, no mark
       const sentHold = await sendText(conn, phone, hold)
       if (!sentHold.error) {
         await db.from('whatsapp_messages').insert({ connection_id: conn.id, business_id: conn.user_id, contact_phone: phone, contact_name: name, sender: 'ai', body: hold, wamid: sentHold.wamid || null, status: 'sent' })
-        await finish(logId, { action: 'replied', summary: 'Holding reply sent (AI unavailable)', needs_staff: true })
+        await finish(logId, { action: 'replied', summary: 'Holding reply sent (AI unavailable)', needs_staff: true, details: { ai_error: String(r.error).slice(0, 300) } })
         await alertStaff(s, `${name || phone} is waiting for a WhatsApp reply`, `They wrote: ${incoming}\n\nThe AI is unavailable, so a short holding message was sent. Please reply from Inbox.`, '/staff-centre/inbox')
         return { replied: true, holding: true }
       }
     }
-    await finish(logId, { action: 'skipped', summary: r.error ? 'AI unavailable' : 'No reply generated' }); return { skipped: 'no reply' }
+    await finish(logId, { action: 'skipped', summary: r.error ? 'AI unavailable' : 'No reply generated', ...(r.error ? { details: { ai_error: String(r.error).slice(0, 300) } } : {}) }); return { skipped: 'no reply' }
   }
 
   const summary = String(out?.summary || '').slice(0, 300) || null
