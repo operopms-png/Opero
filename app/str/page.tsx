@@ -294,7 +294,8 @@ export default function STRPage() {
     setReviews(revData.data ?? [])
     setGuestMessages(gm.data ?? [])
     setIntegrationsRow(ig.data ?? null)
-    const rev = (b.data ?? []).filter((x:any) => x.status !== 'cancelled').reduce((s:number, x:any) => s + (x.total_amount ?? 0), 0)
+    const monthKey = new Date().toISOString().slice(0, 7) // this month only, matching the label and the monthly table
+    const rev = (b.data ?? []).filter((x:any) => x.status !== 'cancelled' && String(x.check_in ?? '').startsWith(monthKey)).reduce((s:number, x:any) => s + (Number(x.total_amount) || 0), 0)
     setStats({ properties:restrictedProps.length, cleaning:(c.data??[]).filter((x:any)=>x.status==='pending').length, maintenance:(m.data??[]).filter((x:any)=>x.status==='open').length, revenue:rev })
   }
 
