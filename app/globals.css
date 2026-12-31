@@ -129,3 +129,51 @@ input:focus, select:focus, textarea:focus {
   div:has(> .recharts-responsive-container) { overflow-x: auto; }
   .recharts-responsive-container:has(.recharts-bar) { min-width: 620px; }
 }
+
+@media (max-width: 768px) {
+  /* Messages (Inbox, Website Chats): list on top, open conversation underneath */
+  div:has(> aside.ib-ws), div:has(> aside.wc-ws) { flex-direction: column !important; height: auto !important; }
+  div > aside.wc-ws { display: flex !important; flex-direction: row !important; align-items: center; gap: 6px !important; width: 100% !important; overflow-x: auto; padding: 8px 10px !important; border-right: none !important; }
+  aside.wc-ws > div { display: none !important; }
+  aside.wc-ws > button { width: auto !important; flex: 0 0 auto; white-space: nowrap; }
+  aside.ib-ws + div[style*="width: 360px"], aside.wc-ws + div[style*="width: 360px"] { width: 100% !important; max-height: 50dvh; border-right: none !important; border-bottom: 1px solid var(--border); }
+  aside.ib-ws + div + div, aside.wc-ws + div[style*="width: 360px"] + div { width: 100%; flex: none !important; min-height: 70dvh; }
+
+  /* Tables drawn as grid rows: keep the columns readable and swipe sideways */
+  div:has(> div[style*="grid-template-columns"][style*="px 20px"]),
+  div:has(> div > div[style*="grid-template-columns"][style*="px 20px"]) { overflow-x: auto !important; }
+  div[style*="grid-template-columns"][style*="px 20px"],
+  div[style*="grid-template-columns: 2fr 1fr 1fr"] { min-width: 640px; }
+  div:has(> div > div[style*="grid-template-columns: 2fr 1fr 1fr"]) { overflow-x: auto !important; }
+
+  /* number tiles two across; side-by-side panels stack */
+  div[style*="grid-template-columns: repeat(4"],
+  div[style*="grid-template-columns: repeat(5"],
+  div[style*="grid-template-columns: repeat(6"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  div[style*="grid-template-columns: 260px 1fr"],
+  div[style*="grid-template-columns: 1fr 2fr"] { grid-template-columns: minmax(0, 1fr) !important; }
+
+  /* Owner portal: side menu becomes a swipeable row at the top */
+  div:has(> div[style*="width: 220px"][style*="position: sticky"]) { flex-direction: column; }
+  div[style*="width: 220px"][style*="position: sticky"] { width: 100% !important; height: auto !important; position: static !important; border-right: none !important; }
+  div[style*="width: 220px"][style*="position: sticky"] > div:nth-child(2) { display: none !important; }
+  div[style*="width: 220px"][style*="position: sticky"] > div:nth-child(3) { display: flex; overflow-x: auto; }
+  div[style*="width: 220px"][style*="position: sticky"] > div:nth-child(3) > div { display: contents; }
+  div[style*="width: 220px"][style*="position: sticky"] > div:nth-child(3) > div > div { display: none; }
+  div[style*="width: 220px"][style*="position: sticky"] > div:nth-child(3) button { width: auto !important; flex: 0 0 auto; white-space: nowrap; }
+  div[style*="width: 220px"][style*="position: sticky"] + div { padding: 14px !important; min-width: 0; }
+
+  /* Contractors and the older CRM page: side menu on top */
+  div:has(> div[style*="width: 210px"][style*="min-height: 100vh"]),
+  div:has(> div[style*="width: 220px"][style*="min-height: 100vh"]) { flex-direction: column !important; }
+  div[style*="width: 210px"][style*="min-height: 100vh"],
+  div[style*="width: 220px"][style*="min-height: 100vh"] { width: 100% !important; min-height: 0 !important; border-right: none !important; }
+  div[style*="width: 210px"][style*="min-height: 100vh"] > nav,
+  div[style*="width: 220px"][style*="min-height: 100vh"] > nav { display: flex; overflow-x: auto; }
+  div[style*="width: 210px"][style*="min-height: 100vh"] > nav > div { display: contents; }
+  div[style*="width: 210px"][style*="min-height: 100vh"] > nav > div > div { display: none; }
+  div[style*="width: 210px"][style*="min-height: 100vh"] > nav button,
+  div[style*="width: 220px"][style*="min-height: 100vh"] > nav button { width: auto !important; flex: 0 0 auto; white-space: nowrap; }
+  div[style*="grid-template-columns: repeat(3, 1fr)"][style*="gap: 16px"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  div[style*="height: 60px"][style*="padding: 0px 24px"] { flex-wrap: wrap; height: auto !important; gap: 8px; padding: 10px 12px !important; }
+}

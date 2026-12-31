@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-31', title: 'More pages fit the phone screen', text: 'Messages, tables, Contractors, Website Chats and the Owner portal now fit a phone screen.' },
   { date: '2026-12-31', title: 'Workspaces fit the phone screen', text: 'On a phone the CRM and other workspace pages now use the full width, with the side menu as a swipeable row at the top.' },
   { date: '2026-12-31', title: 'Holding reply when the AI is unavailable', text: 'If Ivy cannot answer a WhatsApp message, the sender now gets one short fixed reply and staff are alerted to answer by hand.' },
   { date: '2026-12-31', title: 'Phone-app replies and older chats on the company WhatsApp', text: 'Replies typed in the WhatsApp Business app now show in the portal as Phone app, and older chats arrive once when shared during linking.' },
