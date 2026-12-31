@@ -51,6 +51,7 @@ export default function CompanySetup() {
               {isPlatformOwner && <>
                 <button style={btn('ghost', true)} onClick={() => act({ action: 'create-plan', template: 'us-parent' })}>+ Start the US registration plan</button>
                 <button style={btn('ghost', true)} onClick={() => act({ action: 'create-plan', template: 'thailand' })}>+ Start the Thailand plan</button>
+                <button style={btn('ghost', true)} onClick={() => act({ action: 'create-plan', template: 'app-store' })}>+ Start the App Store plan</button>
               </>}
               <input value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Or name a blank plan" style={{ ...input, width: 220 }} />
               <button style={{ ...btn('ghost', true), opacity: newTitle.trim() ? 1 : 0.6 }} disabled={!newTitle.trim()} onClick={() => act({ action: 'create-plan', title: newTitle }, () => setNewTitle(''))}>Add plan</button>

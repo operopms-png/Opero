@@ -8,7 +8,7 @@ import { createPlan, addStep } from '@/lib/company-setup'
 // Staff Centre → Company Setup: step-by-step plans (for example registering a US parent company)
 // with documents stored on each step. Admins always; staff only when an admin ticks Company Setup.
 //   GET                                   -> every plan with its steps and files (files carry a short-lived download link)
-//   POST {action:'create-plan', title, summary?, template?:'us-parent'|'thailand'}
+//   POST {action:'create-plan', title, summary?, template?:'us-parent'|'thailand'|'app-store'}
 //   POST {action:'update-plan', id, title?, summary?, answers?}   |  {action:'delete-plan', id}
 //   POST {action:'add-step', plan_id, title, details?}            |  {action:'update-step', id, ...fields}
 //   POST {action:'delete-step', id}                               |  {action:'move-step', id, dir:'up'|'down'}
