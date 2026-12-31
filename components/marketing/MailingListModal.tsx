@@ -115,7 +115,7 @@ export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () 
         {docIds.length > 0 && <>
           <label style={lbl}>Send documents as</label>
           <select value={mode} onChange={e => setMode(e.target.value as any)} style={field}>
-            <option value="attach">Pictures in the email, plus the PDF attached</option>
+            <option value="attach">The PDF attached to the email (no pictures)</option>
             <option value="both">Pictures in the email, plus a PDF button</option>
             <option value="picture">Pictures only</option>
             <option value="link">PDF button only</option>

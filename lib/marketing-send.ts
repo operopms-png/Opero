@@ -30,8 +30,9 @@ export async function sendToList(o: { businessId: string; audience?: string; mod
   const { data: docs } = want.length ? await serviceClient.from('service_docs').select('id,title,url').eq('business_id', o.businessId).eq('active', true).in('id', want) : { data: [] as any[] }
   const docHtml = (docs ?? []).map(d => {
     const link = absUrl(d.url), pics = pagePictures(d.url)
-    const showPics = (mode === 'picture' || mode === 'both' || mode === 'attach') && pics.length
+    const showPics = (mode === 'picture' || mode === 'both') && pics.length
     const showLink = mode === 'link' || mode === 'both' || (!pics.length && mode !== 'attach')
+    if (mode === 'attach') return ''   // the PDF itself is attached; the message already names it
     return `<div style="margin:24px 0 0"><p style="margin:0 0 10px;font-size:15px;font-weight:700;color:#1A2C5E">${esc(d.title)}</p>`
       + (showPics ? pics.map(u => `<a href="${link}"><img src="${u}" alt="${esc(d.title)}" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:1px solid #e4e9f4;margin:0 0 8px"></a>`).join('') : '')
       + (showLink ? `<p style="margin:8px 0 0"><a href="${link}" style="display:inline-block;background:#1A2C5E;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 20px;border-radius:8px">${pics.length ? 'Open the PDF' : 'View ' + esc(d.title)}</a></p>` : '')
