@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '')
   if (!token) return NextResponse.json({ error: 'Sign in to see your projects.' }, { status: 401 })
   const { data: { user } } = await db.auth.getUser(token)
-  const email = user?.email?.trim()
+  const email = user && (user.email_confirmed_at || (user as any).confirmed_at) ? user.email?.trim() : undefined // confirmed emails only
   if (!email) return NextResponse.json({ error: 'Sign in to see your projects.' }, { status: 401 })
   const { data: inv } = await db.from('dev_investors').select('id,user_id,name,project_id,investment_amount,equity_percentage,status').ilike('email', email.replace(/[%_\\]/g, '\\$&')).neq('status', 'withdrawn')
   const mine = (inv ?? []).filter(i => i.project_id)

@@ -18,6 +18,7 @@ export async function requireUser(req: NextRequest): Promise<string | null> {
   })
   const { data: { user }, error } = await asUser.auth.getUser(token)
   if (error || !user) return null
+  if (!(user.email_confirmed_at || (user as any).confirmed_at)) return null // access is matched on email, so it must be confirmed
   if (await blockedForViewOnly(req, user.email)) return null
   return user.id
 }
@@ -32,6 +33,7 @@ export async function requireStaff(req: NextRequest): Promise<string | null> {
   })
   const { data: { user }, error } = await asUser.auth.getUser(token)
   if (error || !user) return null
+  if (!(user.email_confirmed_at || (user as any).confirmed_at)) return null // access is matched on email, so it must be confirmed
   if (await blockedForViewOnly(req, user.email)) return null
 
   const { data: profile } = await serviceClient
@@ -73,6 +75,7 @@ export async function requireStaffWithBusiness(req: NextRequest): Promise<{ staf
   })
   const { data: { user }, error } = await asUser.auth.getUser(token)
   if (error || !user) return null
+  if (!(user.email_confirmed_at || (user as any).confirmed_at)) return null // access is matched on email, so it must be confirmed
   if (await blockedForViewOnly(req, user.email)) return null
 
   const { data: profile } = await serviceClient
