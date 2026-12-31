@@ -20,7 +20,7 @@ export default function CompanySetup() {
   const [stepTitle, setStepTitle] = useState('')
   const [open, setOpen] = useState<string | null>(null)
 
-  const load = () => staffApi<{ plans: any[] }>('/api/company-setup').then(d => { setPlans(d.plans); setSel(s => s && d.plans.some(p => p.id === s) ? s : d.plans[0]?.id ?? null); setErr('') }).catch(e => setErr(e.message))
+  const load = () => staffApi<{ plans: any[] }>('/api/company-setup').then(d => { setPlans(d.plans); setSel(s => { const want = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('plan') : null; return s && d.plans.some(p => p.id === s) ? s : (want && d.plans.some(p => p.id === want) ? want : d.plans[0]?.id ?? null) }); setErr('') }).catch(e => setErr(e.message))
   useEffect(() => { load() }, [])
   const act = async (body: any, then?: () => void) => { setErr(''); try { await staffApi('/api/company-setup', body); await load(); then?.() } catch (e: any) { setErr(e.message) } }
   const upload = async (stepId: string, file: File) => {

@@ -21,6 +21,7 @@ import DashboardAmazon from '../../../components/dashboard/DashboardAmazon'
 import DashboardDevelopments from '@/components/dashboard/DashboardDevelopments'
 import DashboardUnitSecurity from '@/components/dashboard/DashboardUnitSecurity'
 import DashboardPacks from '../../../components/dashboard/DashboardPacks'
+import DashboardPlans from '../../../components/dashboard/DashboardPlans'
 import DashboardKpis from '../../../components/dashboard/DashboardKpis'
 import DashboardRoad from '../../../components/dashboard/DashboardRoad'
 
@@ -209,6 +210,7 @@ export default function Dashboard() {
         <DashboardNews />
       </div>
       <DashboardRoad />
+      <DashboardPlans />
       <DashboardKpis />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(380px,1fr))', gap: 16, margin: '0 30px 24px', alignItems: 'start' }}>
         <DashboardPacks />
