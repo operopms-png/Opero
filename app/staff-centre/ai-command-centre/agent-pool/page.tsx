@@ -19,30 +19,17 @@ type Agent = { id: string; name: string; job_role: string; status: 'active' | 'n
 type Handoff = { id: string; from_agent_id: string; to_agent_id: string }
 const TABS = [['Agent Pool', '/staff-centre/ai-command-centre/agent-pool'], ['Dashboard', '/staff-centre/ai-command-centre']]
 const METRICS = ['Task Throughput', 'Agent Efficiency', 'Error Rate', 'Collaborative Output']
-const NODE_R = 36, ROW_H = 175, TOP = 40
-// What the pool shows for an agent. The Holy Ghost is shown as "Watchman" so it is not mistaken for Ivy (Oversight & Approvals).
+const COLS = 3, NODE_R = 36, ROW_H = 150, TOP = 40
+// The Holy Ghost is shown as "Watchman" so it is not mistaken for Ivy (Oversight & Approvals).
 const label = (name: string) => name === 'The Holy Ghost' ? 'Watchman' : name === 'The Father' ? 'Planner' : name === 'The Son' ? 'Operations' : name
 const initial = (name: string) => label(name).replace(/^The\s+/i, '').slice(0, 1).toUpperCase()
 
-// Who sits on top: the agent most others hand over to (Johnson, the COO), when at least three do.
-function layout(agents: Agent[], handoffs: Handoff[], width: number) {
-  const counts = new Map<string, number>()
-  handoffs.forEach(h => counts.set(h.to_agent_id, (counts.get(h.to_agent_id) ?? 0) + 1))
-  let rootId: string | null = null, best = 2
-  counts.forEach((n, id) => { if (n > best && agents.some(a => a.id === id)) { best = n; rootId = id } })
-  const cols = width < 560 ? 2 : 4
-  const colW = width / cols
-  const pos = new Map<string, { x: number; top: number; row: number }>()
-  let row = 0
-  if (rootId) { pos.set(rootId, { x: width / 2, top: TOP, row: 0 }); row = 1 }
-  let col = 0
-  agents.filter(a => a.id !== rootId).forEach(a => {
-    pos.set(a.id, { x: (col + 0.5) * colW, top: TOP + row * ROW_H, row })
-    col++
-    if (col === cols) { col = 0; row++ }
-  })
-  const lastRow = Math.max(0, ...Array.from(pos.values()).map(v => v.row))
-  return { pos, rootId, colW, height: Math.max(380, TOP + (lastRow + 1) * ROW_H + 20) }
+// Node centre in pixels for the given canvas width
+const nodePos = (i: number, width: number) => {
+  const col = i % COLS, row = Math.floor(i / COLS)
+  const x = (16 + col * 30 + (row % 2) * 7) / 100 * width
+  const y = TOP + row * ROW_H + 33
+  return { x, y }
 }
 
 
@@ -138,8 +125,9 @@ export default function AgentPool() {
   const open = (agents ?? []).find(a => a.id === openId) ?? null
   const counts = { active: 0, paused: 0, not_set_up: 0 }
   ;(allAgents ?? []).forEach(a => { counts[a.status] = (counts[a.status] ?? 0) + 1 })
-  const lay = layout(agents ?? [], handoffs, width)
-  const canvasH = lay.height
+  const rows = Math.max(1, Math.ceil((agents?.length ?? 0) / COLS))
+  const canvasH = Math.max(380, rows * ROW_H + 60)
+  const indexOf = (id: string) => (agents ?? []).findIndex(a => a.id === id)
 
   async function toggleHandoff(toId: string) {
     if (!open) return
@@ -203,41 +191,28 @@ export default function AgentPool() {
                     <path d="M0,0 L10,5 L0,10 z" fill={BLUE} />
                   </marker>
                 </defs>
-                {(() => {
-                  const els: React.ReactNode[] = []
-                  const root = lay.rootId ? lay.pos.get(lay.rootId) : null
-                  let busLow = 0
-                  handoffs.forEach(h => {
-                    const p = lay.pos.get(h.from_agent_id), q = lay.pos.get(h.to_agent_id)
-                    if (!p || !q) return
-                    if (root && h.to_agent_id === lay.rootId) {
-                      const busY = p.top - 16
-                      busLow = Math.max(busLow, busY)
-                      els.push(<path key={h.id} d={`M${p.x},${p.top} L${p.x},${busY} L${root.x},${busY}`} fill="none" stroke={BLUE} strokeWidth={2} strokeDasharray="6 4" />)
-                      return
-                    }
-                    const px = p.x, py = p.top + 33, qx = q.x, qy = q.top + 33
-                    const dx = qx - px, dy = qy - py, len = Math.hypot(dx, dy) || 1
-                    const ux = dx / len, uy = dy / len
-                    els.push(<line key={h.id} x1={px + ux * NODE_R} y1={py + uy * NODE_R} x2={qx - ux * (NODE_R + 4)} y2={qy - uy * (NODE_R + 4)} stroke={BLUE} strokeWidth={2} strokeDasharray="6 4" markerEnd="url(#ao-arrow)" />)
-                  })
-                  if (root && busLow > 0) els.push(<line key="trunk" x1={root.x} y1={busLow} x2={root.x} y2={root.top + 66 + 62} stroke={BLUE} strokeWidth={2} strokeDasharray="6 4" markerEnd="url(#ao-arrow)" />)
-                  return els
-                })()}
+                {handoffs.map(h => {
+                  const a = indexOf(h.from_agent_id), b = indexOf(h.to_agent_id)
+                  if (a < 0 || b < 0) return null
+                  const p = nodePos(a, width), q = nodePos(b, width)
+                  const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1
+                  const ux = dx / len, uy = dy / len
+                  return <line key={h.id} x1={p.x + ux * NODE_R} y1={p.y + uy * NODE_R} x2={q.x - ux * (NODE_R + 4)} y2={q.y - uy * (NODE_R + 4)} stroke={BLUE} strokeWidth={2} strokeDasharray="6 4" markerEnd="url(#ao-arrow)" />
+                })}
               </svg>
-              {agents.map((a) => {
-                const at = lay.pos.get(a.id) ?? { x: 0, top: TOP, row: 0 }
-                const left = at.x
-                const top = at.top
+              {agents.map((a, i) => {
+                const col = i % COLS, row = Math.floor(i / COLS)
+                const left = `${16 + col * 30 + (row % 2) * 7}%`
+                const top = TOP + row * ROW_H
                 const s = STATUS[a.status] ?? STATUS.not_set_up
                 const selected = a.id === openId
                 return (
                   <button key={a.id} onClick={() => setOpenId(selected ? null : a.id)} title={a.job_role}
-                    style={{ position: 'absolute', left, top, transform: 'translateX(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'center', padding: 0, width: Math.max(90, lay.colW - 8) }}>
+                    style={{ position: 'absolute', left, top, transform: 'translateX(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'center', padding: 0 }}>
                     <div style={{ width: 66, height: 66, margin: '0 auto', borderRadius: '50%', background: `radial-gradient(circle at 35% 30%, #FFFFFF 0%, ${LIGHT} 70%, ${BLUE} 100%)`, boxShadow: selected ? `0 0 0 4px ${LIGHT}, 0 6px 18px rgba(27,47,110,.25)` : '0 6px 14px rgba(27,47,110,.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: NAVY, fontWeight: 700, fontSize: 22 }}>
                       {initial(a.name)}
                     </div>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, background: '#fff', border: `1px solid ${LINE}`, borderRadius: 14, padding: '4px 10px', fontSize: 12, fontWeight: 600, color: INK, whiteSpace: 'normal', maxWidth: Math.max(90, lay.colW - 14), lineHeight: 1.25 }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, background: '#fff', border: `1px solid ${LINE}`, borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600, color: INK, whiteSpace: 'normal', maxWidth: 110, lineHeight: 1.25 }}>
                       <span style={{ width: 7, height: 7, borderRadius: '50%', background: s.color }} />{label(a.name)}
                     </div>
                     <div style={{ fontSize: 11, color: MUTED, marginTop: 3 }}>{a.job_role}</div>

@@ -4,7 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
-  { date: '2026-12-31', title: 'Agent Pool is laid out as a team', text: 'Johnson now sits at the top with everyone reporting to him, names fit on a phone, and The Holy Ghost shows as Watchman so it is not confused with Ivy.' },
+  { date: '2026-12-31', title: 'Agent Pool names', text: 'The Holy Ghost now shows as Watchman, the Father as Planner and the Son as Operations in the Agent Pool, so none is confused with Ivy.' },
   { date: '2026-12-31', title: 'Your agent team is in the Agent Pool', text: 'Johnson (COO), Ivy, Kemar, Nadia, Marcus, Andre and Liam are added, and Ava, Sharleen, Remick, Samantha, Sarah, Jim and Azuo have their new jobs; all run on Claude, start paused and report to Johnson.' },
   { date: '2026-12-31', title: 'The Holy Trinity is now Ivy', text: 'Everywhere the portal, the guides and the AI said The Holy Trinity, it now says Ivy.' },
   { date: '2026-12-31', title: 'See the leaflet you are emailing', text: 'In Mailing list, each document shows a picture and a View link, and there are three ready messages (Property management, AI platform, Furnished apartments) that each tick their leaflet, link it and attach the PDF to the email, with no pictures.' },
