@@ -271,7 +271,7 @@ function StaffDashboardInner() {
                 <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderBottom: '1px solid #F2F4F7' }}>
                   <div>
                     <div style={{ fontSize: 14, fontWeight: 500, color: '#323338' }}>{t.title}</div>
-                    <div style={{ fontSize: 12, color: '#667085', marginTop: 2 }}>{t.due_date ? `Due ${fmtDate(t.due_date)}` : 'No due date'}{t.notes ? ` · ${t.notes}` : ''}</div>
+                    <div style={{ fontSize: 12, color: '#667085', marginTop: 2 }}>{t.due_date ? `Due ${fmtDate(t.due_date)}${t.due_time ? ` at ${t.due_time} UK` : ''}` : 'No due date'}{t.property_name ? ` · ${t.property_name}` : ''}{t.notes ? ` · ${t.notes}` : ''}</div>
                   </div>
                   <select value={t.status} onChange={e => updateMyTaskStatus(t.id, e.target.value)} style={{ background: c.bg, color: c.fg, fontSize: 12, fontWeight: 600, padding: '6px 10px', borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
                     {['On track', 'At risk', 'Off track', 'Done'].map(s => <option key={s}>{s}</option>)}

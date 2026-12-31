@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   const in7 = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10)
 
   const [tasks, leads, pmU, esU, opps] = await Promise.all([
-    db.from('staff_tasks').select('title,status,due_date').eq('user_id', biz),
+    db.from('staff_tasks').select('title,status,due_date,due_time,property_name').eq('user_id', biz),
     db.from('sales_leads').select('status').eq('user_id', biz),
     db.from('pm_units').select('status').eq('user_id', biz),
     db.from('estate_units').select('status').eq('user_id', biz),
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
 
   const isDone = (s: string | null) => /done|complete|closed|finished/i.test(s || '')
   const open = (tasks.data ?? []).filter((t: any) => !isDone(t.status))
-  const dueSoon = open.filter((t: any) => t.due_date && t.due_date <= in7)
+  const dueSoon = open.filter((t: any) => t.due_date && t.due_date <= in7).sort((a: any, b: any) => String(a.due_date).localeCompare(String(b.due_date)))
   const units = [...(pmU.data ?? []), ...(esU.data ?? [])] as { status: string | null }[]
   const occupied = units.filter(u => /occupied/i.test(u.status || '')).length
   const activeLeads = (leads.data ?? []).filter((l: any) => !/won|lost|closed/i.test(l.status || '')).length
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
       open: open.length,
       dueSoon: dueSoon.length,
       overdue: open.filter((t: any) => t.due_date && t.due_date < today).length,
-      next: dueSoon.slice(0, 3).map((t: any) => ({ title: t.title, due: t.due_date })),
+      next: dueSoon.slice(0, 3).map((t: any) => ({ title: t.title, due: t.due_date, time: t.due_time || null, property: t.property_name || null })),
     },
     leads: { active: activeLeads },
     occupancy: { units: units.length, occupied, pct: units.length ? Math.round((occupied / units.length) * 100) : null },

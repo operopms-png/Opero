@@ -139,6 +139,8 @@ export const TASKS_BOARD: MkBoard = {
     { key: 'status', title: 'Status', type: 'status', width: 130, options: [
       { value: 'On track', color: '#00C875' }, { value: 'At risk', color: '#FDAB3D' }, { value: 'Off track', color: '#DF2F4A' }, { value: 'Done', color: '#89CFF0' }] },
     { key: 'due_date', title: 'Due date', type: 'date', width: 130 },
+    { key: 'due_time', title: 'Time (UK)', type: 'text', width: 100 },
+    { key: 'property_name', title: 'Property', type: 'text', width: 200 },
     { key: 'due_flag', title: 'Due', type: 'computed', width: 130 },
     { key: 'notes', title: 'Notes', type: 'text', width: 280 },
   ],

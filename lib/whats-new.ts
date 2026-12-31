@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-31', title: 'Tasks: property and time', text: 'Tasks now have a Property and a Time (UK) column, and dated visits show on the Dashboard under Upcoming Tasks and on the staff member\'s dashboard.' },
   { date: '2026-12-31', title: 'Trinity Heights name fixed', text: 'Porus Trinity Heights now shows its real name everywhere, instead of being shown as Ivy Heights.' },
   { date: '2026-12-31', title: 'Landlord onboarding from Acquisitions', text: 'Landlord and owner onboarding emails and agreements now come from and reply to acquisitions@ only.' },
   { date: '2026-12-31', title: 'Landlord emails send themselves', text: 'First emails and follow-ups to owners we approach now go out from acquisitions@ without approval, up to 10 a day, and Pause All stops them.' },

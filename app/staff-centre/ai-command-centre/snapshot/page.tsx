@@ -337,7 +337,7 @@ export default function AICommandCentre() {
                 <div style={{ display: 'grid', gap: 8 }}>
                   {cards.tasks.next.map((t: any, i: number) => (
                     <div key={i} style={{ fontSize: 12, borderTop: `1px solid ${LINE}`, paddingTop: 6 }}>
-                      <b>{t.title}</b><div style={{ color: MUTED }}>Due {new Date(t.due + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>
+                      <b>{t.title}</b><div style={{ color: MUTED }}>Due {new Date(t.due + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}{t.time ? ` at ${t.time} UK` : ''}{t.property ? ` · ${t.property}` : ''}</div>
                     </div>
                   ))}
                   {cards.tasks.overdue > 0 && <div style={{ fontSize: 12, color: '#B42318' }}>{cards.tasks.overdue} overdue</div>}
