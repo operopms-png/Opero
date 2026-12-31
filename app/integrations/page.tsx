@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic'
 
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
+import EncryptKeysButton from '../../components/settings/EncryptKeysButton'
 
 
 
@@ -209,6 +210,7 @@ export default function IntegrationsPage() {
       <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap');`}</style>
       <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#111', marginBottom: 4 }}>Integrations</h1>
       <p style={{ color: '#666', fontSize: 14, marginBottom: 32 }}>Connect your tools to get the most out of the portal.</p>
+      <EncryptKeysButton />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
         {integrations.map(int => (
