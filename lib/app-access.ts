@@ -65,7 +65,7 @@ export async function checkAppAccess(businessId: string, rawEmail: string): Prom
     notes.push('Nothing in this company is linked to this email. If they should see something else, add this exact email to their tenant, landlord, owner, co-host or team record.')
   }
   if (unconfirmed) notes.push('This login has not confirmed its email address, so the app and portal will not show it any records until it does.')
-  if (/@privaterelay\.appleid\.com$/i.test(email)) notes.push('This is an Apple Hide My Email address. It cannot match any record; they should sign in with an email code using the email address we have for them.')
+  if (/@privaterelay\.appleid\.com$/i.test(email)) notes.push('This is an Apple Hide My Email address. It cannot match any record until they link their real email: the app shows them a box to type it and confirm a code (or they can sign in with an email code instead).')
   if (!hasLogin) notes.push('No portal login exists for this email yet. They can create one in the app with an email code; once signed in, the records above are linked automatically.')
   if (ownerProfile && !(ownerProfile.property_ids ?? []).length && !landlord) notes.push('An owner profile exists but no properties are linked to it, so they do not get the Owner area yet.')
   if (ownerProfile && !found.has('partner') && !num(ownerProfile.invested)) notes.push('No money is recorded as invested, so they do not get the Partner area.')

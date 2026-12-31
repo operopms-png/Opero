@@ -13,7 +13,7 @@ const confirm = (title: string, msg: string, ok: string): Promise<boolean> => ne
 })
 
 // Account: switch view (when someone is e.g. both owner and partner), sign out, delete account.
-export function Account({ data, role, onSwitch }: { data: any; role: Role; onSwitch: (r: Role) => void }) {
+export function Account({ data, role, onSwitch, onCompany }: { data: any; role: Role; onSwitch: (r: Role) => void; onCompany: (id: string) => void }) {
   const [err, setErr] = useState<string | null>(null)
   async function signOut() { await supabase.auth.signOut(); router.replace('/welcome') }
   async function del() {
@@ -28,6 +28,10 @@ export function Account({ data, role, onSwitch }: { data: any; role: Role; onSwi
         <Muted style={{ marginTop: 2 }}>{data.email}</Muted>
         <View style={{ flexDirection: 'row', marginTop: 10 }}><Pill tone="gold">{ROLE_LABEL[role]}</Pill></View>
       </Card>
+      {(data.companies ?? []).length > 1 ? <>
+        <Section>Switch company</Section>
+        <Card pad={false}>{data.companies.map((c: any, i: number) => <Row key={c.id} first={i === 0} icon="swap" title={c.name} sub={c.id === data.company ? 'Current company' : undefined} chevron={c.id !== data.company} onPress={c.id === data.company ? undefined : () => onCompany(c.id)} />)}</Card>
+      </> : null}
       {data.roles.length > 1 ? <>
         <Section>Switch view</Section>
         <Card pad={false}>{data.roles.map((r: Role, i: number) => <Row key={r} first={i === 0} icon="swap" title={ROLE_LABEL[r]} sub={r === role ? 'Current view' : undefined} chevron={r !== role} onPress={r === role ? undefined : () => onSwitch(r)} />)}</Card>

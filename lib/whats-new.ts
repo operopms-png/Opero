@@ -4,7 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
-  { date: '2026-12-31', title: 'Safer app and portal sign-in', text: 'Records and team access are matched only to a confirmed email address, exactly, across the app and the portal sign-in routes; guests see Wi-Fi and entry details only for a confirmed current stay; staff enquiries follow the team role; the company owner opens Business first; Apple Hide My Email users get a clear note.' },
+  { date: '2026-12-31', title: 'Safer app and portal sign-in', text: 'Records and team access are matched only to a confirmed email address, exactly, across the app and the portal sign-in routes; guests see Wi-Fi and entry details only for a confirmed current stay; staff enquiries follow the team role; the company owner opens Business first; Apple Hide My Email users can link their real email in the app, and people with two companies can switch between them.' },
   { date: '2026-12-31', title: 'Tasks and let homes tidied', text: 'Upcoming Tasks on the Dashboard now lists tasks due today to 7 days ahead, soonest first, with overdue tasks counted separately; homes that are let show no rent price on the public pages.' },
   { date: '2026-12-31', title: 'App Access check', text: 'Settings, App Access: admins type an email and see which area of the NOVOURQ app that person opens and what is missing; Ask AI and Ivy can answer the same question.' },
   { date: '2026-12-31', title: 'NOVOURQ documents stay NOVOURQ', text: 'The ready-made NOVOURQ PDFs (tenancy pack guides, Add NOVOURQ documents and templates) now show only for NOVOURQ, so client companies never hand out NOVOURQ-branded files.' },

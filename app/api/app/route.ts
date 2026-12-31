@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js'
 import { serviceClient } from '@/lib/admin-auth'
 import { alertTeam } from '@/lib/crm-lead'
 import { LISTINGS_BUSINESS_ID } from '@/lib/listings'
+import crypto from 'crypto'
+import { sendEmail } from '@/lib/send-email'
 
 // NOVOURQ mobile app API. Signed in with the app's Supabase session (Bearer token).
 //   GET  ?role=guest|tenant|owner|partner|cohost|business|staff   -> { roles, role, name, email, home }
@@ -28,7 +30,7 @@ const RELAY = /@privaterelay\.appleid\.com$/i
 const today = () => new Date().toISOString().slice(0, 10)
 const addDays = (d: number) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10)
 
-async function who(req: NextRequest): Promise<any> {
+async function who(req: NextRequest, wantCompany = ''): Promise<any> {
   const token = (req.headers.get('authorization') ?? '').replace('Bearer ', '')
   if (!token) return null
   const asUser = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { global: { headers: { Authorization: `Bearer ${token}` } } })
@@ -36,7 +38,10 @@ async function who(req: NextRequest): Promise<any> {
   if (!user) return null
   // Records are matched on the email address, so it must be confirmed (an unconfirmed sign-up could claim someone else's address).
   if (!(user.email_confirmed_at || (user as any).confirmed_at)) return 'unconfirmed'
-  const email = (user.email ?? '').toLowerCase()
+  // A login that hides its email (Apple Hide My Email) can be linked to a real address once that address has been proved with a code.
+  const loginEmail = (user.email ?? '').toLowerCase()
+  const linked = String((user.app_metadata as any)?.linked_email || '').toLowerCase()
+  const email = RELAY.test(loginEmail) && linked ? linked : loginEmail
   const like = likeEsc(email)
   // A record belongs to this login if it is linked to the login id, or carries this exact email.
   const find = async (table: string, userCol: string, ordered = false) => {
@@ -58,19 +63,27 @@ async function who(req: NextRequest): Promise<any> {
   const isBusinessOwner = user.id === LISTINGS_BUSINESS_ID
   const activeTeam = !!(team && team.status !== 'inactive')
   const isAdminTeam = activeTeam && /^(admin|co founder)$/i.test(String(team.role || '').trim())
+  // The companies this login can act for: its own account, and the team it works on. One is chosen at a time.
+  const companyIds: string[] = []
+  if (isBusinessOwner || ownsAccount) companyIds.push(user.id)
+  if (activeTeam && team!.user_id && !companyIds.includes(team!.user_id)) companyIds.push(team!.user_id)
+  const { data: cnames } = companyIds.length ? await serviceClient.from('invoice_settings').select('business_id,company_name').in('business_id', companyIds) : { data: [] as any[] }
+  const companies = companyIds.map(id => ({ id, name: (cnames ?? []).find((c: any) => c.business_id === id)?.company_name || (id === user.id ? 'My company' : 'Team company'), own: id === user.id }))
+  const chosen = companies.find(c => c.id === wantCompany) ?? companies[0] ?? null
+  const ownChosen = !!chosen?.own
   const roles: Role[] = []
-  if (isBusinessOwner || ownsAccount || activeTeam) roles.push('staff')
-  if (isBusinessOwner || ownsAccount || isAdminTeam) roles.push('business')
+  if (chosen) roles.push('staff')
+  if (chosen && (ownChosen || isAdminTeam)) roles.push('business')
   if (cohost) roles.push('cohost')
   if ((ownerProfile && (ownerProfile.property_ids ?? []).length) || landlord) roles.push('owner')
   if (ownerProfile && (n(ownerProfile.invested) > 0 || ownerProfile.partner_paid_at)) roles.push('partner')
   if (tenant) roles.push('tenant')
   if ((bk.count ?? 0) > 0 || !roles.length) roles.push('guest')
   const name = String(team?.name || cohost?.name || ownerProfile?.name || landlord?.name || tenant?.name || (user.user_metadata as any)?.name || '').trim()
-  // The company is the one that grants the role: your own account first, then the team you work on, then the co-host's company.
-  const businessId = isBusinessOwner || ownsAccount ? user.id : activeTeam ? team!.user_id : cohost?.user_id || LISTINGS_BUSINESS_ID
-  const canSeeLeads = isBusinessOwner || ownsAccount || (activeTeam && /^(admin|co founder|vacation rental team|property management team|development team)$/i.test(String(team?.role || '').trim()))
-  return { user, email, relay: RELAY.test(email), roles: ORDER.filter(r => roles.includes(r)), name, team, ownerProfile, landlord, tenant, businessId, isBusinessOwner, ownsAccount, canSeeLeads, cohost }
+  // The company is the one that grants the role.
+  const businessId = chosen?.id || cohost?.user_id || LISTINGS_BUSINESS_ID
+  const canSeeLeads = ownChosen || (activeTeam && /^(admin|co founder|vacation rental team|property management team|development team)$/i.test(String(team?.role || '').trim()))
+  return { user, email, relay: RELAY.test(email), companies, company: chosen?.id ?? null, roles: ORDER.filter(r => roles.includes(r)), name, team, ownerProfile, landlord, tenant, businessId, isBusinessOwner, ownsAccount, canSeeLeads, cohost }
 }
 type Who = Exclude<Awaited<ReturnType<typeof who>>, null | 'unconfirmed'>
 
@@ -240,20 +253,20 @@ async function staffHome(w: Who) {
 export async function OPTIONS() { return new NextResponse(null, { status: 204, headers: CORS }) }
 
 export async function GET(req: NextRequest) {
-  const w = await who(req)
+  const w = await who(req, String(req.nextUrl.searchParams.get('company') || ''))
   if (!w) return bad('Not signed in', 401)
   if (w === 'unconfirmed') return bad('Please confirm your email address first (check your inbox), then sign in again.', 403)
   const want = String(req.nextUrl.searchParams.get('role') || '') as Role
   const role: Role = w.roles.includes(want) ? want : w.roles[0]
   const home = role === 'business' ? await businessHome(w) : role === 'cohost' ? await cohostHome(w) : role === 'staff' ? await staffHome(w) : role === 'owner' ? await ownerHome(w) : role === 'partner' ? await partnerHome(w) : role === 'tenant' ? await tenantHome(w) : await guestHome(w)
-  return json({ roles: w.roles, role, name: w.name, email: w.email, relay: w.relay, home })
+  return json({ roles: w.roles, role, name: w.name, email: w.email, relay: w.relay, companies: w.companies.length > 1 ? w.companies.map((c: any) => ({ id: c.id, name: c.name })) : [], company: w.company, home })
 }
 
 export async function POST(req: NextRequest) {
-  const w = await who(req)
+  const b = await req.json().catch(() => ({}))
+  const w = await who(req, String(b.company || ''))
   if (!w) return bad('Not signed in', 401)
   if (w === 'unconfirmed') return bad('Please confirm your email address first (check your inbox), then sign in again.', 403)
-  const b = await req.json().catch(() => ({}))
   const text = String(b.text ?? '').trim().slice(0, 3000)
 
   if (b.action === 'messages') {
@@ -286,6 +299,34 @@ export async function POST(req: NextRequest) {
     const { error } = await serviceClient.from('pm_maintenance').insert({ user_id: w.tenant.user_id, property_id: w.tenant.property_id, unit_id: w.tenant.unit_id, tenant_id: w.tenant.id, title, description: String(b.description ?? '').slice(0, 3000) || null, priority: ['low', 'medium', 'high', 'urgent'].includes(b.priority) ? b.priority : 'medium', status: 'open' })
     if (error) return bad('Could not send your request. Please try again.', 500)
     await alertTeam(w.tenant.user_id, `Repair reported: ${title}`, `${w.tenant.name} <${w.email}>\n${b.description ?? ''}`, '/pm', w.email).catch(() => {})
+    return json({ ok: true })
+  }
+
+  // Apple Hide My Email: prove the real address with a code, then this login is matched to its records.
+  if (b.action === 'link-send' || b.action === 'link-verify') {
+    if (!RELAY.test(String(w.user.email || ''))) return bad('This login already has a real email address.')
+    const real = String(b.email ?? '').trim().toLowerCase().slice(0, 200)
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(real) || RELAY.test(real)) return bad('Please enter your real email address.')
+    const hash = (e: string, c: string) => crypto.createHash('sha256').update(`${e}:${c}:${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''}`).digest('hex')
+    if (b.action === 'link-send') {
+      const since = new Date(Date.now() - 15 * 60e3).toISOString()
+      const { count } = await serviceClient.from('app_otps').select('id', { count: 'exact', head: true }).ilike('email', likeEsc(real)).gte('created_at', since)
+      if ((count ?? 0) >= 5) return bad('Too many codes requested. Please wait a few minutes and try again.', 429)
+      const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
+      await serviceClient.from('app_otps').insert({ email: real, code_hash: hash(real, code), expires_at: new Date(Date.now() + 10 * 60e3).toISOString() })
+      await sendEmail(real, `${code} is your NOVOURQ code`, `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#323338;max-width:480px"><p>Your code to link this email to the NOVOURQ app:</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:18px 0">${code}</p><p style="color:#6b675e">It expires in 10 minutes. If you did not ask for this, ignore this email.</p></div>`)
+      return json({ ok: true })
+    }
+    const code = String(b.code ?? '').replace(/\D/g, '').slice(0, 6)
+    if (code.length !== 6) return bad('Please enter the 6-digit code.')
+    const { data: rows } = await serviceClient.from('app_otps').select('*').ilike('email', likeEsc(real)).is('used_at', null).gte('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1)
+    const row = rows?.[0]
+    if (!row) return bad('That code has expired. Please request a new one.')
+    if (row.attempts >= 5) return bad('Too many attempts. Please request a new code.', 429)
+    if (row.code_hash !== hash(real, code)) { await serviceClient.from('app_otps').update({ attempts: row.attempts + 1 }).eq('id', row.id); return bad('That code is not right. Please check and try again.') }
+    await serviceClient.from('app_otps').update({ used_at: new Date().toISOString() }).eq('id', row.id)
+    const { error } = await serviceClient.auth.admin.updateUserById(w.user.id, { app_metadata: { ...(w.user.app_metadata || {}), linked_email: real } })
+    if (error) return bad('Could not link your email. Please try again.', 500)
     return json({ ok: true })
   }
 

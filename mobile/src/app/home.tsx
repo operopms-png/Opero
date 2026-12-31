@@ -6,7 +6,7 @@ import * as WebBrowser from 'expo-web-browser'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { T, H, Button, ErrorText } from '@/components/ui'
 import Icon, { type IconName } from '@/components/Icon'
-import { api, type Role } from '@/lib/api'
+import { api, setCompanyNow, type Role } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { C, F } from '@/lib/theme'
 import { PORTAL_URL, WEBSITE_URL } from '@/lib/config'
@@ -19,6 +19,7 @@ import { BusinessHome, BusinessApprovals, BusinessActivity } from '@/screens/Bus
 import { StaffToday, StaffTasks, StaffEnquiries } from '@/screens/Staff'
 import { Messages } from '@/screens/Messages'
 import { Account } from '@/screens/Account'
+import { LinkEmail } from '@/screens/LinkEmail'
 
 type Tab = { key: string; label: string; icon: IconName; link?: string }
 const TABS: Record<Role, Tab[]> = {
@@ -31,6 +32,7 @@ const TABS: Record<Role, Tab[]> = {
   staff: [{ key: 'home', label: 'Today', icon: 'grid' }, { key: 'tasks', label: 'Tasks', icon: 'check' }, { key: 'enquiries', label: 'Enquiries', icon: 'mail' }, { key: 'portal', label: 'Portal', icon: 'portal', link: PORTAL_URL + '/staff-centre' }, { key: 'account', label: 'Account', icon: 'user' }],
 }
 const ROLE_KEY = 'novourq.role'
+const COMPANY_KEY = 'novourq.company'
 
 export default function Home() {
   const { session, ready } = useAuth()
@@ -46,7 +48,9 @@ export default function Home() {
     setErr(null)
     try {
       const saved = want ?? ((await AsyncStorage.getItem(ROLE_KEY).catch(() => null)) as Role | null)
-      const d = await api.home(saved ?? undefined)
+      const company = (await AsyncStorage.getItem(COMPANY_KEY).catch(() => null)) || ''
+      const d = await api.home(saved ?? undefined, company || undefined)
+      setCompanyNow(d.company || '')
       setData(d); setRole(d.role)
     } catch (x: any) { setErr(x.message) }
     finally { setLoading(false); setRefreshing(false) }
@@ -62,12 +66,13 @@ export default function Home() {
     </View>
   )
 
+  const switchCompany = async (id: string) => { await AsyncStorage.multiSet([[COMPANY_KEY, id], [ROLE_KEY, '']]).catch(() => {}); setLoading(true); setTab('home'); load(null) }
   const switchRole = async (r: Role) => { await AsyncStorage.setItem(ROLE_KEY, r).catch(() => {}); setLoading(true); setTab('home'); load(r) }
   const h = data.home
   const first = String(data.name || '').split(' ')[0]
   const props = { data: h, name: first, role, reload: () => load(role), go: setTab }
   const screen = (() => {
-    if (tab === 'account') return <Account data={data} role={role} onSwitch={switchRole} />
+    if (tab === 'account') return <Account data={data} role={role} onSwitch={switchRole} onCompany={switchCompany} />
     if (tab === 'messages') return <Messages role={role} />
     switch (role) {
       case 'guest': return <GuestHome {...props} />
@@ -86,7 +91,7 @@ export default function Home() {
       <View style={{ flex: 1, paddingTop: insets.top }}>
         {scrolls ? (
           <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(role) }} tintColor={C.goldDark} />}>
-            {data.relay && role === 'guest' ? <View style={{ backgroundColor: '#FFF6E0', borderRadius: 12, padding: 14, marginBottom: 14 }}><T style={{ fontSize: 13, lineHeight: 19 }}>Apple is hiding your email address, so we cannot find your bookings, tenancy or properties. Sign out and sign in with an email code using the email address you gave us.</T></View> : null}
+            {data.relay && role === 'guest' ? <LinkEmail onDone={() => { setLoading(true); load() }} /> : null}
             {screen}
           </ScrollView>
         ) : screen}
