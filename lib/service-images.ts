@@ -9,6 +9,9 @@ const PAGES: Record<string, { prefix: string; pages: number }> = {
   'Vacation_Rental_Landlord_Pack.pdf': { prefix: 'Vacation_Rental_Landlord_Pack', pages: 12 },
   'Furnished_Apartments_Flyer.pdf': { prefix: 'Furnished_Apartments_Flyer', pages: 1 },
   'Lease_Your_Property_Flyer.pdf': { prefix: 'Lease_Your_Property_Flyer', pages: 1 },
+  'NOVOURQ_Leaflet_Property_Management.pdf': { prefix: 'NOVOURQ_Leaflet_Property_Management', pages: 1 },
+  'NOVOURQ_Leaflet_AI_Platform.pdf': { prefix: 'NOVOURQ_Leaflet_AI_Platform', pages: 2 },
+  'NOVOURQ_Poster_Overview.pdf': { prefix: 'NOVOURQ_Poster_Overview', pages: 1 },
 }
 
 export const absUrl = (u: string) => /^https?:\/\//i.test(u) ? u : `${SITE_URL}${u.startsWith('/') ? '' : '/'}${u}`

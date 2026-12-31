@@ -14,6 +14,7 @@ const gold: React.CSSProperties = { ...btn, border: 'none', background: BRAND.go
 const field: React.CSSProperties = { width: '100%', height: 36, border: `1px solid ${BRAND.border}`, borderRadius: 4, padding: '0 10px', fontSize: 14, fontFamily: 'inherit', boxSizing: 'border-box', marginBottom: 12 }
 const lbl: React.CSSProperties = { fontSize: 12.5, color: BRAND.muted, display: 'block', marginBottom: 4 }
 
+const isLeaflet = (t: string) => /^(leaflet|poster):/i.test(t) || /^furnished apartments$/i.test(t)
 export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () => void }) {
   const brand = useCompanyBrand()
   const [counts, setCounts] = useState<{ total: number; types: Record<string, number>; people: { name: string; email: string; type: string; source: string | null; at: string | null }[]; docs: { id: string; title: string; pictures: number }[] } | null>(null)
@@ -92,7 +93,7 @@ export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () 
         <label style={lbl}>Documents to include (from Services Pack)</label>
         <div style={{ border: `1px solid ${BRAND.border}`, borderRadius: 6, marginBottom: 12, maxHeight: 260, overflowY: 'auto' }}>
           {(counts?.docs ?? []).length === 0 && <div style={{ padding: 10, fontSize: 13, color: BRAND.muted }}>No documents yet. Add them under Marketing → Services Pack.</div>}
-          {[{ h: 'AI platform', list: (counts?.docs ?? []).filter(d => /ai platform/i.test(d.title)) }, { h: 'Property management', list: (counts?.docs ?? []).filter(d => !/ai platform/i.test(d.title)) }].filter(g => g.list.length).map(g => (
+          {[{ h: 'Leaflets & posters', list: (counts?.docs ?? []).filter(d => isLeaflet(d.title)) }, { h: 'AI platform', list: (counts?.docs ?? []).filter(d => !isLeaflet(d.title) && /ai platform/i.test(d.title)) }, { h: 'Property management', list: (counts?.docs ?? []).filter(d => !isLeaflet(d.title) && !/ai platform/i.test(d.title)) }].filter(g => g.list.length).map(g => (
             <div key={g.h}>
               <div style={{ padding: '7px 12px', fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: BRAND.muted, background: '#F5F7FB', borderBottom: `1px solid ${BRAND.border}` }}>{g.h}</div>
               {g.list.map(d => (
