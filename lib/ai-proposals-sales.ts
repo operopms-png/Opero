@@ -53,7 +53,7 @@ export async function proposeSalesFollowups() {
       const q = await queueAiAction({
         userId: businessId, agentKey: 'sales_followup', actionType: 'email_out',
         title: `${step === 'checkin' ? 'Customer check-in' : 'Enquiry follow-up'}: ${c.name || d.name}`, propertyName: d.name, draftBody: text,
-        payload: { to: c.email, subject: step === 'checkin' ? `Checking in from ${sign}` : `Your enquiry with ${sign}`, deal_step: `${d.id}:${step}` },
+        payload: { to: c.email, subject: step === 'checkin' ? `Checking in from ${sign}` : `Your enquiry with ${sign}`, deal_step: `${d.id}:${step}`, ...(/landlord/i.test(String(c.type ?? '')) ? { dept: 'acquisitions' } : {}) },
         context: { summary: `${step === 'checkin' ? 'Check-in' : `Follow-up (${step})`} for ${d.name}, ${age} days after the enquiry. Will be emailed to ${c.name || c.email}. Check it before approving.` },
         dedupe: { key: 'deal_step', value: `${d.id}:${step}` },
       })

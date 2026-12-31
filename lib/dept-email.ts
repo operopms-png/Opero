@@ -1,7 +1,7 @@
 // Each kind of document or email shows its own department's address in the footer, and replies go there.
 // NOVOURQ has its own defaults below; every other company sets its own addresses in Invoice settings → Documents
 // (a department it leaves blank just keeps the company's normal contact details).
-export type Dept = 'career' | 'leasing' | 'clientrelations' | 'hello' | 'finance' | 'billing' | 'legal' | 'admin' | 'contact' | 'upkeep' | 'holdings' | 'management'
+export type Dept = 'career' | 'leasing' | 'clientrelations' | 'hello' | 'finance' | 'billing' | 'legal' | 'admin' | 'contact' | 'upkeep' | 'holdings' | 'management' | 'acquisitions'
 
 export const DEPTS: { key: Dept; label: string; use: string }[] = [
   { key: 'career', label: 'Staff recruitment & onboarding', use: 'Offer letters, employment contracts, new employee onboarding' },
@@ -15,13 +15,14 @@ export const DEPTS: { key: Dept; label: string; use: string }[] = [
   { key: 'contact', label: 'General enquiries', use: 'Public enquiries and first contact' },
   { key: 'upkeep', label: 'Upkeep', use: 'Property maintenance, repairs, preventative maintenance, cleaning services, housekeeping, cleaning schedules and property upkeep' },
   { key: 'management', label: 'Management', use: 'Emails sent by the management team from the portal, and the general company sender when no other department fits' },
+  { key: 'acquisitions', label: 'Acquisitions', use: 'Emails to property owners and landlords we approach about taking on their property, and their replies' },
   { key: 'holdings', label: 'Holdings', use: 'Group and holding company documents, shareholder and investor correspondence' },
 ]
 
 const NOVOURQ_DEFAULTS: Record<Dept, string> = {
   career: 'career@thenovourq.com', leasing: 'leasing@thenovourq.com', clientrelations: 'clientrelations@thenovourq.com',
   hello: 'hello@thenovourq.com', finance: 'finance@thenovourq.com', billing: 'billing@thenovourq.com',
-  legal: 'legal@thenovourq.com', admin: 'admin@thenovourq.com', contact: 'contact.us@thenovourq.com', upkeep: 'upkeep@thenovourq.com', holdings: 'holdings@thenovourq.com', management: 'management@thenovourq.com',
+  legal: 'legal@thenovourq.com', admin: 'admin@thenovourq.com', contact: 'contact.us@thenovourq.com', upkeep: 'upkeep@thenovourq.com', holdings: 'holdings@thenovourq.com', acquisitions: 'acquisitions@thenovourq.com', management: 'management@thenovourq.com',
 }
 
 type S = { company_name?: string | null; dept_emails?: string | null; offer_letter_email?: string | null }
