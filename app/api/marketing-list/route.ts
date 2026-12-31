@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient } from '@/lib/admin-auth'
 import { getCaller } from '@/lib/mailbox'
 import { audience, sendToList } from '@/lib/marketing-send'
-import { pagePictures } from '@/lib/service-images'
+import { pagePictures, absUrl } from '@/lib/service-images'
 
 // Marketing → Emails → Mailing list. Opted-in contacts of the caller's own company only.
 // GET  -> { total, types, people, docs }
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   for (const c of all) { const k = c.type || 'other'; types[k] = (types[k] ?? 0) + 1 }
   const people = all.map(c => ({ name: c.name, email: c.email, type: c.type || 'other', source: c.source, at: c.marketing_opt_in_at })).sort((a, b) => String(b.at ?? '').localeCompare(String(a.at ?? '')))
   const { data: docs } = await serviceClient.from('service_docs').select('id,title,url').eq('business_id', caller.businessId).eq('active', true).order('sort')
-  const marketing = (docs ?? []).map(d => ({ id: d.id, title: d.title, pictures: pagePictures(d.url).length }))
+  const marketing = (docs ?? []).map(d => ({ id: d.id, title: d.title, pictures: pagePictures(d.url).length, thumb: pagePictures(d.url)[0] || null, url: absUrl(d.url) }))
   return NextResponse.json({ total: all.length, types, people, docs: marketing })
 }
 

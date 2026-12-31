@@ -17,7 +17,7 @@ const lbl: React.CSSProperties = { fontSize: 12.5, color: BRAND.muted, display: 
 const isLeaflet = (t: string) => /^(leaflet|poster):/i.test(t) || /^furnished apartments$/i.test(t)
 export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () => void }) {
   const brand = useCompanyBrand()
-  const [counts, setCounts] = useState<{ total: number; types: Record<string, number>; people: { name: string; email: string; type: string; source: string | null; at: string | null }[]; docs: { id: string; title: string; pictures: number }[] } | null>(null)
+  const [counts, setCounts] = useState<{ total: number; types: Record<string, number>; people: { name: string; email: string; type: string; source: string | null; at: string | null }[]; docs: { id: string; title: string; pictures: number; thumb?: string | null; url?: string }[] } | null>(null)
   const [aud, setAud] = useState('all')
   const [emailId, setEmailId] = useState('')
   const [subject, setSubject] = useState(''), [body, setBody] = useState('')
@@ -38,7 +38,7 @@ export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () 
   const n = counts ? (aud === 'all' ? counts.total : counts.types[aud] ?? 0) : 0
   const draft = drafts.find((x: any) => x.id === emailId)
   const pickDraft = (id: string) => { setEmailId(id); const d = drafts.find((x: any) => x.id === id); if (d) { setSubject(d.subject || ''); setBody(d.body || '') } }
-  const generate = () => { const g = generateMessage(aud, brand.name); setEmailId(''); setSubject(g.subject); setBody(g.text); if (aud === 'platform') setDocIds((counts?.docs ?? []).filter(d => /ai platform/i.test(d.title)).map(d => d.id)) }
+  const generate = () => { const g = generateMessage(aud, brand.name); setEmailId(''); setSubject(g.subject); setBody(g.text); setDocIds((counts?.docs ?? []).filter(d => aud === 'platform' ? /ai platform/i.test(d.title) : /^leaflet: property management/i.test(d.title)).map(d => d.id)) }
   const toggleDoc = (id: string) => setDocIds(d => d.includes(id) ? d.filter(x => x !== id) : [...d, id])
   const send = async () => {
     if (!subject.trim() || !body.trim()) { setMsg('Add a subject and write the message first.'); return }
@@ -99,7 +99,9 @@ export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () 
               {g.list.map(d => (
                 <label key={d.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 12px', fontSize: 13.5, borderBottom: `1px solid ${BRAND.border}`, cursor: 'pointer', margin: 0, color: BRAND.ink }}>
                   <input type="checkbox" checked={docIds.includes(d.id)} onChange={() => toggleDoc(d.id)} />
+                  {d.thumb && <img src={d.thumb} alt='' style={{ width: 34, height: 44, objectFit: 'cover', objectPosition: 'top', border: `1px solid ${BRAND.border}`, borderRadius: 3 }} />}
                   <span style={{ flex: 1 }}>{d.title}</span>
+                  {d.url && <a href={d.url} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} style={{ fontSize: 12, color: BRAND.ink, textDecoration: 'underline' }}>View</a>}
                   <span style={{ fontSize: 11.5, color: BRAND.muted }}>{d.pictures ? `${d.pictures} ${d.pictures === 1 ? 'picture' : 'pictures'}` : 'PDF link only'}</span>
                 </label>
               ))}
