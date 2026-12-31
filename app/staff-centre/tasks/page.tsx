@@ -1,16 +1,30 @@
 'use client'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { BRAND } from '@/lib/crm-board'
-import { TASKS_BOARD, TEAM_SOURCE } from '@/lib/hr-boards'
+import { TASKS_BOARD, TEAM_SOURCE, TASK_PROPERTY_SOURCES } from '@/lib/hr-boards'
 import { useMultiBoards } from '@/components/boards/useMultiBoards'
 import MkBoardView from '@/components/marketing/MkBoardView'
 import MkPanel from '@/components/marketing/MkPanel'
 
 // Staff Centre → Tasks: assign tasks to the team. Each person sees theirs on their staff dashboard.
 export default function TasksPage() {
-  const store = useMultiBoards([TASKS_BOARD, TEAM_SOURCE], {
-    refs: rows => ({ team: (rows.team ?? []).filter(t => t.name?.trim()).map(t => ({ value: t.id, label: t.name, color: '#2F6DB5' })).sort((a, b) => a.label.localeCompare(b.label)) }),
+  const propsRef = useRef<{ value: string; label: string }[]>([])
+  const store = useMultiBoards([TASKS_BOARD, TEAM_SOURCE, ...TASK_PROPERTY_SOURCES], {
+    refs: rows => {
+      const seen = new Set<string>()
+      const properties = ([['pm', rows.pm_props], ['estate', rows.estate_props], ['str', rows.str_props]] as const)
+        .flatMap(([m, list]) => (list ?? []).map((p: any) => ({ m, p })))
+        .filter(({ p }) => p.name?.trim() && !seen.has(p.name.trim().toLowerCase()) && seen.add(p.name.trim().toLowerCase()))
+        .map(({ m, p }) => ({ value: `${m}:${p.id}`, label: p.name.trim(), color: '#2F6DB5' })).sort((a, b) => a.label.localeCompare(b.label))
+      return { team: (rows.team ?? []).filter(t => t.name?.trim()).map(t => ({ value: t.id, label: t.name, color: '#2F6DB5' })).sort((a, b) => a.label.localeCompare(b.label)), properties }
+    },
+    patch: (k, _row, patch) => {
+      if (k !== 'tasks' || !('property_ref' in patch)) return patch
+      const label = patch.property_ref ? propsRef.current.find(o => o.value === patch.property_ref)?.label : null
+      return { ...patch, property_name: label ?? null }
+    },
   })
+  propsRef.current = (store.refs?.properties ?? []) as any
   const [open, setOpen] = useState<string | null>(null)
   return (
     <div style={{ display: 'flex', height: 'calc(100vh - var(--hub-h, 0px))', width: '100%', contain: 'inline-size', fontFamily: 'Figtree, Inter, -apple-system, sans-serif', color: BRAND.ink, background: '#fff' }}>

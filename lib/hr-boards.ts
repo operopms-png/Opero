@@ -130,6 +130,9 @@ export const hrBoard = (k: string) => HR_BOARDS.find(b => b.key === k)
 
 // Staff Centre → Tasks. 'team' is loaded only to fill the "Assigned to" picker.
 export const TEAM_SOURCE: MkBoard = { key: 'team', table: 'team_members', title: 'Team', item: 'member', nameField: 'name', groupBy: 'role', defaults: {}, cols: [] }
+// Same home is in all three modules, so the Property picker lists each name once.
+const propSource = (key: string, table: string): MkBoard => ({ key, table, title: 'Properties', item: 'property', nameField: 'name', groupBy: 'name', defaults: {}, cols: [] })
+export const TASK_PROPERTY_SOURCES: MkBoard[] = [propSource('pm_props', 'pm_properties'), propSource('estate_props', 'estate_properties'), propSource('str_props', 'properties')]
 export const TASKS_BOARD: MkBoard = {
   key: 'tasks', table: 'staff_tasks', title: 'Tasks', item: 'task', nameField: 'title', groupBy: 'status',
   dateField: 'due_date',
@@ -140,7 +143,7 @@ export const TASKS_BOARD: MkBoard = {
       { value: 'On track', color: '#00C875' }, { value: 'At risk', color: '#FDAB3D' }, { value: 'Off track', color: '#DF2F4A' }, { value: 'Done', color: '#89CFF0' }] },
     { key: 'due_date', title: 'Due date', type: 'date', width: 130 },
     { key: 'due_time', title: 'Time (UK)', type: 'text', width: 100 },
-    { key: 'property_name', title: 'Property', type: 'text', width: 200 },
+    { key: 'property_ref', title: 'Property', type: 'ref', ref: 'properties', width: 200 },
     { key: 'due_flag', title: 'Due', type: 'computed', width: 130 },
     { key: 'notes', title: 'Notes', type: 'text', width: 280 },
   ],

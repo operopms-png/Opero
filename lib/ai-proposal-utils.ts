@@ -73,7 +73,8 @@ export async function aiTask(businessId: string, title: string, notes: string, d
   const t = title.slice(0, 140)
   const { data: open } = await db.from('staff_tasks').select('id').eq('user_id', businessId).eq('title', t).neq('status', 'Done').limit(1)
   if (open?.length) return false
-  const { error } = await db.from('staff_tasks').insert({ user_id: businessId, title: t, status: 'On track', due_date: dayStr(dueInDays), notes: `[AI] ${notes}`.slice(0, 500), property_name: extra.property?.slice(0, 120) || null, due_time: extra.time?.slice(0, 5) || null })
+  const prop = extra.property ? await (await import('./ai-tasks')).resolveProperty(businessId, extra.property) : { ref: null, name: null }
+  const { error } = await db.from('staff_tasks').insert({ user_id: businessId, title: t, status: 'On track', due_date: dayStr(dueInDays), notes: `[AI] ${notes}`.slice(0, 500), property_ref: prop.ref, property_name: prop.name, due_time: extra.time?.slice(0, 5) || null })
   if (!error) {
     madeThisRun.set(businessId, n + 1)
     await db.from('ai_activity_log').insert({ user_id: businessId, agent_key: agentKey, action: `Created task: ${t}`, reason: notes.slice(0, 500), authorised_by: 'Standing rule: the AI may create tasks' }).then(() => {}, () => {})

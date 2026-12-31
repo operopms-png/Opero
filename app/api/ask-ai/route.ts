@@ -87,6 +87,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await addPackPhotosFromReply(c, r.text)
     r.text = await attachRepairFileFromReply(c, r.text)
     r.text = await addContractorFromReply(c, r.text)
+    r.text = await addTaskFromReply(c, r.text)
     r.text = await whatsappAiFromReply(c, r.text)
     r.text = await ivyLineFromReply(c, r.text)
     r.text = await retellIvyFromReply(c, r.text)
@@ -214,6 +215,20 @@ async function attachRepairFileFromReply(c: NonNullable<Awaited<ReturnType<typeo
     if (!r.ok) return clean + `\n\n(I could not attach the file: ${r.error})`
     return clean + `\n\nAttached ${r.summary}. Check or change who sees it in Human Intelligence Hub → Maintenance Board → open the repair → Invoices.`
   } catch (e: any) { return clean + `\n\n(I could not attach the file: ${e?.message || 'something went wrong'})` }
+}
+
+// If the AI added the [[ADD_TASK …]] line, add the task to Human Intelligence Hub → Tasks (any signed-in staff).
+async function addTaskFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  const m = text.match(/\[\[ADD_TASK((?:"[^"]*"|[^\]"])*)\]\]/)
+  if (!m) return text
+  const clean = text.replace(/\s*\[\[ADD_TASK(?:"[^"]*"|[^\]"])*\]\]\s*/g, '\n').trim()
+  const arg = (k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+  try {
+    const { addTask } = await import('@/lib/ai-tasks')
+    const r = await addTask(c.businessId, { title: arg('title'), date: arg('date'), time: arg('time'), property: arg('property'), assignee: arg('assignee'), notes: arg('notes') })
+    if (!r.ok) return clean + `\n\n(I could not add the task: ${r.error})`
+    return clean + `\n\nDone: ${r.summary}. Check it in Human Intelligence Hub → Tasks.`
+  } catch (e: any) { return clean + `\n\n(I could not add the task: ${e?.message || 'something went wrong'})` }
 }
 
 // If the AI added the [[ADD_CONTRACTOR …]] line, add the contractor to the Contractors list (admins only). Nothing is sent to them.
