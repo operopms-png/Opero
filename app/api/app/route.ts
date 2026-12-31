@@ -15,36 +15,45 @@ import { LISTINGS_BUSINESS_ID } from '@/lib/listings'
 
 export const dynamic = 'force-dynamic'
 type Role = 'business' | 'staff' | 'cohost' | 'owner' | 'partner' | 'tenant' | 'guest'
-const ORDER: Role[] = ['staff', 'business', 'cohost', 'owner', 'partner', 'tenant', 'guest']
+// The company's own login opens Business (Ivy) first; staff open Staff.
+const ORDER: Role[] = ['business', 'staff', 'cohost', 'owner', 'partner', 'tenant', 'guest']
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' }
 const json = (body: any, status = 200) => NextResponse.json(body, { status, headers: CORS })
 const bad = (error: string, status = 400) => json({ error }, status)
 const n = (v: any) => Number(v) || 0
 const OWNER_SHARE = 0.6 // owner share of guest revenue, same as the Partners and Owner portals
+// Exact, case-insensitive email match: escape the LIKE wildcards so _ and % in an address cannot match other people.
+const likeEsc = (s: string) => s.replace(/[\\%_]/g, '\\$&')
+const RELAY = /@privaterelay\.appleid\.com$/i
 const today = () => new Date().toISOString().slice(0, 10)
 const addDays = (d: number) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10)
 
-async function who(req: NextRequest) {
+async function who(req: NextRequest): Promise<any> {
   const token = (req.headers.get('authorization') ?? '').replace('Bearer ', '')
   if (!token) return null
   const asUser = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { global: { headers: { Authorization: `Bearer ${token}` } } })
   const { data: { user } } = await asUser.auth.getUser(token)
   if (!user) return null
+  // Records are matched on the email address, so it must be confirmed (an unconfirmed sign-up could claim someone else's address).
+  if (!(user.email_confirmed_at || (user as any).confirmed_at)) return 'unconfirmed'
   const email = (user.email ?? '').toLowerCase()
-  const [tm, op, ll, tn, bk, ch, sub] = await Promise.all([
-    email ? serviceClient.from('team_members').select('user_id,role,name,status').ilike('email', email).order('created_at', { ascending: false }).limit(1) : Promise.resolve({ data: [] } as any),
-    serviceClient.from('owner_profiles').select('*').or(`user_id.eq.${user.id}${email ? `,email.ilike.${email}` : ''}`).limit(1),
-    serviceClient.from('pm_landlords').select('*').or(`portal_user_id.eq.${user.id}${email ? `,email.ilike.${email}` : ''}`).limit(1),
-    serviceClient.from('pm_tenants').select('*').or(`portal_user_id.eq.${user.id}${email ? `,email.ilike.${email}` : ''}`).order('created_at', { ascending: false }).limit(1),
-    email ? serviceClient.from('bookings').select('id', { count: 'exact', head: true }).ilike('guest_email', email).neq('status', 'cancelled') : Promise.resolve({ count: 0 } as any),
-    serviceClient.from('cohosts').select('*').or(`portal_user_id.eq.${user.id}${email ? `,email.ilike.${email}` : ''}`).limit(1),
+  const like = likeEsc(email)
+  // A record belongs to this login if it is linked to the login id, or carries this exact email.
+  const find = async (table: string, userCol: string, ordered = false) => {
+    const q = (f: (b: any) => any) => { const b = f(serviceClient.from(table).select('*')); return (ordered ? b.order('created_at', { ascending: false }) : b).limit(1) }
+    const [a, b] = await Promise.all([q(b => b.eq(userCol, user.id)), email ? q(b => b.ilike('email', like)) : Promise.resolve({ data: [] } as any)])
+    return a.data?.[0] ?? b.data?.[0] ?? null
+  }
+  const [tm, ownerProfile, landlord, tenant, bk, cohost, sub] = await Promise.all([
+    email ? serviceClient.from('team_members').select('user_id,role,name,status').ilike('email', like).order('created_at', { ascending: false }).limit(1) : Promise.resolve({ data: [] } as any),
+    find('owner_profiles', 'user_id'),
+    find('pm_landlords', 'portal_user_id'),
+    find('pm_tenants', 'portal_user_id', true),
+    email ? serviceClient.from('bookings').select('id', { count: 'exact', head: true }).ilike('guest_email', like).neq('status', 'cancelled') : Promise.resolve({ count: 0 } as any),
+    find('cohosts', 'portal_user_id'),
     serviceClient.from('subscriptions').select('id').eq('user_id', user.id).limit(1),
   ])
   const team = tm.data?.[0]
-  const ownerProfile = op.data?.[0] ?? null
-  const landlord = ll.data?.[0] ?? null
-  const tenant = tn.data?.[0] ?? null
-  const cohost = ch.data?.[0] ?? null
   const ownsAccount = !!sub.data?.[0] // a client company's own account (it is never a team_members row)
   const isBusinessOwner = user.id === LISTINGS_BUSINESS_ID
   const activeTeam = !!(team && team.status !== 'inactive')
@@ -58,21 +67,30 @@ async function who(req: NextRequest) {
   if (tenant) roles.push('tenant')
   if ((bk.count ?? 0) > 0 || !roles.length) roles.push('guest')
   const name = String(team?.name || cohost?.name || ownerProfile?.name || landlord?.name || tenant?.name || (user.user_metadata as any)?.name || '').trim()
-  return { user, email, roles: ORDER.filter(r => roles.includes(r)), name, team, ownerProfile, landlord, tenant, businessId: team?.user_id || (ownsAccount ? user.id : cohost?.user_id) || LISTINGS_BUSINESS_ID, isBusinessOwner, cohost }
+  // The company is the one that grants the role: your own account first, then the team you work on, then the co-host's company.
+  const businessId = isBusinessOwner || ownsAccount ? user.id : activeTeam ? team!.user_id : cohost?.user_id || LISTINGS_BUSINESS_ID
+  const canSeeLeads = isBusinessOwner || ownsAccount || (activeTeam && /^(admin|co founder|vacation rental team|property management team|development team)$/i.test(String(team?.role || '').trim()))
+  return { user, email, relay: RELAY.test(email), roles: ORDER.filter(r => roles.includes(r)), name, team, ownerProfile, landlord, tenant, businessId, isBusinessOwner, ownsAccount, canSeeLeads, cohost }
 }
-type Who = NonNullable<Awaited<ReturnType<typeof who>>>
+type Who = Exclude<Awaited<ReturnType<typeof who>>, null | 'unconfirmed'>
 
 // ---------- home screens ----------
 async function guestHome(w: Who) {
-  const { data: bookings } = await serviceClient.from('bookings').select('id,property_id,guest_name,check_in,check_out,status,total_amount').ilike('guest_email', w.email).neq('status', 'cancelled').order('check_in', { ascending: true })
+  const { data: bookings } = await serviceClient.from('bookings').select('id,property_id,guest_name,check_in,check_out,status,total_amount').ilike('guest_email', likeEsc(w.email)).neq('status', 'cancelled').order('check_in', { ascending: true })
   const list = bookings ?? []
   const upcoming = list.filter(b => b.check_out >= today())
   const past = list.filter(b => b.check_out < today()).reverse().slice(0, 5)
   const ids = [...new Set(list.map(b => b.property_id).filter(Boolean))]
   const { data: props } = ids.length ? await serviceClient.from('properties').select('id,name,address,city,country,image_url,wifi_name,wifi_password,house_rules,checkin_instructions,checkout_instructions,location').in('id', ids) : { data: [] as any[] }
-  const P = (id: string) => (props ?? []).find(p => p.id === id) ?? null
-  const stay = upcoming[0] ? { ...upcoming[0], property: P(upcoming[0].property_id) } : null
-  return { stay, upcoming: upcoming.slice(1).map(b => ({ ...b, property: P(b.property_id) })), past: past.map(b => ({ ...b, property: P(b.property_id) })) }
+  // Wi-Fi, house rules and check-in details only for a confirmed stay that has not ended; pending and past stays get the basics only.
+  const P = (b: any) => {
+    const p = (props ?? []).find(x => x.id === b.property_id)
+    if (!p) return null
+    if (String(b.status).toLowerCase() === 'confirmed' && b.check_out >= today()) return p
+    return { id: p.id, name: p.name, city: p.city, country: p.country, image_url: p.image_url }
+  }
+  const stay = upcoming[0] ? { ...upcoming[0], property: P(upcoming[0]) } : null
+  return { stay, upcoming: upcoming.slice(1).map(b => ({ ...b, property: P(b) })), past: past.map(b => ({ ...b, property: P(b) })) }
 }
 
 async function tenantHome(w: Who) {
@@ -216,7 +234,7 @@ async function staffHome(w: Who) {
     ...(tickets.data ?? []).map((m: any) => ({ id: 'mt-' + m.id, kind: 'repair', title: `Repair · ${P(m.property_id)}`, sub: m.title || m.description || 'Maintenance', status: m.status || 'open' })),
   ]
   const openTasks = (cleans.data ?? []).filter((c: any) => !['done', 'completed'].includes(String(c.status))).length + (tickets.data ?? []).length
-  return { counts: { checkins: (ins.data ?? []).length, checkouts: (outs.data ?? []).length, open: openTasks }, tasks, enquiries: leads.data ?? [] }
+  return { counts: { checkins: (ins.data ?? []).length, checkouts: (outs.data ?? []).length, open: openTasks }, tasks, enquiries: w.canSeeLeads ? (leads.data ?? []) : [] }
 }
 
 export async function OPTIONS() { return new NextResponse(null, { status: 204, headers: CORS }) }
@@ -224,15 +242,17 @@ export async function OPTIONS() { return new NextResponse(null, { status: 204, h
 export async function GET(req: NextRequest) {
   const w = await who(req)
   if (!w) return bad('Not signed in', 401)
+  if (w === 'unconfirmed') return bad('Please confirm your email address first (check your inbox), then sign in again.', 403)
   const want = String(req.nextUrl.searchParams.get('role') || '') as Role
   const role: Role = w.roles.includes(want) ? want : w.roles[0]
   const home = role === 'business' ? await businessHome(w) : role === 'cohost' ? await cohostHome(w) : role === 'staff' ? await staffHome(w) : role === 'owner' ? await ownerHome(w) : role === 'partner' ? await partnerHome(w) : role === 'tenant' ? await tenantHome(w) : await guestHome(w)
-  return json({ roles: w.roles, role, name: w.name, email: w.email, home })
+  return json({ roles: w.roles, role, name: w.name, email: w.email, relay: w.relay, home })
 }
 
 export async function POST(req: NextRequest) {
   const w = await who(req)
   if (!w) return bad('Not signed in', 401)
+  if (w === 'unconfirmed') return bad('Please confirm your email address first (check your inbox), then sign in again.', 403)
   const b = await req.json().catch(() => ({}))
   const text = String(b.text ?? '').trim().slice(0, 3000)
 
@@ -271,6 +291,7 @@ export async function POST(req: NextRequest) {
 
   if (b.action === 'delete-account') {
     if (w.isBusinessOwner) return bad('The main business account cannot be deleted from the app.', 403)
+    if (w.ownsAccount) return bad('This login owns a company account with a subscription. Cancel the subscription first (portal, Settings, Payments) or contact us, then delete it here.', 403)
     // Unlink portal records from this login, then remove the login itself.
     await Promise.all([
       serviceClient.from('pm_tenants').update({ portal_user_id: null }).eq('portal_user_id', w.user.id),

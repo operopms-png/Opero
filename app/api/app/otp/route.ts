@@ -13,6 +13,7 @@ import { sendEmail } from '@/lib/send-email'
 export const dynamic = 'force-dynamic'
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' }
 const bad = (error: string, status = 400) => NextResponse.json({ error }, { status, headers: CORS })
+const likeEsc = (s: string) => s.replace(/[\\%_]/g, '\\$&') // exact match: no LIKE wildcards
 const hash = (email: string, code: string) => crypto.createHash('sha256').update(`${email}:${code}:${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''}`).digest('hex')
 
 export async function OPTIONS() { return new NextResponse(null, { status: 204, headers: CORS }) }
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
 
   if (b.action === 'send') {
     const since = new Date(Date.now() - 15 * 60e3).toISOString()
-    const { count } = await serviceClient.from('app_otps').select('id', { count: 'exact', head: true }).ilike('email', email).gte('created_at', since)
+    const { count } = await serviceClient.from('app_otps').select('id', { count: 'exact', head: true }).ilike('email', likeEsc(email)).gte('created_at', since)
     if ((count ?? 0) >= 5) return bad('Too many codes requested. Please wait a few minutes and try again.', 429)
     const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
     await serviceClient.from('app_otps').insert({ email, code_hash: hash(email, code), expires_at: new Date(Date.now() + 10 * 60e3).toISOString(), ip: ip || null })
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
   if (b.action === 'verify') {
     const code = String(b.code ?? '').replace(/\D/g, '').slice(0, 6)
     if (code.length !== 6) return bad('Please enter the 6-digit code.')
-    const { data: rows } = await serviceClient.from('app_otps').select('*').ilike('email', email).is('used_at', null).gte('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1)
+    const { data: rows } = await serviceClient.from('app_otps').select('*').ilike('email', likeEsc(email)).is('used_at', null).gte('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1)
     const row = rows?.[0]
     if (!row) return bad('That code has expired. Please request a new one.')
     if (row.attempts >= 5) return bad('Too many attempts. Please request a new code.', 429)

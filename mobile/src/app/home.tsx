@@ -86,6 +86,7 @@ export default function Home() {
       <View style={{ flex: 1, paddingTop: insets.top }}>
         {scrolls ? (
           <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(role) }} tintColor={C.goldDark} />}>
+            {data.relay && role === 'guest' ? <View style={{ backgroundColor: '#FFF6E0', borderRadius: 12, padding: 14, marginBottom: 14 }}><T style={{ fontSize: 13, lineHeight: 19 }}>Apple is hiding your email address, so we cannot find your bookings, tenancy or properties. Sign out and sign in with an email code using the email address you gave us.</T></View> : null}
             {screen}
           </ScrollView>
         ) : screen}

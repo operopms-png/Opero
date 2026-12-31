@@ -4,7 +4,7 @@ import { serviceClient as db } from '@/lib/admin-auth'
 // It mirrors the rules in app/api/app/route.ts (who()) but only looks at THIS company's records, so
 // a client company never sees another company's people. Read only: it changes nothing.
 export type AppRole = 'staff' | 'business' | 'cohost' | 'owner' | 'partner' | 'tenant' | 'guest'
-const ORDER: AppRole[] = ['staff', 'business', 'cohost', 'owner', 'partner', 'tenant', 'guest']
+const ORDER: AppRole[] = ['business', 'staff', 'cohost', 'owner', 'partner', 'tenant', 'guest']
 export const APP_ROLE_LABEL: Record<AppRole, string> = { staff: 'Staff', business: 'Business (Ivy)', cohost: 'Co-host', owner: 'Property owner', partner: 'Partner', tenant: 'Tenant', guest: 'Guest' }
 const num = (v: any) => Number(v) || 0
 
@@ -21,7 +21,7 @@ export async function checkAppAccess(businessId: string, rawEmail: string): Prom
   const email = String(rawEmail || '').trim().toLowerCase()
   const empty: AppAccess = { email, name: '', hasLogin: false, lands: 'guest', roles: [], notes: ['Type a full email address.'] }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return empty
-  const eq = email.replace(/[%_,()]/g, '') // used in ilike: keep it a plain match
+  const eq = email.replace(/[\\%_]/g, '\\$&') // exact match: escape the LIKE wildcards
 
   const { data: props } = await db.from('properties').select('id').eq('user_id', businessId).limit(5000)
   const propIds = (props ?? []).map((p: any) => p.id)
@@ -37,11 +37,12 @@ export async function checkAppAccess(businessId: string, rawEmail: string): Prom
   const bookings = bk.count ?? 0
 
   // Does this email already have a login? (Same lookup the portal uses elsewhere.)
-  let hasLogin = false, isCompanyOwner = false
+  let hasLogin = false, isCompanyOwner = false, unconfirmed = false
   try {
     const { data: list } = await db.auth.admin.listUsers({ perPage: 1000 })
     const u = list?.users?.find((x: any) => String(x.email || '').toLowerCase() === email)
     hasLogin = !!u
+    unconfirmed = !!u && !u.email_confirmed_at
     isCompanyOwner = !!u && u.id === businessId // the company's own login is never a team_members row
   } catch { /* leave as false */ }
 
@@ -63,6 +64,8 @@ export async function checkAppAccess(businessId: string, rawEmail: string): Prom
     roles.push({ role: 'guest', label: APP_ROLE_LABEL.guest, why: 'Nothing is linked to this email, so the app opens the Guest area' })
     notes.push('Nothing in this company is linked to this email. If they should see something else, add this exact email to their tenant, landlord, owner, co-host or team record.')
   }
+  if (unconfirmed) notes.push('This login has not confirmed its email address, so the app and portal will not show it any records until it does.')
+  if (/@privaterelay\.appleid\.com$/i.test(email)) notes.push('This is an Apple Hide My Email address. It cannot match any record; they should sign in with an email code using the email address we have for them.')
   if (!hasLogin) notes.push('No portal login exists for this email yet. They can create one in the app with an email code; once signed in, the records above are linked automatically.')
   if (ownerProfile && !(ownerProfile.property_ids ?? []).length && !landlord) notes.push('An owner profile exists but no properties are linked to it, so they do not get the Owner area yet.')
   if (ownerProfile && !found.has('partner') && !num(ownerProfile.invested)) notes.push('No money is recorded as invested, so they do not get the Partner area.')
