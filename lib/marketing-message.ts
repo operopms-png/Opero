@@ -53,8 +53,37 @@ const PLATFORM_MESSAGE = {
   ].join('\n'),
 }
 
-// These two are NOVOURQ's own pitches. Any other company gets an empty message with its own name to sign, never NOVOURQ's wording or links.
-export function generateMessage(audience?: string, company?: string): { subject: string; text: string } {
+// The ready-written message for furnished apartments and corporate housing (people and companies who need somewhere to stay).
+const FURNISHED_MESSAGE = {
+  subject: 'Furnished apartments and corporate housing with NOVOURQ',
+  text: [
+    'Hello {{first_name}},',
+    '',
+    'We are NOVOURQ. We provide ready-to-live-in homes with flexible terms, from a few weeks to a year or more, for professionals, relocating families and companies that need somewhere to stay.',
+    'Everything is set up before you arrive, and our team looks after you from your first enquiry to check-out.',
+    'What you get:',
+    '',
+    '* Move-in ready, high-tech apartments, with smart locks, fast WiFi and full furnishings from day one',
+    '* Flexible terms built for relocations and corporate stays',
+    '* Dedicated resident support, from move-in enquiry through check-out',
+    '* Affordable housing with quality and quick turnaround',
+    '',
+    'Tell us what you need and we will confirm availability and rates: https://app.thenovourq.com/meeting',
+    '',
+    'Website: http://www.thenovourq.com',
+    '',
+    'Leaflet with photos and details: https://app.thenovourq.com/services/Furnished_Apartments_Flyer.pdf',
+    '',
+    'Kind regards,',
+    'NOVOURQ',
+    'contact.us@thenovourq.com',
+  ].join('\n'),
+}
+
+// These are NOVOURQ's own pitches. Any other company gets an empty message with its own name to sign, never NOVOURQ's wording or links.
+export type MessageKind = 'management' | 'platform' | 'furnished'
+export function generateMessage(audience?: string, company?: string, kind?: MessageKind): { subject: string; text: string } {
   if (company !== undefined && !/novourq/i.test(company)) return { subject: '', text: `Hello {{first_name}},\n\n\n\nKind regards,\n${company || ''}`.trimEnd() }
-  return audience === 'platform' ? PLATFORM_MESSAGE : MESSAGE
+  const k = kind || (audience === 'platform' ? 'platform' : 'management')
+  return k === 'platform' ? PLATFORM_MESSAGE : k === 'furnished' ? FURNISHED_MESSAGE : MESSAGE
 }

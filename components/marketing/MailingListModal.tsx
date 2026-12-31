@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { BRAND } from '@/lib/crm-board'
 import { Modal } from '@/components/crm/Popover'
 import type { Mk } from '@/components/marketing/useMarketing'
-import { generateMessage } from '@/lib/marketing-message'
+import { generateMessage, type MessageKind } from '@/lib/marketing-message'
 
 // Marketing → Emails → Mailing list: how many contacts have opted in, send a saved email to them (all, or one
 // type), and the code to put a sign-up form on this company's own website.
@@ -38,7 +38,7 @@ export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () 
   const n = counts ? (aud === 'all' ? counts.total : counts.types[aud] ?? 0) : 0
   const draft = drafts.find((x: any) => x.id === emailId)
   const pickDraft = (id: string) => { setEmailId(id); const d = drafts.find((x: any) => x.id === id); if (d) { setSubject(d.subject || ''); setBody(d.body || '') } }
-  const generate = () => { const g = generateMessage(aud, brand.name); setEmailId(''); setSubject(g.subject); setBody(g.text); setDocIds((counts?.docs ?? []).filter(d => aud === 'platform' ? /ai platform/i.test(d.title) : /^leaflet: property management/i.test(d.title)).map(d => d.id)) }
+  const generate = (kind: MessageKind) => { const g = generateMessage(aud, brand.name, kind); setEmailId(''); setSubject(g.subject); setBody(g.text); setDocIds((counts?.docs ?? []).filter(d => kind === 'platform' ? /^leaflet: ai platform/i.test(d.title) : kind === 'furnished' ? /^furnished apartments$/i.test(d.title) : /^leaflet: property management/i.test(d.title)).map(d => d.id)) }
   const toggleDoc = (id: string) => setDocIds(d => d.includes(id) ? d.filter(x => x !== id) : [...d, id])
   const send = async () => {
     if (!subject.trim() || !body.trim()) { setMsg('Add a subject and write the message first.'); return }
@@ -79,7 +79,11 @@ export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () 
           {counts && Object.entries(counts.types).map(([k, v]) => <option key={k} value={k}>{k} ({v})</option>)}
         </select>
         <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-          {/novourq/i.test(brand.name) && <button style={btn} onClick={generate}>Generate NOVOURQ message</button>}
+          {/novourq/i.test(brand.name) && <>
+            <button style={btn} onClick={() => generate('management')}>Property management message</button>
+            <button style={btn} onClick={() => generate('platform')}>AI platform message</button>
+            <button style={btn} onClick={() => generate('furnished')}>Furnished apartments message</button>
+          </>}
           {drafts.length > 0 && <select value={emailId} onChange={e => pickDraft(e.target.value)} style={{ ...field, width: 'auto', flex: 1, minWidth: 180, marginBottom: 0 }}>
             <option value="">Or use a saved draft…</option>
             {drafts.map((e: any) => <option key={e.id} value={e.id}>{e.subject}</option>)}
@@ -88,7 +92,7 @@ export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () 
         <label style={lbl}>Subject</label>
         <input value={subject} onChange={e => setSubject(e.target.value)} placeholder="Subject" style={field} />
         <label style={lbl}>Message <span style={{ color: '#9699A6' }}>({'{{first_name}}'} becomes each person’s first name)</span></label>
-        <textarea value={body} onChange={e => setBody(e.target.value)} rows={9} placeholder={/novourq/i.test(brand.name) ? 'Press Generate NOVOURQ message, or write your own.' : 'Write your message. {{first_name}} becomes each person’s first name.'} style={{ width: '100%', boxSizing: 'border-box', border: `1px solid ${BRAND.border}`, borderRadius: 4, padding: 10, fontFamily: 'inherit', fontSize: 14, marginBottom: 12, resize: 'vertical' }} />
+        <textarea value={body} onChange={e => setBody(e.target.value)} rows={9} placeholder={/novourq/i.test(brand.name) ? 'Press one of the message buttons above, or write your own.' : 'Write your message. {{first_name}} becomes each person’s first name.'} style={{ width: '100%', boxSizing: 'border-box', border: `1px solid ${BRAND.border}`, borderRadius: 4, padding: 10, fontFamily: 'inherit', fontSize: 14, marginBottom: 12, resize: 'vertical' }} />
 
         <label style={lbl}>Documents to include (from Services Pack)</label>
         <div style={{ border: `1px solid ${BRAND.border}`, borderRadius: 6, marginBottom: 12, maxHeight: 260, overflowY: 'auto' }}>
