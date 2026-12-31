@@ -7,6 +7,7 @@ export type EmailFormat = {
   greeting: string; closing: string; sign_name: boolean; footer_enabled: boolean
   company: string; tagline: string; contact_email: string; phone: string; website: string
   address_uk: string; whatsapp: string; address_jm: string; company_number: string; rating: string; disclaimer: string
+  logo: string // footer logo image; blank = no image
   footer_html: string // custom footer; when set it replaces the built-in layout ({email} = contact email)
 }
 
@@ -15,24 +16,24 @@ export const DEFAULT_FORMAT: EmailFormat = {
   closing: 'Kind regards,',
   sign_name: true,
   footer_enabled: true,
-  company: 'The NOVOURQ',
+  company: '',
   tagline: '',
-  contact_email: 'contact.us@thenovourq.com',
-  phone: '+1 (218) 274-9564',
-  whatsapp: '+1 (983) 202-3636',
-  website: 'www.thenovourq.com',
-  address_uk: 'NOVOURQ Holdings, 4th Floor, Silverstream House, 45 Fitzroy Street, London W1T 6EB',
+  contact_email: '',
+  phone: '',
+  whatsapp: '',
+  website: '',
+  address_uk: '',
   address_jm: '',
   company_number: '',
   rating: '',
   disclaimer: 'This email and any attachments are confidential and intended only for the named recipient. If you received it in error, please let us know and delete it.',
+  logo: '',
   footer_html: '',
 }
 export const FORMAT_FIELDS = Object.keys(DEFAULT_FORMAT) as (keyof EmailFormat)[]
 export type EmailTemplate = EmailFormat & { id: string; name: string; is_default: boolean }
 
 const esc = (s: string) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-const LOGO = 'https://app.thenovourq.com/logo-192.png'
 
 // "Full signature" template: the fuller layout from the NOVOURQ template PDF.
 // Selected by template name so Standard keeps the short footer below.
@@ -43,12 +44,12 @@ const FULL_SIGNATURE_LAYOUT = (email: string) => `<table role="presentation" cel
 export function footerHtml(f: EmailFormat, fromEmail: string) {
   if (!f.footer_enabled) return ''
   const email = (f.contact_email || '').trim() || fromEmail
-  if ((f as any).name === 'Full signature') return FULL_SIGNATURE_LAYOUT(email)
+  if ((f as any).name === 'Full signature' && /novourq/i.test(f.company)) return FULL_SIGNATURE_LAYOUT(email)
   if ((f.footer_html || '').trim()) return `<div style="margin-top:22px;font-family:Arial,sans-serif;font-size:13px;line-height:1.5;color:#323338;max-width:600px">${f.footer_html.replace(/\{email\}/g, esc(email))}</div>`
   const site = f.website ? `https://${f.website.replace(/^https?:\/\//, '')}` : ''
   const line = (label: string, val: string, href?: string) => val ? `<tr><td style="padding:1px 10px 1px 0;color:#89CFF0;font-weight:bold;white-space:nowrap;vertical-align:top">${label}</td><td style="padding:1px 0;color:#323338">${href ? `<a href="${href}" style="color:#323338;text-decoration:none">${esc(val)}</a>` : esc(val)}</td></tr>` : ''
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:22px;border-top:3px solid #89CFF0;font-family:Arial,sans-serif;font-size:12px;line-height:1.45;max-width:600px;width:100%">
-<tr><td style="padding:14px 14px 0 0;vertical-align:top;width:84px"><img src="${LOGO}" width="72" height="72" alt="${esc(f.company)}" style="display:block;border-radius:8px;border:0"></td>
+${(f.logo || '').trim() ? `<tr><td style="padding:14px 14px 0 0;vertical-align:top;width:84px"><img src="${esc(f.logo)}" width="72" height="72" alt="${esc(f.company)}" style="display:block;border-radius:8px;border:0"></td>` : `<tr>`}
 <td style="padding:14px 0 0;vertical-align:top">
 <div style="font-size:16px;font-weight:bold;color:#89CFF0">${esc(f.company)}</div>
 ${f.tagline ? `<div style="color:#89CFF0;margin:2px 0 8px">${esc(f.tagline)}</div>` : ''}

@@ -3,6 +3,8 @@
 // lib/email-format-shared.ts. One template is the default: it's pre-selected
 // when staff write an email and used for AI replies and Marketing.
 import { serviceClient } from '@/lib/admin-auth'
+import { SITE_URL } from '@/lib/brand'
+import { companyName } from '@/lib/ai-proposal-utils'
 import { DEFAULT_FORMAT, FORMAT_FIELDS, type EmailFormat, type EmailTemplate } from '@/lib/email-format-shared'
 export * from '@/lib/email-format-shared'
 
@@ -12,10 +14,19 @@ function fill(row: any): EmailTemplate {
   return { ...f, id: row?.id ?? '', name: row?.name ?? 'Standard', is_default: !!row?.is_default }
 }
 
+// A company's own name and logo (Invoice settings) fill whatever its templates leave blank, so one company's footer never shows another's.
+async function brandOf(businessId: string) {
+  const { data: s } = await serviceClient.from('invoice_settings').select('logo_url').eq('business_id', businessId).maybeSingle()
+  const u = String(s?.logo_url ?? '').trim()
+  const logo = u ? (u.startsWith('http') ? u : SITE_URL + (u.startsWith('/') ? '' : '/') + u) : ''
+  return { company: await companyName(businessId), logo }
+}
+
 export async function listTemplates(businessId: string): Promise<EmailTemplate[]> {
   const { data } = await serviceClient.from('email_templates').select('*').eq('business_id', businessId).order('is_default', { ascending: false }).order('sort').order('created_at')
-  if (!data?.length) return [{ ...DEFAULT_FORMAT, id: '', name: 'Standard', is_default: true }]
-  return data.map(fill)
+  const brand = await brandOf(businessId)
+  if (!data?.length) return [{ ...DEFAULT_FORMAT, company: brand.company, logo: brand.logo, id: '', name: 'Standard', is_default: true }]
+  return data.map(fill).map(t => ({ ...t, company: t.company?.trim() ? t.company : brand.company, logo: t.logo?.trim() ? t.logo : brand.logo }))
 }
 
 // The chosen template, or the default one, or the built-in format.
