@@ -105,6 +105,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await socialPostFromReply(c, r.text)
     r.text = await trinityPauseFromReply(c, r.text)
     r.text = await commanderFromReply(c, r.text)
+    r.text = await appAccessFromReply(c, r.text)
     messages.push({ role: 'assistant', content: r.text, at: new Date().toISOString(), web })
     const title = chat?.title && chat.title !== 'New chat' ? chat.title : message.replace(/\s+/g, ' ').slice(0, 70)
     if (chat) {
@@ -329,6 +330,16 @@ async function commanderFromReply(c: NonNullable<Awaited<ReturnType<typeof getCa
   if (f) { const r = await fatherInstruct(c.businessId, f[1], who); out += 'error' in r ? `\n\n(The Father could not take that: ${r.error})` : `\n\nThe Father has it: ${r.tasks} task(s) and ${r.drafts} draft(s) waiting in Approvals.` }
   if (s) { if (!c.isAdmin) out += '\n\n(Only an account admin can run the divisions.)'; else { const r = await sonRunDivisions(c.businessId, who); out += r.ok ? '\n\nThe Son has started a run of the divisions.' : `\n\n(${r.error})` } }
   return out
+}
+
+// If the AI added [[APP_ACCESS email="…"]], look up which NOVOURQ app area that email opens (admins only, read only).
+async function appAccessFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  const m = text.match(/\[\[APP_ACCESS\s+email="([^"]{3,200})"\s*\]\]/i)
+  if (!m) return text
+  const out = text.replace(/\s*\[\[APP_ACCESS[^\]]*\]\]\s*/gi, '\n').trim()
+  if (!c.isAdmin) return out + '\n\n(Only an account admin can check app access.)'
+  const aa = await import('@/lib/app-access')
+  return out + '\n\n' + aa.appAccessText(await aa.checkAppAccess(c.businessId, m[1]))
 }
 
 // If the AI added the [[TRINITY_PAUSE on|off]] line, switch Pause All (admins only).

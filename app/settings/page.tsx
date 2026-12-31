@@ -17,6 +17,7 @@ import WhatsAppPanel from '@/components/settings/WhatsAppPanel'
 import TextsPanel from '@/components/settings/TextsPanel'
 import VoicePanel from '@/components/settings/VoicePanel'
 import AiAuthorityPanel from '@/components/settings/AiAuthorityPanel'
+import AppAccessPanel from '@/components/settings/AppAccessPanel'
 const ACCENT = '#89CFF0'
 const NAV = [
   {group:'ACCOUNT',items:[
@@ -26,6 +27,7 @@ const NAV = [
     {s:'System Messages',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>},
     {s:'Submissions',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>},
     {s:'AI Authority',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>},
+    {s:'App Access',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>},
     {s:'Voice',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>},
     {s:'Texts',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 18h6"/></svg>},
     {s:'WhatsApp',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-5.2A8.5 8.5 0 1 1 21 11.5z"/></svg>},
@@ -601,6 +603,7 @@ function SettingsInner() {
 
           {section==='Submissions'&&<SubmissionsPanel />}
           {section==='AI Authority'&&<AiAuthorityPanel />}
+          {section==='App Access'&&<AppAccessPanel />}
           {section==='Phone Assistant'&&<PhoneAssistantPanel />}
           {section==='WhatsApp'&&<WhatsAppPanel />}
           {section==='Texts'&&<TextsPanel />}

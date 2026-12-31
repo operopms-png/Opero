@@ -139,7 +139,7 @@ export const STEPS: Record<string, string[]> = {
 
 const SETTINGS: [string, string][] = [
   ['My Account', 'Your name, email and password.'], ['Payments', 'Your plan, invoices and payment method.'], ['System Messages', 'News and updates from Novourq.'],
-  ['Submissions', 'Report an issue or bug, leave a review or suggest an idea, and see our replies.'], ['AI Authority', 'Admins choose what the AI does automatically, what waits for a person, and what is off.'],
+  ['Submissions', 'Report an issue or bug, leave a review or suggest an idea, and see our replies.'], ['AI Authority', 'Admins choose what the AI does automatically, what waits for a person, and what is off.'], ['App Access', 'Admins type an email to see which area of the NOVOURQ app that person opens and what is missing.'],
   ['WhatsApp', 'Admins connect the company WhatsApp Business number and choose whether The Holy Trinity answers on it.'], ['Phone Assistant', 'Admins link their own mobile, then message or voice-note The Holy Trinity on WhatsApp.'], ['Privacy & Data', 'Admins download all company data as a file or request account deletion.'],
 ]
 
