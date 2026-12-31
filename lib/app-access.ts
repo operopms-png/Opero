@@ -37,17 +37,20 @@ export async function checkAppAccess(businessId: string, rawEmail: string): Prom
   const bookings = bk.count ?? 0
 
   // Does this email already have a login? (Same lookup the portal uses elsewhere.)
-  let hasLogin = false
+  let hasLogin = false, isCompanyOwner = false
   try {
     const { data: list } = await db.auth.admin.listUsers({ perPage: 1000 })
-    hasLogin = !!list?.users?.some((u: any) => String(u.email || '').toLowerCase() === email)
+    const u = list?.users?.find((x: any) => String(x.email || '').toLowerCase() === email)
+    hasLogin = !!u
+    isCompanyOwner = !!u && u.id === businessId // the company's own login is never a team_members row
   } catch { /* leave as false */ }
 
   const found = new Map<AppRole, string>()
   const activeTeam = !!(team && team.status !== 'inactive')
   const isAdminTeam = activeTeam && /^(admin|co founder)$/i.test(String(team?.role || '').trim())
-  if (activeTeam) found.set('staff', `Active team member (${team?.role || 'no role set'})`)
-  if (isAdminTeam) found.set('business', `Team role is ${team?.role}`)
+  if (isCompanyOwner) { found.set('staff', 'This is the company\'s own login'); found.set('business', 'This is the company\'s own login') }
+  if (activeTeam && !isCompanyOwner) found.set('staff', `Active team member (${team?.role || 'no role set'})`)
+  if (isAdminTeam && !isCompanyOwner) found.set('business', `Team role is ${team?.role}`)
   if (cohost) found.set('cohost', 'Listed as a co-host')
   if ((ownerProfile && (ownerProfile.property_ids ?? []).length) || landlord) found.set('owner', landlord ? 'Listed as a landlord' : 'Owner profile with properties linked')
   if (ownerProfile && (num(ownerProfile.invested) > 0 || ownerProfile.partner_paid_at)) found.set('partner', 'Investor profile with money invested')
