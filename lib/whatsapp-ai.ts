@@ -36,7 +36,20 @@ Reply ONLY with JSON: {"reply": "your WhatsApp reply (short, plain text, no mark
   const r = await callClaude(system, `Conversation so far (oldest first):\n${convo}\n\nWrite the next reply to the customer.`, 600, FAST_MODEL)
   const out = parseJSON(r.text)
   const reply = String(out?.reply || '').trim().slice(0, 1500)
-  if (!reply) { await finish(logId, { action: 'skipped', summary: r.error ? 'AI unavailable' : 'No reply generated' }); return { skipped: 'no reply' } }
+  if (!reply) {
+    // The AI is unavailable (for example no credit): send one short fixed holding message per chat so the person is answered at once, and tell staff.
+    if (r.error && first) {
+      const hold = (conn.ai_receptionist_greeting && String(conn.ai_receptionist_greeting).trim()) || 'Hi, thanks for messaging NOVOURQ. A member of our team will reply shortly.'
+      const sentHold = await sendText(conn, phone, hold)
+      if (!sentHold.error) {
+        await db.from('whatsapp_messages').insert({ connection_id: conn.id, business_id: conn.user_id, contact_phone: phone, contact_name: name, sender: 'ai', body: hold, wamid: sentHold.wamid || null, status: 'sent' })
+        await finish(logId, { action: 'replied', summary: 'Holding reply sent (AI unavailable)', needs_staff: true })
+        await alertStaff(s, `${name || phone} is waiting for a WhatsApp reply`, `They wrote: ${incoming}\n\nThe AI is unavailable, so a short holding message was sent. Please reply from Inbox.`, '/staff-centre/inbox')
+        return { replied: true, holding: true }
+      }
+    }
+    await finish(logId, { action: 'skipped', summary: r.error ? 'AI unavailable' : 'No reply generated' }); return { skipped: 'no reply' }
+  }
 
   const summary = String(out?.summary || '').slice(0, 300) || null
   const gate = await authorityFor(s.business_id, 'portal', 'portal_reply', `${incoming} ${reply}`).catch(() => ({ mode: 'auto' as const, why: '' }))
