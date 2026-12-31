@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-31', title: 'Back button', text: 'Every page now has a Back button (next to the menu button on a phone, top right on a computer) that returns you to the page you came from.' },
   { date: '2026-12-31', title: 'Hotels and Gated Communities tidy-up', text: 'Reloading now keeps you on the same section, every tab in a group is visible, and unfinished sections say they are coming instead of showing developer text.' },
   { date: '2026-12-31', title: 'Integrations in the side menu', text: 'Integrations now has its own link in the side menu, between Help Centre and Settings, so you can connect Smoobu, Stripe, PriceLabs and more without hunting for it.' },
   { date: '2026-12-31', title: 'Planning box on the Dashboard', text: 'Every unfinished Company Setup plan now appears on the Dashboard as a card you swipe across, with progress and the next step, until all its steps are done.' },

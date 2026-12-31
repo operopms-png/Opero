@@ -155,6 +155,10 @@ const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: strin
     'The address remembers the section you are on, so reloading keeps you there.',
     'Sections still marked as being built list what they will cover. Only some sections are working today.',
   ] },
+  { id: 'back-button', title: 'Back button', steps: [
+    'Every page except the Dashboard has a Back button. On a phone it is next to the menu button at the top left; on a computer it is at the top right.',
+    'It returns you to the page you were on before. If there is none, it takes you to the Dashboard.',
+  ] },
   { id: 'integrations-link', title: 'Integrations in the side menu', steps: [
     'The side menu has an Integrations link between Help Centre and Settings, for anyone who can open Settings.',
     'It opens the page to connect Xero, PriceLabs, Stripe, PayPal and Smoobu for your own company. The same connections are also under Real Estate Intelligence, Property Management or Vacation Rentals, then Integrations.',
