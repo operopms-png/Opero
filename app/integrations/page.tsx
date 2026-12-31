@@ -112,11 +112,10 @@ export default function IntegrationsPage() {
   }, [])
 
   async function loadIntegrations(uid: string) {
-    const { data } = await supabase
-      .from('integrations')
-      .select('*')
-      .eq('user_id', uid)
-      .single()
+    const { data: { session } } = await supabase.auth.getSession()
+    const statusRes = await fetch('/api/integrations/status', { headers: { Authorization: 'Bearer ' + (session?.access_token ?? '') } })
+    const statusJson = await statusRes.json().catch(() => ({}))
+    const data = statusJson.data
 
     if (data) {
       const c: Record<string, boolean> = {}
@@ -146,10 +145,11 @@ export default function IntegrationsPage() {
 
     try {
       if (id === 'pricelabs') {
-        const res = await fetch('/api/pricelabs', {
+        const { data: { session } } = await supabase.auth.getSession()
+        const res = await fetch('/api/integrations/pricelabs-key', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId, apiKey: inputs[id] }),
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token ?? '') },
+          body: JSON.stringify({ apiKey: inputs[id] }),
         })
         const data = await res.json()
         if (!res.ok) throw new Error(data.error)
@@ -179,10 +179,8 @@ export default function IntegrationsPage() {
   async function handleDisconnect(id: string) {
     if (!userId) return
     if (id === 'xero') {
-      await supabase.from('integrations').upsert(
-        { user_id: userId, xero_access_token: null, xero_refresh_token: null, xero_tenant_id: null, xero_tenant_name: null, xero_token_expires_at: null },
-        { onConflict: 'user_id' }
-      )
+      const { data: { session } } = await supabase.auth.getSession()
+      await fetch('/api/integrations/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token ?? '') }, body: JSON.stringify({ column: 'xero' }) })
       setConnected(prev => ({ ...prev, xero: false }))
       setXeroOrgName(null)
       return
@@ -193,9 +191,14 @@ export default function IntegrationsPage() {
       : id === 'vrbo' ? 'vrbo_ical_url'
       : 'booking_ical_url'
 
-    await supabase
-      .from('integrations')
-      .upsert({ user_id: userId, [col]: null }, { onConflict: 'user_id' })
+    if (id === 'pricelabs') {
+      const { data: { session } } = await supabase.auth.getSession()
+      await fetch('/api/integrations/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token ?? '') }, body: JSON.stringify({ column: 'pricelabs_api_key' }) })
+    } else {
+      await supabase
+        .from('integrations')
+        .upsert({ user_id: userId, [col]: null }, { onConflict: 'user_id' })
+    }
 
     setConnected(prev => ({ ...prev, [id]: false }))
     if (id === 'pricelabs') setPricelabsData([])

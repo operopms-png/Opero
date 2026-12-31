@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
 import { getCaller } from '@/lib/mailbox'
-import { encrypt } from '@/lib/mailbox'
+import { seal as encrypt } from '@/lib/secret-store'
 import { metaConfigured, exchangeCode, phoneInfo, subscribeApp } from '@/lib/whatsapp-meta'
 
 // Settings -> WhatsApp and the Inbox WhatsApp channel.

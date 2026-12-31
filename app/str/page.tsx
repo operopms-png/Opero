@@ -4,6 +4,14 @@ import { usePropertyAllowance, isPropertyLimitError } from '@/lib/property-allow
 import { useEffect, useState } from 'react'
 import TabBanner from '@/components/TabBanner'
 import { supabase, getAccountId } from '../../lib/supabase'
+
+async function loadIntegrationStatus() {
+  const { data: { session } } = await supabase.auth.getSession()
+  const r = await fetch('/api/integrations/status', { headers: { Authorization: 'Bearer ' + (session?.access_token ?? '') } })
+  const j = await r.json().catch(() => ({}))
+  return j.data ?? null
+}
+
 import WeatherWidget from '@/components/WeatherWidget'
 import { useRole, getAllowedTab, getAllowedTabs } from '@/lib/useRole'
 import { downloadCsv } from '@/lib/export-csv'
@@ -212,6 +220,7 @@ export default function STRPage() {
   const [bankingTab, setBankingTab] = useState('Overview')
   const [reportTab, setReportTab] = useState('P&L')
   const [integrationsRow, setIntegrationsRow] = useState<any>(null)
+  const [freshWebhook, setFreshWebhook] = useState('')
   const [currentUserId, setCurrentUserId] = useState<string|null>(null)
   const [integrationInputs, setIntegrationInputs] = useState<Record<string,string>>({})
   const [integrationLoading, setIntegrationLoading] = useState<Record<string,boolean>>({})
@@ -267,7 +276,7 @@ export default function STRPage() {
       supabase.from('guest_comm_templates').select('*').eq('user_id', userId),
       supabase.from('str_bank_accounts').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
       supabase.from('str_transactions').select('*').eq('user_id', userId).order('date', { ascending: false }),
-      supabase.from('integrations').select('*').eq('user_id', userId).single(),
+      loadIntegrationStatus().then(data => ({ data })),
       supabase.from('str_compliance').select('*, properties(name)').eq('user_id', userId).order('expiry_date', { ascending: true }),
       supabase.from('str_reviews').select('*, properties(name)').eq('user_id', userId).order('review_date', { ascending: false }),
       supabase.from('str_guest_messages').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
@@ -376,17 +385,19 @@ export default function STRPage() {
     if (!user) return
     const accountId = await getAccountId(user)
     setIntegrationLoading(prev => ({ ...prev, [id]: true }))
-    const extra: any = column === 'smoobu_api_key' && !integrationsRow?.smoobu_webhook_token ? { smoobu_webhook_token: crypto.randomUUID().replace(/-/g, '') } : {}
-    // The Smoobu key and secret are saved encrypted through the server; other integration keys are saved as before.
+    const extra: any = {}
+    // Secret integration keys are saved encrypted through the server. The browser only keeps "saved".
     let error: { message: string } | null = null, shown: any = value
-    if (column === 'smoobu_api_key' || column === 'smoobu_api_secret') {
+    if (column === 'smoobu_api_key' || column === 'smoobu_api_secret' || column === 'pricelabs_api_key') {
       const { data: { session } } = await supabase.auth.getSession()
-      const r = await fetch('/api/integrations/smoobu-keys', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` }, body: JSON.stringify({ column, value }) })
+      const endpoint = column === 'pricelabs_api_key' ? '/api/integrations/pricelabs-key' : '/api/integrations/smoobu-keys'
+      const body = column === 'pricelabs_api_key' ? { apiKey: value } : { column, value }
+      const r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token ?? '') }, body: JSON.stringify(body) })
       const j = await r.json().catch(() => ({}))
       if (!r.ok) error = { message: j.error || 'Could not save' }
-      else { if (j.smoobu_webhook_token) extra.smoobu_webhook_token = j.smoobu_webhook_token; shown = 'saved' }
+      else { if (j.smoobu_webhook_token) { extra.smoobu_webhook_token = 'saved'; setFreshWebhook(j.smoobu_webhook_token) } shown = 'saved' }
     } else {
-      const res = await supabase.from('integrations').upsert({ user_id: accountId, [column]: value, ...extra }, { onConflict: 'user_id' })
+      const res = await supabase.from('integrations').upsert({ user_id: accountId, [column]: value }, { onConflict: 'user_id' })
       error = res.error
     }
     setIntegrationLoading(prev => ({ ...prev, [id]: false }))
@@ -399,7 +410,13 @@ export default function STRPage() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
     const accountId = await getAccountId(user)
-    await supabase.from('integrations').upsert({ user_id: accountId, [column]: null }, { onConflict: 'user_id' })
+    if (column === 'pricelabs_api_key' || column === 'smoobu_api_key' || column === 'smoobu_api_secret') {
+      const { data: { session } } = await supabase.auth.getSession()
+      await fetch('/api/integrations/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token ?? '') }, body: JSON.stringify({ column }) })
+      if (column === 'smoobu_api_key') setFreshWebhook('')
+    } else {
+      await supabase.from('integrations').upsert({ user_id: accountId, [column]: null }, { onConflict: 'user_id' })
+    }
     setIntegrationsRow((prev: any) => ({ ...prev, [column]: null }))
     setIntegrationInputs(prev => ({ ...prev, [id]: '' }))
   }
@@ -408,10 +425,8 @@ export default function STRPage() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
     const accountId = await getAccountId(user)
-    await supabase.from('integrations').upsert(
-      { user_id: accountId, xero_access_token: null, xero_refresh_token: null, xero_tenant_id: null, xero_tenant_name: null, xero_token_expires_at: null },
-      { onConflict: 'user_id' }
-    )
+    const { data: { session } } = await supabase.auth.getSession()
+    await fetch('/api/integrations/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token ?? '') }, body: JSON.stringify({ column: 'xero' }) })
     setIntegrationsRow((prev: any) => ({ ...prev, xero_access_token: null, xero_tenant_name: null }))
   }
 
@@ -1043,16 +1058,16 @@ export default function STRPage() {
                           <div style={{ fontSize:12, color:'#16a34a', fontWeight:500 }}>✓ Connected — bookings (dates, guest, price) and guest messages</div>
                           {integrationsRow?.smoobu_webhook_last_at ? (
                             <div style={{ fontSize:12, color:'#16a34a' }}>⚡ Instant sync on — last update from Smoobu {new Date(integrationsRow.smoobu_webhook_last_at).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}</div>
-                          ) : integrationsRow?.smoobu_webhook_token ? (
+                          ) : freshWebhook ? (
                             <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
                               <div style={{ fontSize:11.5, color:'#676879' }}>⚡ Instant sync: waiting for the first update from Smoobu (it arrives with the next booking or message). Until then it syncs every 10 minutes. If nothing arrives, add this in Smoobu under Advanced → API Keys → Webhook URLs:</div>
                               <div style={{ display:'flex', gap:6 }}>
-                                <input readOnly value={`${typeof window !== 'undefined' ? window.location.origin : ''}/api/smoobu-webhook?token=${integrationsRow.smoobu_webhook_token}`} onFocus={e=>e.currentTarget.select()} style={{ flex:1, padding:'6px 8px', borderRadius:4, border:'1px solid #D0D4E4', fontSize:11, fontFamily:'inherit', color:'#323338', background:'#F6F7FB' }} />
-                                <button onClick={()=>navigator.clipboard?.writeText(`${window.location.origin}/api/smoobu-webhook?token=${integrationsRow.smoobu_webhook_token}`)} style={{ padding:'6px 10px', background:'#fff', color:int.color, border:`1px solid ${int.color}`, borderRadius:4, fontSize:11.5, cursor:'pointer', fontWeight:600 }}>Copy</button>
+                                <input readOnly value={`${typeof window !== 'undefined' ? window.location.origin : ''}/api/smoobu-webhook?token=${freshWebhook}`} onFocus={e=>e.currentTarget.select()} style={{ flex:1, padding:'6px 8px', borderRadius:4, border:'1px solid #D0D4E4', fontSize:11, fontFamily:'inherit', color:'#323338', background:'#F6F7FB' }} />
+                                <button onClick={()=>navigator.clipboard?.writeText(`${window.location.origin}/api/smoobu-webhook?token=${freshWebhook}`)} style={{ padding:'6px 10px', background:'#fff', color:int.color, border:`1px solid ${int.color}`, borderRadius:4, fontSize:11.5, cursor:'pointer', fontWeight:600 }}>Copy</button>
                               </div>
                             </div>
                           ) : (
-                            <div style={{ fontSize:11.5, color:'#676879' }}>Syncs every 10 minutes.</div>
+                            <div style={{ fontSize:11.5, color:'#676879' }}>Syncs every 10 minutes. The webhook address is not shown again. <button type="button" onClick={async () => { const { data: { session } } = await supabase.auth.getSession(); const r = await fetch('/api/integrations/smoobu-webhook', { method: 'POST', headers: { Authorization: 'Bearer ' + (session?.access_token ?? '') } }); const j = await r.json().catch(() => ({})); if (j.token) setFreshWebhook(j.token) }}>Create a new webhook address</button></div>
                           )}
                           {integrationsRow?.smoobu_api_secret ? (
                             <div style={{ fontSize:12, color:'#16a34a' }}>✓ Secure signing on (ready for Smoobu's 31 Oct change)</div>

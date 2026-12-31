@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 import { SITE_URL } from '@/lib/brand'
+import { seal } from '@/lib/secret-store'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -64,8 +65,8 @@ export async function GET(req: NextRequest) {
     const { error: dbError } = await supabase.from('integrations').upsert(
       {
         user_id: userId,
-        xero_access_token: access_token,
-        xero_refresh_token: refresh_token,
+        xero_access_token: access_token ? seal(access_token) : null,
+        xero_refresh_token: refresh_token ? seal(refresh_token) : null,
         xero_tenant_id: tenant?.tenantId ?? null,
         xero_tenant_name: tenant?.tenantName ?? null,
         xero_token_expires_at: expiresAt,

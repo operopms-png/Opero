@@ -13,6 +13,7 @@ const who = (c: any) => c.name || (c.phone ? '+' + c.phone : String(c.jid).split
 export default function WhatsAppPage() {
   const [st, setSt] = useState<any>(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
   const [url, setUrl] = useState(''), [copied, setCopied] = useState('')
+  const [freshSecret, setFreshSecret] = useState('')
   const [pairPhone, setPairPhone] = useState(''), [pairCode, setPairCode] = useState('')
   const [chats, setChats] = useState<any[]>([]), [jid, setJid] = useState<string | null>(null), [msgs, setMsgs] = useState<any[]>([])
   const [text, setText] = useState(''), [newTo, setNewTo] = useState(''), [composing, setComposing] = useState(false)
@@ -49,7 +50,7 @@ export default function WhatsAppPage() {
           <div style={card}>
             <div style={{ fontWeight: 600, marginBottom: 6 }}>Set up WhatsApp</div>
             <div style={{ fontSize: 14, color: '#475467', marginBottom: 12 }}>This gives your company its own private link code. WhatsApp itself is held by a small bridge service that you start once (steps appear next). Use a spare number, not your main one.</div>
-            <button style={btn('gold')} disabled={busy} onClick={() => act(async () => { await staffApi('/api/whatsapp-mirror', { action: 'setup' }); await status() })}>Set up WhatsApp</button>
+            <button style={btn('gold')} disabled={busy} onClick={() => act(async () => { const made: any = await staffApi('/api/whatsapp-mirror', { action: 'setup' }); if (made?.secret) setFreshSecret(made.secret); await status() })}>Set up WhatsApp</button>
           </div>
         )}
 
@@ -59,7 +60,11 @@ export default function WhatsAppPage() {
             <ol style={{ fontSize: 14, color: '#344054', lineHeight: 1.6, paddingLeft: 20, margin: '0 0 12px' }}>
               <li>Put the <b>whatsapp-bridge</b> folder from the portal code on an always-on host (Railway or Fly work well) with a small persistent disk mounted at <b>/data</b>.</li>
               <li>Give it these two settings:
-                <span style={mono}>BRIDGE_SECRET = {st.secret} <button style={{ ...btn('ghost', true), marginLeft: 8 }} onClick={() => copy('s', st.secret)}>{copied === 's' ? 'Copied' : 'Copy'}</button></span>
+                {freshSecret ? (
+                  <span style={mono}>BRIDGE_SECRET = {freshSecret} <button style={{ ...btn('ghost', true), marginLeft: 8 }} onClick={() => copy('s', freshSecret)}>{copied === 's' ? 'Copied' : 'Copy'}</button></span>
+                ) : (
+                  <span style={mono}>BRIDGE_SECRET is stored on the server and is not shown again. <button style={{ ...btn('ghost', true), marginLeft: 8 }} disabled={busy} onClick={() => act(async () => { const made: any = await staffApi('/api/whatsapp-mirror', { action: 'rotate_secret' }); if (made?.secret) setFreshSecret(made.secret) })}>Create a new secret</button></span>
+                )}
                 <span style={mono}>PORTAL_URL = {portal} <button style={{ ...btn('ghost', true), marginLeft: 8 }} onClick={() => copy('p', portal)}>{copied === 'p' ? 'Copied' : 'Copy'}</button></span>
               </li>
               <li>Paste the public https address of the running bridge below and save.</li>

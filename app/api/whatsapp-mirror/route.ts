@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
 import { getCaller } from '@/lib/mailbox'
 import { bridgeCall, canUseWhatsApp, getBridge, sendWhatsApp } from '@/lib/whatsapp'
+import { hashSecret, newSecret, seal } from '@/lib/secret-store'
 
 // Staff Centre → Human Intelligence Hub → Clients and sales → Inbox → WhatsApp. Admins and co-founders only (these are private chats).
 //   GET ?view=status          -> { configured, bridge_url, secret, status: 'qr'|'connected'|'closed'|'starting'|'unreachable'|'no_url', qr, phone }
@@ -22,10 +23,10 @@ export async function GET(req: NextRequest) {
   if (view === 'status') {
     const b = await getBridge(c.businessId)
     if (!b) return NextResponse.json({ configured: false })
-    if (!b.bridge_url) return NextResponse.json({ configured: true, bridge_url: '', secret: b.secret, status: 'no_url' })
+    if (!b.bridge_url) return NextResponse.json({ configured: true, bridge_url: '', has_secret: !!b.secret, status: 'no_url' })
     const r = await bridgeCall(b, '/status', undefined, 6000)
     const { data: ai } = await db.from('wa_bridges').select('ai_enabled, ai_when').eq('business_id', c.businessId).maybeSingle()
-    return NextResponse.json({ configured: true, bridge_url: b.bridge_url, secret: b.secret, status: r.ok ? r.data.status : 'unreachable', qr: r.ok ? r.data.qr || '' : '', phone: r.ok ? r.data.phone || '' : '', ai_enabled: !!ai?.ai_enabled, ai_when: ai?.ai_when || 'always' })
+    return NextResponse.json({ configured: true, bridge_url: b.bridge_url, has_secret: !!b.secret, status: r.ok ? r.data.status : 'unreachable', qr: r.ok ? r.data.qr || '' : '', phone: r.ok ? r.data.phone || '' : '', ai_enabled: !!ai?.ai_enabled, ai_when: ai?.ai_when || 'always' })
   }
 
   if (view === 'chats') {
@@ -60,14 +61,26 @@ export async function POST(req: NextRequest) {
       url = b.bridge_url.trim().replace(/\/+$/, '')
       if (url && !/^https:\/\/[^\s/]+(:\d+)?(\/[^\s]*)?$/i.test(url)) return bad('The bridge address must start with https://')
     }
+    let issued: string | null = null
     if (!existing) {
-      const { error } = await db.from('wa_bridges').insert({ business_id: c.businessId, bridge_url: url || '' })
+      issued = newSecret()
+      const { error } = await db.from('wa_bridges').insert({ business_id: c.businessId, bridge_url: url || '', secret: null, secret_hash: hashSecret(issued), secret_enc: seal(issued) })
       if (error) return bad(error.message, 500)
     } else if (url !== undefined) {
       const { error } = await db.from('wa_bridges').update({ bridge_url: url, updated_at: new Date().toISOString() }).eq('business_id', c.businessId)
       if (error) return bad(error.message, 500)
     }
-    return NextResponse.json({ ok: true })
+    return NextResponse.json(issued ? { ok: true, secret: issued } : { ok: true })
+  }
+
+  if (b.action === 'rotate_secret') {
+    if (!c.isAdmin) return bad('Only an admin can create a new bridge secret.')
+    const existing = await getBridge(c.businessId)
+    if (!existing) return bad('Set up WhatsApp first.')
+    const issued = newSecret()
+    const { error } = await db.from('wa_bridges').update({ secret: null, secret_hash: hashSecret(issued), secret_enc: seal(issued), updated_at: new Date().toISOString() }).eq('business_id', c.businessId)
+    if (error) return bad(error.message, 500)
+    return NextResponse.json({ ok: true, secret: issued })
   }
 
   if (b.action === 'send') {

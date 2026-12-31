@@ -4,7 +4,7 @@
 // Optional: NEXT_PUBLIC_META_APP_ID + NEXT_PUBLIC_META_CONFIG_ID for the one-click "Connect with Facebook" button.
 import crypto from 'crypto'
 import { serviceClient as db } from '@/lib/admin-auth'
-import { decrypt } from '@/lib/mailbox'
+import { open as openSecret } from '@/lib/secret-store'
 
 const VERSION = process.env.META_GRAPH_VERSION || 'v21.0'
 const GRAPH = `https://graph.facebook.com/${VERSION}`
@@ -62,7 +62,7 @@ export const subscribeApp = (wabaId: string, token: string) => graph(`/${encodeU
 
 // ---------- sending ----------
 export function tokenFor(conn: any): string | null {
-  try { return conn?.access_token_enc ? decrypt(conn.access_token_enc) : null } catch { return null }
+  try { return conn?.access_token_enc ? openSecret(conn.access_token_enc) : null } catch { return null }
 }
 
 export async function sendText(conn: any, to: string, body: string): Promise<{ wamid?: string; error?: string }> {

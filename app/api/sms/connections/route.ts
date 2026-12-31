@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
-import { getCaller, encrypt } from '@/lib/mailbox'
+import { getCaller } from '@/lib/mailbox'
+import { seal as encrypt } from '@/lib/secret-store'
 import { smsConnection, normalizePhone } from '@/lib/sms'
 import { SITE_URL } from '@/lib/brand'
 

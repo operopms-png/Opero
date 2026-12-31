@@ -1,14 +1,17 @@
 // WhatsApp mirror helpers. The portal never talks to WhatsApp itself: it talks to the company's own bridge (a small service
 // that holds the linked number, see whatsapp-bridge/). Each company has its own bridge row, so nothing is shared between companies.
 import { serviceClient as db } from '@/lib/admin-auth'
+import { open as openSecret } from '@/lib/secret-store'
 
 export type Bridge = { business_id: string; bridge_url: string; secret: string }
 
 export const canUseWhatsApp = (c: { isAdmin: boolean; role?: string }) => c.isAdmin || /co founder/i.test(c.role || '')
 
 export async function getBridge(businessId: string): Promise<Bridge | null> {
-  const { data } = await db.from('wa_bridges').select('business_id,bridge_url,secret').eq('business_id', businessId).maybeSingle()
-  return (data as Bridge) ?? null
+  const { data } = await db.from('wa_bridges').select('business_id,bridge_url,secret,secret_enc').eq('business_id', businessId).maybeSingle()
+  if (!data) return null
+  const secret = data.secret_enc ? (openSecret(data.secret_enc) as string) : (data.secret || '')
+  return { business_id: data.business_id, bridge_url: data.bridge_url, secret }
 }
 
 export async function bridgeCall(b: Bridge, path: string, body?: any, ms = 20000): Promise<{ ok: boolean; status: number; data: any }> {

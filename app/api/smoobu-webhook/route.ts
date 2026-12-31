@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient } from '@/lib/admin-auth'
+import { hashSecret } from '@/lib/secret-store'
 import { syncSmoobuReservation, runSmoobuSync } from '@/lib/sync-smoobu'
 
 // Smoobu webhook -- Smoobu calls this the moment a booking is made,
@@ -16,7 +17,12 @@ export const maxDuration = 26
 export async function POST(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('token')
   if (!token) return NextResponse.json({ error: 'Missing token' }, { status: 401 })
-  const { data: integ } = await serviceClient.from('integrations').select('user_id').eq('smoobu_webhook_token', token).maybeSingle()
+  const hashed = hashSecret(token)
+  let { data: integ } = await serviceClient.from('integrations').select('user_id').eq('smoobu_webhook_token_hash', hashed).maybeSingle()
+  if (!integ) {
+    const legacy = await serviceClient.from('integrations').select('user_id').eq('smoobu_webhook_token', token).maybeSingle()
+    integ = legacy.data
+  }
   if (!integ) return NextResponse.json({ error: 'Unknown token' }, { status: 401 })
   const userId = integ.user_id as string
 

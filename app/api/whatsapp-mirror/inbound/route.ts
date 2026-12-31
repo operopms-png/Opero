@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { serviceClient as db } from '@/lib/admin-auth'
+import { hashSecret } from '@/lib/secret-store'
 
 // The company's WhatsApp mirror bridge posts every private message (in and out) here. Not signed-in traffic: the bridge proves who it
 // is with its own secret, which belongs to exactly one company, so a message can only ever land in that company.
@@ -7,7 +8,12 @@ import { serviceClient as db } from '@/lib/admin-auth'
 export async function POST(req: NextRequest) {
   const secret = req.headers.get('x-bridge-secret') || ''
   if (secret.length < 16) return NextResponse.json({ error: 'Not allowed' }, { status: 401 })
-  const { data: br } = await db.from('wa_bridges').select('business_id').eq('secret', secret).maybeSingle()
+  const hashed = hashSecret(secret)
+  let { data: br } = await db.from('wa_bridges').select('business_id').eq('secret_hash', hashed).maybeSingle()
+  if (!br) {
+    const legacy = await db.from('wa_bridges').select('business_id').eq('secret', secret).maybeSingle()
+    br = legacy.data
+  }
   if (!br) return NextResponse.json({ error: 'Not allowed' }, { status: 401 })
   const m = await req.json().catch(() => null)
   const jid = String(m?.jid || '').slice(0, 120), body = String(m?.body || '').slice(0, 4000)

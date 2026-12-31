@@ -1,7 +1,7 @@
 // Texts (SMS) helpers shared by /api/sms/*.
 import crypto from 'crypto'
 import { serviceClient as db } from '@/lib/admin-auth'
-import { decrypt } from '@/lib/mailbox'
+import { open as openSecret } from '@/lib/secret-store'
 import { LISTINGS_BUSINESS_ID } from '@/lib/listings'
 
 // Turn what staff type into an international number Twilio accepts.
@@ -37,7 +37,7 @@ export async function smsConnection(businessId: string) {
 // The Twilio account to use for a connection: the company's own (token stored encrypted), else the platform's.
 export function smsCreds(conn: any): { sid: string; token: string } | undefined {
   if (conn?.twilio_account_sid && conn?.twilio_auth_token_enc) {
-    try { return { sid: conn.twilio_account_sid, token: decrypt(conn.twilio_auth_token_enc) } } catch { return undefined }
+    try { return { sid: conn.twilio_account_sid, token: openSecret(conn.twilio_auth_token_enc) as string } } catch { return undefined }
   }
   return undefined
 }
