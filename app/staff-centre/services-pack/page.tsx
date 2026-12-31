@@ -20,8 +20,8 @@ const TABS: { key: 'landlord' | 'cohost' | 'tenant' | 'leaflets' | 'all'; label:
   { key: 'cohost', label: 'Co-host', reg: 'cohost', pick: ['Welcome to NOVOURQ', 'Welcome letter', 'Company brochure', 'Vacation rental landlord pack', 'Co-host portal guide', 'Cohost detail sheet', 'Agreement: Shortlet co-host'], more: ['Agreement: Corporate residential partnership'],
     hint: 'Everything a co-host needs is ticked, including the Shortlet co-host agreement and the Cohost detail sheet.' },
   { key: 'tenant', label: 'Tenant', reg: 'tenant', pick: ['Welcome to NOVOURQ', 'Welcome letter', 'Furnished apartments', 'Tenants portal guide', 'Tenant deposit guide', 'How to rent in Jamaica', 'Client onboarding sheet'], more: ['Tenancy agreement (fillable)'], hint: 'The welcome documents, guides and the Client onboarding sheet are ticked. Tick the Tenancy agreement when you are ready to send it.' },
-  { key: 'leaflets', label: 'Leaflets', reg: '', pick: ['Leaflet: Property management', 'Leaflet: AI platform', 'Furnished apartments'], more: ['AI platform brochure', 'Company brochure'],
-    hint: 'The three marketing leaflets: Property management (guaranteed rent, short-let and property management), AI platform (for companies) and Furnished apartments (corporate housing). Each has the company WhatsApp number in the footer.' },
+  { key: 'leaflets', label: 'Leaflets & posters', reg: '', pick: ['Leaflet: Property management', 'Leaflet: AI platform', 'Furnished apartments', 'Poster: NOVOURQ overview'], more: ['AI platform brochure', 'Company brochure'],
+    hint: 'The marketing leaflets and the poster. Leaflets: Property management (guaranteed rent, short-let and property management), AI platform (for companies) and Furnished apartments (corporate housing). Each leaflet has the company WhatsApp number in the footer. The poster is the NOVOURQ overview for social media and stories.' },
   { key: 'all', label: 'All documents', reg: '', pick: [], more: [], hint: 'Every document, for managing or building your own mix.' },
 ]
 const AUDIENCE_TITLES = new Set(TABS.flatMap(t => [...t.pick, ...t.more]))
