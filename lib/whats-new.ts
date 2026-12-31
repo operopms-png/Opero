@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-31', title: 'Numbers now match across pages', text: 'Property Management Rent Collected follows the period you pick, Development spend is the same on the Dashboard and Cash Flow, and duplicate bookings and wrong rented statuses were cleaned up.' },
   { date: '2026-12-31', title: 'Vacation Rentals revenue fixed', text: 'The Home tile now shows revenue for this month only, so it matches its label and the monthly table.' },
   { date: '2026-12-31', title: 'Back button', text: 'Every page now has a Back button (next to the menu button on a phone, top right on a computer) that returns you to the page you came from.' },
   { date: '2026-12-31', title: 'Hotels and Gated Communities tidy-up', text: 'Reloading now keeps you on the same section, every tab in a group is visible, and unfinished sections say they are coming instead of showing developer text.' },

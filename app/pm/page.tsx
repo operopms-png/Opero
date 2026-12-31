@@ -1338,7 +1338,7 @@ function PMPageInner() {
               {[
                 {label:'Total Properties',value:properties.length,sub:`${units.length} units total`},
                 {label:'Occupied Units',value:occupiedUnits,sub:`${occupancyRate}% occupancy`,green:true},
-                {label:'Rent Collected',value:`${cur()}${totalCollected.toLocaleString()}`,sub:'This month',green:true},
+                {label:'Rent Collected',value:`${cur()}${periodPaid.toLocaleString()}`,sub:({month:'This month',last:'Last month',year:'This year','12':'Last 12 months'} as any)[dashPeriod],green:true},
                 {label:'Arrears',value:`${cur()}${arrears.toLocaleString()}`,sub:`${payments.filter(p=>p.status==='overdue').length} overdue`,red:true},
               ].map((c:any)=>(
                 <div key={c.label} style={{background:'#fff',border:'1px solid #E4E7EC',borderRadius:12,padding:'20px 24px'}}>

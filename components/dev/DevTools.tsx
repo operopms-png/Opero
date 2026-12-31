@@ -25,7 +25,7 @@ function useRows(userId: string, tables: string[]) {
 }
 
 // Per-project figures shared by Cash Flow & Profit and Development Reports
-function figures(p: any, units: any[], items: any[], funding: any[]) {
+function figures(p: any, units: any[], items: any[], funding: any[], exps: any[] = [], office: any[] = []) {
   const u = units.filter(x => x.project_id === p.id)
   const b = items.filter(x => x.project_id === p.id)
   // Only prices in the company's own currency are added to the profit figures; units priced in another currency (for example US$) are left out until there is an exchange rate.
@@ -35,7 +35,10 @@ function figures(p: any, units: any[], items: any[], funding: any[]) {
   const soldRev = u.filter(x => x.status === 'Completed' && own(x)).reduce((s, x) => s + num(x.price), 0)
   const secured = u.filter(x => SOLD.includes(x.status) && own(x)).reduce((s, x) => s + num(x.price), 0)
   const budget = b.length ? b.reduce((s, x) => s + num(x.budgeted), 0) : num(p.total_budget)
-  const actual = b.length ? b.reduce((s, x) => s + num(x.actual), 0) : num(p.spent)
+  // Same definition as the Dashboard and the Budget tab: budget-line costs + payments logged on the project + office expenses tagged to it, each counted once.
+  // The typed 'Spent so far' figure is only used when none of those exist.
+  const logged = b.reduce((s, x) => s + num(x.actual), 0) + exps.filter(x => x.project_id === p.id).reduce((s, x) => s + num(x.amount), 0) + office.filter(x => x.property_name === p.name).reduce((s, x) => s + num(x.amount), 0)
+  const actual = logged > 0 ? logged : num(p.spent)
   const f = funding.filter(x => x.project_id === p.id)
   return { foreign, gdv, soldRev, secured, budget, actual, units: u.length, sold: u.filter(x => x.status === 'Completed').length,
     profit: gdv - budget, margin: gdv ? ((gdv - budget) / gdv) * 100 : 0, cashNow: soldRev - actual,
@@ -43,11 +46,11 @@ function figures(p: any, units: any[], items: any[], funding: any[]) {
 }
 
 export function CashFlowProfit({ userId }: { userId: string }) {
-  const [d] = useRows(userId, ['dev_projects', 'dev_units', 'dev_budget_items', 'dev_funding'])
+  const [d] = useRows(userId, ['dev_projects', 'dev_units', 'dev_budget_items', 'dev_funding', 'dev_expenses', 'office_expenses'])
   if (!d) return <Empty t="Loading…" />
-  const [projects, units, items, funding] = d
+  const [projects, units, items, funding, devExps, officeExps] = d
   if (!projects.length) return <Empty t="Add a project to see cash flow and profit" />
-  const all = projects.map(p => ({ p, f: figures(p, units, items, funding) }))
+  const all = projects.map(p => ({ p, f: figures(p, units, items, funding, devExps, officeExps) }))
   const tot = (k: 'gdv' | 'budget' | 'profit' | 'cashNow') => all.reduce((s, x) => s + x.f[k], 0)
   return (
     <div>
@@ -145,13 +148,13 @@ export function BuildToRent({ userId, projects, projectId, onProjectId }: { user
 }
 
 export function DevReports({ userId, projectId, onProjectId }: { userId: string; projectId?: string; onProjectId?: (id: string) => void }) {
-  const [d] = useRows(userId, ['dev_projects', 'dev_units', 'dev_budget_items', 'dev_funding', 'dev_work_packages', 'dev_milestones', 'dev_risks'])
+  const [d] = useRows(userId, ['dev_projects', 'dev_units', 'dev_budget_items', 'dev_funding', 'dev_work_packages', 'dev_milestones', 'dev_risks', 'dev_expenses', 'office_expenses'])
   const [pid, setPid] = useState('')
   if (!d) return <Empty t="Loading…" />
-  const [projects, units, items, funding, wps, miles, risks] = d
+  const [projects, units, items, funding, wps, miles, risks, devExps, officeExps] = d
   if (!projects.length) return <Empty t="Add a project to see development reports" />
   const p = projects.find(x => x.id === (projectId && projectId !== 'all' ? projectId : pid)) ?? projects[0]
-  const f = figures(p, units, items, funding)
+  const f = figures(p, units, items, funding, devExps, officeExps)
   const w = wps.filter(x => x.project_id === p.id)
   const progress = w.length ? w.reduce((s, x) => s + num(x.percent_complete), 0) / w.length : 0
   const m = miles.filter(x => x.project_id === p.id)
