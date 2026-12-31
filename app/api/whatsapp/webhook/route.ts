@@ -93,7 +93,11 @@ export async function POST(req: NextRequest) {
     for (const s of v.statuses ?? []) {
       if (!s?.id) continue
       const status = ['sent', 'delivered', 'read', 'failed'].includes(s.status) ? s.status : null
-      if (status) await db.from('whatsapp_messages').update({ status }).eq('wamid', s.id)
+      if (status) {
+        const e = Array.isArray(s.errors) ? s.errors[0] : null
+        const err = status === 'failed' && e ? `${e.code ?? ''} ${e.title ?? ''} ${e.message ?? ''} ${e.error_data?.details ?? ''}`.trim().slice(0, 500) : null
+        await db.from('whatsapp_messages').update(err ? { status, error: err } : { status }).eq('wamid', s.id)
+      }
     }
 
     // Incoming messages
