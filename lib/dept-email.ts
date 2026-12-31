@@ -6,7 +6,7 @@ export type Dept = 'career' | 'leasing' | 'clientrelations' | 'hello' | 'finance
 export const DEPTS: { key: Dept; label: string; use: string }[] = [
   { key: 'career', label: 'Staff recruitment & onboarding', use: 'Offer letters, employment contracts, new employee onboarding' },
   { key: 'leasing', label: 'Tenant relations & onboarding', use: 'Tenancy agreements, signing invitations, move-in documents' },
-  { key: 'clientrelations', label: 'Client relations & onboarding', use: 'Landlord and owner onboarding, management and co-host agreements' },
+  { key: 'clientrelations', label: 'Client relations & onboarding', use: 'Landlord and owner onboarding, management and co-host agreements (NOVOURQ sends these from Acquisitions)' },
   { key: 'hello', label: 'Marketing & communications', use: 'Campaigns, newsletters, announcements' },
   { key: 'finance', label: 'Finance & Accounts', use: 'Payslips, payroll, accounting and financial reports' },
   { key: 'billing', label: 'Billing & Payments', use: 'Invoices, payment requests, statements, confirmations' },
@@ -20,7 +20,7 @@ export const DEPTS: { key: Dept; label: string; use: string }[] = [
 ]
 
 const NOVOURQ_DEFAULTS: Record<Dept, string> = {
-  career: 'career@thenovourq.com', leasing: 'leasing@thenovourq.com', clientrelations: 'clientrelations@thenovourq.com',
+  career: 'career@thenovourq.com', leasing: 'leasing@thenovourq.com', clientrelations: 'acquisitions@thenovourq.com',
   hello: 'hello@thenovourq.com', finance: 'finance@thenovourq.com', billing: 'billing@thenovourq.com',
   legal: 'legal@thenovourq.com', admin: 'admin@thenovourq.com', contact: 'contact.us@thenovourq.com', upkeep: 'upkeep@thenovourq.com', holdings: 'holdings@thenovourq.com', acquisitions: 'acquisitions@thenovourq.com', management: 'management@thenovourq.com',
 }
@@ -46,7 +46,7 @@ export function deptFor(title?: string | null): Dept {
   const t = String(title || '').trim()
   if (/payslip|payroll/i.test(t)) return 'finance'
   if (/^offer letter|employment|staff notice|work hours/i.test(t)) return 'career'
-  if (/master lease|landlord|co-?host|shortlet|estate agency|management agreement|corporate (residential|accommodation)|owner/i.test(t)) return 'clientrelations'
+  if (/master lease|landlord|co-?host|shortlet|estate agency|management agreement|corporate (residential|accommodation)|owner/i.test(t)) return 'acquisitions'
   if (/tenan|move-in|deposit|occupan|right to rent|lease/i.test(t)) return 'leasing'
   if (/holding company|holdings|shareholder|share certificate|group structure/i.test(t)) return 'holdings'
   if (/maintenance|repair|cleaning|housekeeping|upkeep|turnover/i.test(t)) return 'upkeep'

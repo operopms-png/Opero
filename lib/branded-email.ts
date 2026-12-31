@@ -10,12 +10,13 @@ import { alertEmail } from './crm-lead'
 const SITE = SITE_URL
 const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
 
-export async function brandedEmail(businessId: string, body: string) {
+export async function brandedEmail(businessId: string, body: string, deptAddress?: string) {
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
   const { data: s } = await db.from('invoice_settings').select('company_name, logo_url, contact_lines, reply_to').eq('business_id', businessId).maybeSingle()
   const company = (s?.company_name as string | undefined)?.trim() || await companyName(businessId)
   const logo = s?.logo_url ? (String(s.logo_url).startsWith('http') ? String(s.logo_url) : SITE + (String(s.logo_url).startsWith('/') ? '' : '/') + s.logo_url) : ''
   const contact = String(s?.contact_lines ?? '').split('\n').map(l => l.trim()).filter(Boolean)
+  if (deptAddress) { const i = contact.findIndex(l => /^[^@\s]+@[^@\s]+$/.test(l)); if (i >= 0) contact[i] = deptAddress; else contact.splice(Math.min(1, contact.length), 0, deptAddress) }
   const paras = esc(body.trim()).split(/\n{2,}/).map(p => `<p style="margin:0 0 14px">${p.replace(/\n/g, '<br>')}</p>`).join('')
   const html = `<div style="background:#f4f6f8;padding:24px 12px"><div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e4e7ec;border-radius:6px;overflow:hidden;color:#323338">
   <div style="padding:18px 24px;border-bottom:3px solid #89CFF0;background:#ffffff">${logo ? `<img src="${esc(logo)}" alt="${esc(company)}" height="36" style="height:36px;max-width:200px;vertical-align:middle;margin-right:10px;border:0">` : ''}<span style="font-size:17px;font-weight:700;vertical-align:middle;color:#1b2f4b">${esc(company)}</span></div>

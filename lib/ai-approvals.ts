@@ -115,8 +115,8 @@ async function emailOut(to: string | undefined, subject: string, body: string, b
   let result: any
   if (businessId) {
     const { brandedEmail } = await import('./branded-email')
-    const b = await brandedEmail(businessId, body)
     const rt = dept ? await (await import('./dept-route')).deptRoute(businessId, dept) : null
+    const b = await brandedEmail(businessId, body, rt?.address)
     result = await sendEmail(to, subject, b.html, rt?.replyTo ?? b.replyTo, rt?.from ?? b.from)
   } else result = await sendEmail(to, subject, `<p>${esc(body).replace(/\n/g, '<br/>')}</p>`)
   if (result?.skipped) return { error: 'Email is not configured (RESEND_API_KEY missing), so nothing was sent.' }

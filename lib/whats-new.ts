@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-31', title: 'Landlord onboarding from Acquisitions', text: 'Landlord and owner onboarding emails and agreements now come from and reply to acquisitions@ only.' },
   { date: '2026-12-31', title: 'Landlord emails send themselves', text: 'First emails and follow-ups to owners we approach now go out from acquisitions@ without approval, up to 10 a day, and Pause All stops them.' },
   { date: '2026-12-31', title: 'New address and numbers', text: 'Emails and agreements now show NOVOURQ Holdings, 4th Floor, Silverstream House, 45 Fitzroy Street, London W1T 6EB, with the calling number +1 (218) 274-9564 and WhatsApp +1 (983) 202-3636.' },
   { date: '2026-12-31', title: 'Acquisitions email', text: 'Emails to landlords we approach now come from and reply to acquisitions@thenovourq.com, a new department address, once you approve them in AI Approvals.' },
