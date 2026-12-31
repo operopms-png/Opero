@@ -256,6 +256,16 @@ export default function Sidebar() {
           )
         })()}
         {hasSettings && (() => {
+          const on = pathname === '/integrations' || pathname.startsWith('/integrations/')
+          return (
+            <Link href="/integrations" data-active={on ? '1' : undefined} title={isCollapsed ? 'Integrations' : undefined} onClick={() => setOpen(false)}
+              style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: isCollapsed ? '9px 0' : '7px 10px', justifyContent: isCollapsed ? 'center' : 'flex-start', borderRadius: 7, marginBottom: 1, textDecoration: 'none', fontSize: 13.5, fontWeight: on ? 600 : 400, background: on ? '#B9D6F2' : 'transparent', color: on ? '#1D4E89' : '#1B2F4B' }}>
+              <Icon name="plug" size={16} color={on ? '#1D4E89' : '#2F6DB5'} />
+              {!isCollapsed && <span style={{ flex: 1, lineHeight: 1 }}>Integrations</span>}
+            </Link>
+          )
+        })()}
+        {hasSettings && (() => {
           const on = pathname === '/settings' || pathname.startsWith('/settings/')
           return (
             <Link href="/settings" data-active={on ? '1' : undefined} title={isCollapsed ? 'Settings' : undefined} onClick={() => setOpen(false)}

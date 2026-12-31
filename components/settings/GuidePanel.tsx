@@ -150,10 +150,14 @@ const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: strin
     'Quick Insights (AI) writes a few plain sentences from those same figures, once a day. Press Refresh to write them again. It does not add outside market figures. Open market check goes to the Deal Analyser.',
     'A deal only has a yield when it was saved with a purchase price and a rent, so rent-to-rent deals do not appear in the yield panels. Press Preview example to see the layout with example figures that are not your data, then press it again to go back to yours.',
   ] },
+  { id: 'integrations-link', title: 'Integrations in the side menu', steps: [
+    'The side menu has an Integrations link between Help Centre and Settings, for anyone who can open Settings.',
+    'It opens the page to connect Xero, PriceLabs, Stripe, PayPal and Smoobu for your own company. The same connections are also under Real Estate Intelligence, Property Management or Vacation Rentals, then Integrations.',
+  ] },
   { id: 'smoobu-security', title: 'Smoobu key security', steps: [
     'The Smoobu API key and secret you enter under Integrations (Property Management or Vacation Rentals) are now saved encrypted, for your company only.',
-    'Keys saved earlier are encrypted automatically within about 10 minutes, at the next Smoobu sync. Nothing changes in how you connect or use Smoobu.',
-    'Other integration keys are not encrypted yet.',
+    'Keys saved earlier are now encrypted too. Nothing changes in how you connect or use Smoobu.',
+    'PriceLabs, WhatsApp, SMS and social keys are encrypted the same way.',
   ] },
   { id: 'dev-gaps', title: 'Developments: new tabs', steps: [
     'Where: Real Estate Intelligence → Developments. New tabs sit under Pipeline, Projects, Construction, Operations, Compliance, Finance and Reports, and a Shared tools group opens Tasks, Approvals, Calendar, CRM, Inbox, Email, Workflows, the AI Assistant, Portal Access, Activity Log and Signed Documents.',
