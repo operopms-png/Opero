@@ -14,12 +14,14 @@ const when = (d: string | null) => d ? new Date(d).toLocaleString('en-GB', { day
 
 // Each tab shows only the documents for that audience. "pick" are ticked for you when you open the tab; the rest are there to tick if needed.
 // Documents with no audience here (ones staff add) show on every tab.
-const TABS: { key: 'landlord' | 'cohost' | 'tenant' | 'all'; label: string; pick: string[]; more: string[]; reg: '' | 'landlord' | 'cohost' | 'tenant'; hint: string }[] = [
+const TABS: { key: 'landlord' | 'cohost' | 'tenant' | 'leaflets' | 'all'; label: string; pick: string[]; more: string[]; reg: '' | 'landlord' | 'cohost' | 'tenant'; hint: string }[] = [
   { key: 'landlord', label: 'Landlord', reg: 'landlord', pick: ['Welcome to NOVOURQ', 'Welcome letter', 'Company brochure', 'Lease your property to us', 'Landlord portal guide', 'Landlord detail sheet', 'Shortlet landlord onboarding form'], more: ['Agreement: Master Lease (sublease)', 'Agreement: Estate agency'],
     hint: 'The welcome documents and onboarding form are ticked. Tick the one Agreement that fits this landlord (Master Lease or Estate agency) before you send.' },
   { key: 'cohost', label: 'Co-host', reg: 'cohost', pick: ['Welcome to NOVOURQ', 'Welcome letter', 'Company brochure', 'Vacation rental landlord pack', 'Co-host portal guide', 'Cohost detail sheet', 'Agreement: Shortlet co-host'], more: ['Agreement: Corporate residential partnership'],
     hint: 'Everything a co-host needs is ticked, including the Shortlet co-host agreement and the Cohost detail sheet.' },
   { key: 'tenant', label: 'Tenant', reg: 'tenant', pick: ['Welcome to NOVOURQ', 'Welcome letter', 'Furnished apartments', 'Tenants portal guide', 'Tenant deposit guide', 'How to rent in Jamaica', 'Client onboarding sheet'], more: ['Tenancy agreement (fillable)'], hint: 'The welcome documents, guides and the Client onboarding sheet are ticked. Tick the Tenancy agreement when you are ready to send it.' },
+  { key: 'leaflets', label: 'Leaflets', reg: '', pick: ['Leaflet: Property management', 'Leaflet: AI platform', 'Furnished apartments'], more: ['AI platform brochure', 'Company brochure'],
+    hint: 'The three marketing leaflets: Property management (guaranteed rent, short-let and property management), AI platform (for companies) and Furnished apartments (corporate housing). Each has the company WhatsApp number in the footer.' },
   { key: 'all', label: 'All documents', reg: '', pick: [], more: [], hint: 'Every document, for managing or building your own mix.' },
 ]
 const AUDIENCE_TITLES = new Set(TABS.flatMap(t => [...t.pick, ...t.more]))
@@ -30,7 +32,7 @@ export default function ServicesPack() {
   const [err, setErr] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false)
   const [sel, setSel] = useState<string[]>([]), [name, setName] = useState('')
   const [prop, setProp] = useState('')
-  const [tab, setTab] = useState<'landlord' | 'cohost' | 'tenant' | 'all'>('landlord'), [ready, setReady] = useState(false)
+  const [tab, setTab] = useState<'landlord' | 'cohost' | 'tenant' | 'leaflets' | 'all'>('landlord'), [ready, setReady] = useState(false)
   const [reg, setReg] = useState<'' | 'landlord' | 'cohost' | 'tenant' | 'existing'>(''), [who, setWho] = useState<any>(null), [q, setQ] = useState(''), [found, setFound] = useState<any[]>([])
   useEffect(() => { if (q.trim().length < 2) { setFound([]); return }; const t = setTimeout(() => staffApi('/api/documents?people=' + encodeURIComponent(q)).then((r: any) => setFound((r.people || []).filter((x: any) => ['pm_owner', 'ea_owner', 'cohost'].includes(x.kind)))).catch(() => {}), 250); return () => clearTimeout(t) }, [q])
   const [add, setAdd] = useState<any>(null), [edit, setEdit] = useState<any>(null)
