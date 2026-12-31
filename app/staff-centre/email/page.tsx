@@ -812,7 +812,8 @@ function TemplatesEditor({ templates, onChange, flash, sampleEmail, isAdmin }: {
               </div>}
               {f.footer_enabled && !(f.footer_html || '').trim() && <>
                 {field('company', 'Company name')}
-                {field('phone', 'Office phone')}
+                {field('phone', 'Calling number')}
+                {field('whatsapp', 'WhatsApp number')}
                 {field('contact_email', 'Contact email', true, 'Shown in the footer (leave blank to show the address it’s sent from)')}
                 {field('tagline', 'Tagline', true)}
                 {field('website', 'Website')}

@@ -122,7 +122,7 @@ ${row('<b>Where did you hear about us?:</b> {heard_about_us}', '<b>Special requi
 <h2>Details of the property to which the tenancy relates</h2>
 ${row('<b>Address of the property:</b> {property_address}')}
 <h2>Details of property management company or agent of company</h2>
-${row('<b>Name:</b> {company_name}', '<b>Registered address:</b> Tallis House, 2 Tallis St, Blackfriars, London EC4Y 0AB', '<b>Website:</b> www.thenovourq.com', '<b>Owner portal:</b> owners.thenovourq.com', '<b>Email:</b> {manager_email}', '<b>Telephone number:</b> {manager_phone}')}
+${row('<b>Name:</b> {company_name}', '<b>Registered address:</b> NOVOURQ Holdings, 4th Floor, Silverstream House, 45 Fitzroy Street, London W1T 6EB', '<b>Website:</b> www.thenovourq.com', '<b>Owner portal:</b> owners.thenovourq.com', '<b>Email:</b> {manager_email}', '<b>Telephone number:</b> {manager_phone}')}
 <h2>Property owner / landlord</h2>
 ${row('<b>Name:</b> {recipient_name}', '<b>Address for contact:</b> {recipient_address}', '<b>Email:</b> {recipient_email}', '<b>Mobile:</b> {recipient_phone}', '<b>Date of birth:</b> {date_of_birth}', '<b>Permanent residence:</b> {permanent_residence}', '<b>Country of residence:</b> {country_of_residence}', '<b>Official identification type:</b> {id_type:Passport|National ID|Driver’s Licence|Government Issued ID}', '<b>ID / passport number:</b> {id_number}', '<b>ID issuing country:</b> {id_country}', '<b>Local tax reference number (if applicable):</b> {tax_reference}')}
 <h2>Agreement term &amp; termination</h2>
@@ -192,7 +192,7 @@ ${row('<b>Name / email / address:</b> {complaints_contact}')}
 export function forCompany<T extends { body: string; email_subject?: string | null; name: string }>(t: T, companyName: string): T {
   if ((companyName || '').trim().toUpperCase() === 'NOVOURQ') return t
   const sw = (x: string) => x
-    .replace(/Tallis House, 2 Tallis St, Blackfriars, London EC4Y 0AB/g, '{company_address}')
+    .replace(/NOVOURQ Holdings, 4th Floor, Silverstream House, 45 Fitzroy Street, London W1T 6EB/g, '{company_address}')
     .replace(/www\.thenovourq\.com/g, '{company_website}')
     .replace(/owners\.thenovourq\.com/g, '{company_portal}')
     .replace(/NOVOURQ/g, '{company_name}')
