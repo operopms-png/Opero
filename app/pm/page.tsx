@@ -1,5 +1,6 @@
 'use client'
 import { cur, codeOf } from '@/lib/company-currency'
+import PropertyTasksTag, { usePropertyTasks } from '../../components/PropertyTasksTag'
 import UnitSecurityBadge from '../../components/cyber/UnitSecurityBadge'
 import { usePropertyAllowance, isPropertyLimitError } from '@/lib/property-allowance'
 import LandlordOnboarding from '../../components/landlords/LandlordOnboarding'
@@ -385,6 +386,7 @@ function PMPageInner() {
   const [strProperties, setStrProperties] = useState<any[]>([])
   const [strReviews, setStrReviews] = useState<any[]>([])
   const [propFilter, setPropFilter] = useState<string>('All')
+  const propTasks = usePropertyTasks()
   // "No longer managed": properties that have left the portfolio, kept with their history
   const [formerProps, setFormerProps] = useState<any[]>([])
   const [endFor, setEndFor] = useState<{table:string,id:string,name:string}|null>(null)
@@ -1564,7 +1566,7 @@ function PMPageInner() {
                         {photos.length > 1 && <span style={{position:'absolute',bottom:-2,right:-2,background:'rgba(0,0,0,0.7)',color:'#fff',fontSize:9,fontWeight:600,padding:'1px 4px',borderRadius:4}}>+{photos.length-1}</span>}
                       </div>
                     : <div style={{width:40,height:40,borderRadius:6,background:'#F2F4F7',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16}}>🏠</div>}
-                  <span style={{fontWeight:500,color:'#323338'}}>{p.name}{p.management_type&&p.management_type!=='Managed'?<span style={{marginLeft:8,fontSize:11,color:'#667085',fontWeight:500}}>{p.management_type}</span>:null}</span>
+                  <span style={{fontWeight:500,color:'#323338'}}>{p.name}<PropertyTasksTag name={p.name} rows={propTasks}/>{p.management_type&&p.management_type!=='Managed'?<span style={{marginLeft:8,fontSize:11,color:'#667085',fontWeight:500}}>{p.management_type}</span>:null}</span>
                   <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{[p.address,p.city,p.country].filter(Boolean).join(', ')||'—'}</span>
                   <span style={{fontSize:11,fontWeight:600,padding:'2px 8px',borderRadius:20,background:badge.bg,color:badge.fg,justifySelf:'start'}}>{badge.label}</span>
                   <span style={{display:'inline-flex',alignItems:'center',gap:10}}><span style={{display:'inline-flex',alignItems:'center',gap:4}}><BedDouble size={13} color="#667085"/>{p.bedrooms||'—'}</span><span style={{display:'inline-flex',alignItems:'center',gap:4}}><Bath size={13} color="#667085"/>{p.bathrooms||'—'}</span><span>{cur()}{(p.monthly_income??0).toLocaleString()}/mo</span></span>
@@ -1582,7 +1584,7 @@ function PMPageInner() {
                 return (
                 <div key={'str-'+p.id} style={{display:'grid',gridTemplateColumns:cols,padding:'14px 20px',borderBottom:'1px solid #F2F4F7',fontSize:13,color:'#344054',alignItems:'center'}}>
                   <div style={{width:40,height:40,borderRadius:6,background:'#F2F4F7',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16}}>🏠</div>
-                  <span style={{fontWeight:500,color:'#323338'}}>{p.name}</span>
+                  <span style={{fontWeight:500,color:'#323338'}}>{p.name}<PropertyTasksTag name={p.name} rows={propTasks}/></span>
                   <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{[p.address,p.city,p.country].filter(Boolean).join(', ')||'—'}</span>
                   <span style={{fontSize:11,fontWeight:600,padding:'2px 8px',borderRadius:20,background:badge.bg,color:badge.fg,justifySelf:'start'}}>{badge.label}</span>
                   <span style={{fontSize:12,color:'#667085'}}>{p.nightly_rate?`${cur()}${p.nightly_rate} / night`:'No nightly rate'} · {channels}</span>

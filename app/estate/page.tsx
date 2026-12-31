@@ -1,4 +1,5 @@
 'use client'
+import PropertyTasksTag, { usePropertyTasks } from '../../components/PropertyTasksTag'
 import { cur } from '@/lib/company-currency'
 import { usePropertyAllowance, isPropertyLimitError } from '@/lib/property-allowance'
 import { useEffect, useState } from 'react'
@@ -285,6 +286,7 @@ export default function Page() {
   const [tenancies, setTenancies] = useState<any[]>([])
   const [showAddProperty, setShowAddProperty] = useState(false)
   const [propFilter, setPropFilter] = useState('All')
+  const propTasks = usePropertyTasks()
   const [viewingPhotos, setViewingPhotos] = useState<string[]|null>(null)
   const [showAddTenant, setShowAddTenant] = useState(false)
   const [showAddTenancy, setShowAddTenancy] = useState(false)
@@ -1051,7 +1053,7 @@ export default function Page() {
                         {photos.length > 1 && <span style={{position:'absolute',bottom:-2,right:-2,background:'rgba(0,0,0,0.7)',color:'#fff',fontSize:9,fontWeight:600,padding:'1px 4px',borderRadius:4}}>+{photos.length-1}</span>}
                       </div>
                     : <div style={{width:40,height:40,borderRadius:6,background:'#F2F4F7',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16}}>🏠</div>}
-                  <div style={{fontSize:13,fontWeight:500,color:'#323338',display:'flex',alignItems:'center',gap:6,minWidth:0}}><span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.name}</span>{p.listed&&<a href={`/homes/${p.id}`} target="_blank" rel="noreferrer" title="Shown on the listings link — open" style={{fontSize:10,fontWeight:600,padding:'2px 6px',borderRadius:4,background:'#EAF3FC',color:ACCENT,textDecoration:'none',flexShrink:0}}>Listed ↗</a>}{p.for_sale&&<span style={{fontSize:10,fontWeight:600,padding:'2px 6px',borderRadius:4,background:'#FEF3C7',color:'#92400E',flexShrink:0}}>For sale{p.sale_price?` ${curSym(p.currency)}${Number(p.sale_price).toLocaleString()}`:''}</span>}</div>
+                  <div style={{fontSize:13,fontWeight:500,color:'#323338',display:'flex',alignItems:'center',gap:6,minWidth:0}}><span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.name}</span><PropertyTasksTag name={p.name} rows={propTasks}/>{p.listed&&<a href={`/homes/${p.id}`} target="_blank" rel="noreferrer" title="Shown on the listings link — open" style={{fontSize:10,fontWeight:600,padding:'2px 6px',borderRadius:4,background:'#EAF3FC',color:ACCENT,textDecoration:'none',flexShrink:0}}>Listed ↗</a>}{p.for_sale&&<span style={{fontSize:10,fontWeight:600,padding:'2px 6px',borderRadius:4,background:'#FEF3C7',color:'#92400E',flexShrink:0}}>For sale{p.sale_price?` ${curSym(p.currency)}${Number(p.sale_price).toLocaleString()}`:''}</span>}</div>
                   <span style={{fontSize:12,color:'#344054'}}>{p.type}</span>
                   <span style={{fontSize:12,color:'#667085',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' as const}}>{p.address||'—'}</span>
                   <span style={{fontSize:12,color:'#344054',display:'inline-flex',alignItems:'center',gap:4}}><BedDouble size={13} color="#667085"/>{p.bedrooms}</span>
