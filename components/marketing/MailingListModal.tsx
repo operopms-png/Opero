@@ -120,7 +120,7 @@ export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () 
             <option value="picture">Pictures only</option>
             <option value="link">PDF button only</option>
           </select>
-          <p style={{ fontSize: 12, color: BRAND.muted, margin: '-6px 0 12px' }}>Pictures show the pages in the email itself, so people see them without opening a PDF. Documents with no pictures are sent as a PDF button.</p>
+          <p style={{ fontSize: 12, color: BRAND.muted, margin: '-6px 0 12px' }}>{mode === 'attach' ? 'The PDF goes on every email as an attachment, and the message carries its link.' : 'Pictures show the pages in the email itself, so people see them without opening a PDF. Documents with no pictures are sent as a PDF button.'}</p>
         </>}
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <button disabled={busy || !n} onClick={send} style={{ ...gold, opacity: busy || !n ? 0.6 : 1 }}>{busy ? 'Sending…' : `Send to ${n}`}</button>
