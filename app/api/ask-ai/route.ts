@@ -76,7 +76,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     const messages: ChatMsg[] = [...history, { role: 'user', content, at: new Date().toISOString() }]
     const portal = b.use_portal === false ? null : await portalContext(c).catch(() => null)
     const staff = await isStaffCaller(c)
-    const sys = systemPrompt({ c, portal, web, deal: kind === 'deal' ? b.deal : undefined })
+    const sys = systemPrompt({ c, portal, web, deal: kind === 'deal' ? b.deal : undefined, company: (await (await import('@/lib/company-brand')).getCompanyBrand(c.businessId)).name })
     const r = await askClaude(staff ? sys : cloudSystem(sys), messages, web, c.businessId)
     if (!r.text) return { error: r.error || 'The AI couldn’t answer' }
     if (!staff) r.text = cloudReply(r.text)
@@ -134,7 +134,7 @@ async function queueMarketingFromReply(c: NonNullable<Awaited<ReturnType<typeof 
     const people = await audience(c.businessId, aud)
     const { data: docs } = await serviceClient.from('service_docs').select('id,title').eq('business_id', c.businessId).eq('active', true)
     const picked = (docs ?? []).filter(d => words.some(w => String(d.title).toLowerCase().includes(w)))
-    const g = generateMessage(aud)
+    const g = generateMessage(aud, (await (await import('@/lib/company-brand')).getCompanyBrand(c.businessId)).name)
     const q = await queueAiAction({
       userId: c.businessId, agentKey: 'marketing', actionType: 'marketing_list',
       title: `Marketing email to ${people.length} opted-in ${people.length === 1 ? 'person' : 'people'}${aud !== 'all' ? ` (${aud})` : ''}`,

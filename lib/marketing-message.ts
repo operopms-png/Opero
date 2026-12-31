@@ -51,6 +51,8 @@ const PLATFORM_MESSAGE = {
   ].join('\n'),
 }
 
-export function generateMessage(audience?: string): { subject: string; text: string } {
+// These two are NOVOURQ's own pitches. Any other company gets an empty message with its own name to sign, never NOVOURQ's wording or links.
+export function generateMessage(audience?: string, company?: string): { subject: string; text: string } {
+  if (company !== undefined && !/novourq/i.test(company)) return { subject: '', text: `Hello {{first_name}},\n\n\n\nKind regards,\n${company || ''}`.trimEnd() }
   return audience === 'platform' ? PLATFORM_MESSAGE : MESSAGE
 }

@@ -1,6 +1,7 @@
 'use client'
 // Instagram carousel for one area: three 1080 x 1350 slides drawn from the figures in Areas (hex map, nights booked by month, Comment EARN).
 // Nothing is made up: the chart needs the monthly nights booked entered for the area, and each figure carries its source line.
+import { useCompanyBrand } from '@/lib/use-company-brand'
 import { useEffect, useRef, useState } from 'react'
 
 const NAVY = '#1B2B6B', BLUE = '#3F6FB5', PALE = '#EAF0FA', INK = '#1f2a44', W = 1080, H = 1350
@@ -43,7 +44,9 @@ export function drawSlide(c: HTMLCanvasElement, i: number, a: any, company: stri
   if (i === 2) ctx.fillText('Figures are indicative and not a promise of income.', 70, 1300)
 }
 
-export default function Carousel({ area, company = 'NOVOURQ' }: { area: any; company?: string }) {
+export default function Carousel({ area, company: companyProp }: { area: any; company?: string }) {
+  const brand = useCompanyBrand()
+  const company = companyProp ?? brand.name
   const refs = [useRef<HTMLCanvasElement>(null), useRef<HTMLCanvasElement>(null), useRef<HTMLCanvasElement>(null)]
   const [n, setN] = useState(0)
   useEffect(() => { refs.forEach((r, i) => r.current && drawSlide(r.current, i, area, company)); setN(x => x + 1) }, [area, company]) // eslint-disable-line react-hooks/exhaustive-deps

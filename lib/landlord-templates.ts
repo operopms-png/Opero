@@ -193,6 +193,7 @@ export function forCompany<T extends { body: string; email_subject?: string | nu
   if ((companyName || '').trim().toUpperCase() === 'NOVOURQ') return t
   const sw = (x: string) => x
     .replace(/NOVOURQ Holdings, 4th Floor, Silverstream House, 45 Fitzroy Street, London W1T 6EB/g, '{company_address}')
+    .replace(/\+1 \(218\) 274-9564/g, '{manager_phone}')
     .replace(/www\.thenovourq\.com/g, '{company_website}')
     .replace(/owners\.thenovourq\.com/g, '{company_portal}')
     .replace(/NOVOURQ/g, '{company_name}')

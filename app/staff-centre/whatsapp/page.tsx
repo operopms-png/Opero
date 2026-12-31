@@ -81,7 +81,7 @@ export default function WhatsAppPage() {
               <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #EAECF0' }}>
                 <div style={{ fontWeight: 600, marginBottom: 6 }}>Only have one phone? Link with the number instead</div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <input value={pairPhone} onChange={e => setPairPhone(e.target.value)} placeholder="WhatsApp number with country code, e.g. 19832023636" style={{ flex: 1, minWidth: 200, padding: '8px 10px', border: '1px solid #D0D5DD', borderRadius: 6, fontSize: 14 }} />
+                  <input value={pairPhone} onChange={e => setPairPhone(e.target.value)} placeholder="WhatsApp number with country code, e.g. 15551234567" style={{ flex: 1, minWidth: 200, padding: '8px 10px', border: '1px solid #D0D5DD', borderRadius: 6, fontSize: 14 }} />
                   <button style={btn('gold')} disabled={busy || pairPhone.replace(/\D/g, '').length < 8} onClick={() => act(async () => { const r: any = await staffApi('/api/whatsapp-mirror', { action: 'pair', phone: pairPhone }); setPairCode(r.code || '') })}>Get code</button>
                 </div>
                 {pairCode && <div style={{ marginTop: 10 }}>Type this code in WhatsApp: Settings, Linked devices, Link a device, Link with phone number instead.<div style={{ fontSize: 26, fontWeight: 700, letterSpacing: 4, marginTop: 6 }}>{pairCode}</div></div>}

@@ -1,6 +1,7 @@
 'use client'
 // Staff Centre → Marketing → Services Pack. The documents we send to show our services (brochure, landlord pack,
 // flyers), and the links that open them: one document or several, live until paused, with opens and views counted.
+import { useCompanyBrand } from '@/lib/use-company-brand'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { staffApi } from '@/lib/staff-api'
@@ -24,6 +25,7 @@ const TABS: { key: 'landlord' | 'cohost' | 'tenant' | 'all'; label: string; pick
 const AUDIENCE_TITLES = new Set(TABS.flatMap(t => [...t.pick, ...t.more]))
 
 export default function ServicesPack() {
+  const brand = useCompanyBrand()
   const [d, setD] = useState<any>(null)
   const [err, setErr] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false)
   const [sel, setSel] = useState<string[]>([]), [name, setName] = useState('')
@@ -46,7 +48,7 @@ export default function ServicesPack() {
   const docs: any[] = d?.docs || [], links: any[] = d?.links || []
   const T = TABS.find(t => t.key === tab)!
   // The wording that goes with every link, with the link under it.
-  const msg = (_l: any, u: string) => `Welcome to NOVOURQ. To get you set up, please use your private onboarding link to add your details, upload your documents and sign your agreement. It only takes a few minutes. This link is personal to you. If you need a hand or a new link, just reply to this message.\n\n${u}`
+  const msg = (_l: any, u: string) => `Welcome${brand.name ? ' to ' + brand.name : ''}. To get you set up, please use your private onboarding link to add your details, upload your documents and sign your agreement. It only takes a few minutes. This link is personal to you. If you need a hand or a new link, just reply to this message.\n\n${u}`
   const shown = tab === 'all' ? docs : docs.filter(x => T.pick.includes(x.title) || T.more.includes(x.title) || !AUDIENCE_TITLES.has(x.title))
   const openTab = (k: typeof tab) => { const t = TABS.find(z => z.key === k)!; setTab(k); setSel(docs.filter(x => x.active && t.pick.includes(x.title)).map(x => x.id)); setReg(t.reg); setWho(null); setName(t.key === 'all' ? '' : `${t.label} pack`) }
   useEffect(() => { if (docs.length && !ready) { setReady(true); openTab('landlord') } })   // eslint-disable-line react-hooks/exhaustive-deps

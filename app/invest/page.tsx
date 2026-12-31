@@ -286,7 +286,8 @@ export default function InvestPage() {
   }
 
   async function reloadDeals(){
-    const { data } = await supabase.from('investment_deals').select('*').order('created_at',{ascending:false})
+    const { data: { user: me } } = await supabase.auth.getUser()
+    const { data } = await supabase.from('investment_deals').select('*').eq('user_id', me ? await getAccountId(me) : userId).order('created_at',{ascending:false})
     setSavedDeals((data??[]).map((d:any)=>({ id:d.id, strategy:d.strategy, address:d.address, savedAt:new Date(d.created_at).toLocaleDateString(), ...d.data, track:d.track||null, stage:d.stage||'Found', propertyId:d.property_id||null })))
   }
 
@@ -335,8 +336,11 @@ export default function InvestPage() {
   async function saveDeal() {
     if(!result || !userId) return
     const dealData = { ...form, ...result, savedAt: new Date().toLocaleDateString() }
+    // Saved under the company account (not the signed-in person's own id), so every team member and AI login sees the same deals.
+    const { data: { user: me } } = await supabase.auth.getUser()
+    const accId = me ? await getAccountId(me) : userId
     const { data, error } = await supabase.from('investment_deals').insert({
-      user_id: userId, strategy: result.strategy, address: form.address || null, data: dealData, market_check: market,
+      user_id: accId, strategy: result.strategy, address: form.address || null, data: dealData, market_check: market,
     }).select().single()
     if (error) { alert(error.message); return }
     setSavedDeals([{ id: data.id, strategy: data.strategy, address: data.address, savedAt: new Date(data.created_at).toLocaleDateString(), ...dealData, track: null, stage: 'Found', propertyId: null }, ...savedDeals])

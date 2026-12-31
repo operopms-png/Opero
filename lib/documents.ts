@@ -25,7 +25,7 @@ import { deptFrom } from '@/lib/dept-route'
 
 export async function docSettings(biz: string) {
   let s = await one(db.from('invoice_settings').select('*').eq('business_id', biz).maybeSingle())
-  if (!s) s = { company_name: 'Property Management Team', logo_url: '/novouq-logo.jpg', contact_lines: '', reply_to: null }
+  if (!s) s = { company_name: 'Property Management Team', logo_url: null, contact_lines: '', reply_to: null }
   return s as { company_name: string; logo_url: string | null; contact_lines: string | null; reply_to: string | null; offer_letter_email?: string | null; dept_emails?: string | null; doc_background_url?: string | null }
 }
 

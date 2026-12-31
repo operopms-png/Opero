@@ -659,7 +659,7 @@ export async function runAgent(c: Caller, text: string, history: { role: 'user' 
   if (!key) return { reply: 'Sorry, the AI is not switched on for this account yet.', jobs: 0, actions: [] }
   const portal = await cachedPortal(c)
   const staff = await (await import('@/lib/ai-brand-server')).isStaffCaller(c)
-  const baseSystem = systemPrompt({ c, portal, web: false }) + RULES + (call ? '\nThis is a live phone call. Talk like a capable colleague, warm and brief, and use what was said earlier in the call.' : '')
+  const baseSystem = systemPrompt({ c, portal, web: false, company: (await (await import('@/lib/company-brand')).getCompanyBrand(c.businessId)).name }) + RULES + (call ? '\nThis is a live phone call. Talk like a capable colleague, warm and brief, and use what was said earlier in the call.' : '')
   const system = staff ? baseSystem : (await import('@/lib/ai-brand-server')).cloudSystem(baseSystem)
   const messages: Msg[] = [...history.slice(-8), { role: 'user', content: text }]
   const ctx: Ctx = { c, actions: [], jobs: 0 }

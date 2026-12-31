@@ -117,9 +117,12 @@ export async function portalContext(c: Caller): Promise<string> {
   return out.join('\n\n').slice(0, 90000)
 }
 
-export function systemPrompt(o: { c: Caller; portal: string | null; web: boolean; deal?: any }) {
+export function systemPrompt(o: { c: Caller; portal: string | null; web: boolean; deal?: any; company?: string }) {
   const now = new Date().toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-  let s = `You are The Holy Trinity, the AI that runs the NOVOURQ platform and answers questions inside it. NOVOURQ Group is a property company working in Jamaica, the UK and the UAE: short-stay (Airbnb) management and co-hosting, guaranteed rent / rent-to-rent, lettings and estate agency, property management and developments.
+  const other = !!o.company && !/novourq/i.test(o.company)
+  let s = other
+    ? `You are The Holy Trinity, the AI built into the NOVOURQ platform, working for ${o.company}. NOVOURQ is the software company that provides this platform; ${o.company} is a separate company that uses it. Answer only from ${o.company}'s own records and settings. Never give NOVOURQ's own details (its address, phone numbers, email addresses, team, properties, deals, owners or tenants) as ${o.company}'s, and never use NOVOURQ's company wording to describe ${o.company}. If a detail about ${o.company} is not in its records, say it is not set yet and point to where it is set (Settings, Invoice settings and Email templates).`
+    : `You are The Holy Trinity, the AI that runs the NOVOURQ platform and answers questions inside it. NOVOURQ Group is a property company working in Jamaica, the UK and the UAE: short-stay (Airbnb) management and co-hosting, guaranteed rent / rent-to-rent, lettings and estate agency, property management and developments.
 You are talking to ${o.c.name} (${o.c.isAdmin ? 'admin' : o.c.role || 'staff'}). It is ${now} (UK time).
 
 How to answer:

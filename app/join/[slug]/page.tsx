@@ -1,10 +1,10 @@
 'use client'
 export const dynamic = 'force-dynamic'
 
+import { CompanyLogo, CompanyName } from '@/components/CompanyBrand'
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
-import { BRAND_NAME } from '@/lib/brand'
 
 // Public partner sign-up page: <site>/join/<slug>
 // Shows the business's partner pitch and a one-time membership payment:
@@ -124,8 +124,8 @@ export default function JoinPage() {
         @media(max-width:860px){.join-grid{grid-template-columns:1fr}.join-card{margin-top:0;order:-1}.join-hero h1{font-size:32px !important}.join-hero{height:auto !important;padding-bottom:36px !important}}`}</style>
       <nav style={{ height: 68, background: '#fff', borderBottom: '1px solid #ECE8DF', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <img src="/logo-192.png" alt={BRAND_NAME} style={{ width: 36, height: 36, borderRadius: 8 }} />
-          <span className="jh" style={{ fontWeight: 700, fontSize: 20, color: '#5A4320' }}>{link?.company || BRAND_NAME}</span>
+          <CompanyLogo by={{ join: slug }} style={{ width: 36, height: 36, borderRadius: 8 }} />
+          <span className="jh" style={{ fontWeight: 700, fontSize: 20, color: '#5A4320' }}>{link?.company || <CompanyName by={{ join: slug }} />}</span>
         </div>
         <a href="/login" style={{ fontSize: 14, fontWeight: 600, color: INK, textDecoration: 'none' }}>Partner sign in</a>
       </nav>

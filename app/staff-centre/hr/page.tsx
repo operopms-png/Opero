@@ -1,4 +1,5 @@
 'use client'
+import { CompanyLogo, CompanyName } from '@/components/CompanyBrand'
 import { useEffect, useState } from 'react'
 import { BRAND, initials, avatarColor } from '@/lib/crm-board'
 import { HR_BOARDS, hrBoard } from '@/lib/hr-boards'
@@ -78,8 +79,8 @@ export default function HrPage() {
             <button onClick={() => setPanelOpen(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: BRAND.muted }}>«</button>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 34, border: `1px solid ${BRAND.border}`, borderRadius: 4, padding: '0 8px', fontSize: 13.5, marginBottom: 12, whiteSpace: 'nowrap' }}>
-            <img src="/novouq-logo.jpg" alt="" style={{ width: 20, height: 20, borderRadius: 4, objectFit: 'cover' }} />
-            NOVOURQ People & HR
+            <CompanyLogo style={{ width: 20, height: 20, borderRadius: 4, objectFit: 'cover' }} />
+            <CompanyName suffix=" People & HR" />
           </div>
           <Nav icon={ICON.home} label="HR dashboard" active={view.kind === 'home'} onClick={() => setView({ kind: 'home' })} />
           {HR_BOARDS.filter(b => b.key !== 'employees' || roleLoading || canEmployees).map(b => <Nav key={b.key} icon={ICON[b.key]} label={b.title} count={store.rows[b.key]?.length} active={view.kind === 'board' && view.key === b.key} onClick={() => setView({ kind: 'board', key: b.key })} />)}
@@ -148,7 +149,7 @@ function Dashboard({ store, go, openItem }: { store: ReturnType<typeof useMultiB
       <div style={{ height: 120, background: `linear-gradient(135deg, ${BRAND.selected}, #C9DEF3)` }} />
       <div style={{ padding: '0 32px 40px', marginTop: -40 }}>
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 16, marginBottom: 22 }}>
-          <div style={{ width: 80, height: 80, borderRadius: 10, background: '#fff', border: '4px solid #fff', boxShadow: '0 2px 10px rgba(0,0,0,0.12)', overflow: 'hidden', flexShrink: 0 }}><img src="/novouq-logo.jpg" alt="NOVOURQ" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
+          <div style={{ width: 80, height: 80, borderRadius: 10, background: '#fff', border: '4px solid #fff', boxShadow: '0 2px 10px rgba(0,0,0,0.12)', overflow: 'hidden', flexShrink: 0 }}><CompanyLogo style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
           <div style={{ paddingBottom: 4 }}>
             <h1 style={{ margin: 0, fontSize: 26, fontWeight: 500 }}>People & HR</h1>
             <div style={{ fontSize: 13.5, color: BRAND.muted }}>Employees, onboarding, reviews, training, requests and goals in one place</div>

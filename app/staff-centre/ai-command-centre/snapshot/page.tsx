@@ -2,6 +2,7 @@
 // Staff Centre → Dashboard → AI Command Centre.
 // Copies the supplied reference dashboard layout and colours. Figures come from
 // the records where they exist; anything not yet connected says so.
+import { CompanyName } from '@/components/CompanyBrand'
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase, getAccountId } from '../../../../lib/supabase'
@@ -105,7 +106,7 @@ export default function AICommandCentre() {
       {/* top bar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '10px 18px', borderBottom: `1px solid ${LINE}` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 210 }}>
-          <div style={{ fontWeight: 800, fontSize: 22, letterSpacing: .5, color: TXT }}>NOVOURQ</div>
+          <div style={{ fontWeight: 800, fontSize: 22, letterSpacing: .5, color: TXT }}><CompanyName /></div>
           <div style={{ fontSize: 9, color: MUTED, letterSpacing: 1 }}>REAL ESTATE INTELLIGENCE</div>
         </div>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search properties, landlords, tenants, deals, or ask the AI..."
@@ -376,7 +377,7 @@ export default function AICommandCentre() {
             <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 10 }}>The Holy Trinity</div>
             <GrokPanel />
           </div>
-          <div style={{ textAlign: 'center', color: MUTED, fontSize: 11, borderTop: `1px solid ${LINE}`, paddingTop: 8 }}>NOVOURQ · Smart Properties. Stronger Returns.</div>
+          <div style={{ textAlign: 'center', color: MUTED, fontSize: 11, borderTop: `1px solid ${LINE}`, paddingTop: 8 }}><CompanyName /></div>
         </div>
       </div>
     </div>

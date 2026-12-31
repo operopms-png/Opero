@@ -74,7 +74,7 @@ export default function VirtualStaging({ refType, refId, refLabel, photos = [], 
     } catch (e: any) { setErr(e?.message || 'Something went wrong') }
     setBusy(false)
   }
-  function openHouse() { setHn(house?.name || 'NOVOURQ'); setHb(house?.brief || ''); setHr(house?.reference_urls || []); setHmsg(''); setEditing(e => !e) }
+  function openHouse() { setHn(house?.name || ''); setHb(house?.brief || ''); setHr(house?.reference_urls || []); setHmsg(''); setEditing(e => !e) }
   async function addRef(f: File | undefined) {
     if (!f || hr.length >= 4) return
     const path = `virtual-staging-style/${Date.now()}-${Math.random().toString(36).slice(2)}.${f.name.split('.').pop()}`

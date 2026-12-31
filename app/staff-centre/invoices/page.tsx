@@ -52,7 +52,7 @@ function List({ open }: { open: (v: any) => void }) {
   }
   return (
     <CrmPage>
-      <CrmHeader title="Invoices" subtitle="Invoices in the NOVOURQ format. Paid invoices count as money in on Finance."
+      <CrmHeader title="Invoices" subtitle="Invoices in your company's format. Paid invoices count as money in on Finance."
         actions={<>{d?.isAdmin && <button style={btn('ghost')} onClick={() => setSettings(true)}>Invoice settings</button>}<button style={btn('gold')} onClick={() => open({ isNew: true })}>+ New invoice</button></>}
         tabs={[{ k: 'all', l: 'All', count: all.length }, { k: 'sent', l: 'Unpaid', count: n('sent') }, { k: 'overdue', l: 'Overdue', count: n('overdue') }, { k: 'paid', l: 'Paid', count: n('paid') }, { k: 'draft', l: 'Drafts', count: n('draft') }]} tab={tab} onTab={setTab} />
       <Body>

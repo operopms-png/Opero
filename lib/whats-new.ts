@@ -4,6 +4,8 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-31', title: 'Your own branding for clients', text: 'Page headers, tenant and owner portals, join and booking pages, texts, pack defaults and the AI now use each company name and logo from Invoice settings instead of NOVOURQ details.' },
+  { date: '2026-12-31', title: 'Saved deals stay saved', text: 'Deals saved in the Deal Analyser are now stored under the company account, so they no longer vanish for the person who saved them or for AI logins.' },
   { date: '2026-12-31', title: 'Email footers per company', text: 'A company with no saved email template now gets its own name and logo in the footer instead of NOVOURQ details; NOVOURQ emails are unchanged.' },
   { date: '2026-12-31', title: 'Acquisitions footer', text: 'Emails sent from acquisitions@ now show acquisitions@ in their footer; every other mailbox is unchanged.' },
   { date: '2026-12-31', title: 'Tasks: property and time', text: 'Tasks now have a Property picker (your real properties) and a Time (UK) column, dated visits show on the Dashboard under Upcoming Tasks, Ask AI can add tasks for you, and a property with open tasks shows a tag in its Properties list.' },

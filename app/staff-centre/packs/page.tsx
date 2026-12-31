@@ -1,6 +1,7 @@
 'use client'
 // Staff Centre → Marketing → Pack Builder. Build an investment pack (car, property, how the car covers the property),
 // name it, move it through its stages and send the investor one private link (/p/…). Every pack is saved.
+import { useCompanyBrand } from '@/lib/use-company-brand'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { staffApi } from '@/lib/staff-api'
@@ -47,6 +48,7 @@ function Photos({ urls, onAdd, onRemove, busy }: { urls: string[]; onAdd: (f: Fi
 }
 
 export default function PackBuilder() {
+  const brand = useCompanyBrand()
   const [packs, setPacks] = useState<any[] | null>(null), [isAdmin, setIsAdmin] = useState(false)
   const [err, setErr] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false)
   const [rename, setRename] = useState<{ id: string; name: string } | null>(null)
@@ -239,7 +241,7 @@ export default function PackBuilder() {
           </div>
 
           <div style={head}>Preview: what the investor sees</div>
-          <div style={{ maxWidth: 620 }}><PackView data={c} name={name} company="NOVOURQ" /></div>
+          <div style={{ maxWidth: 620 }}><PackView data={c} name={name} company={brand.name} /></div>
         </Body>
       </CrmPage>
     )

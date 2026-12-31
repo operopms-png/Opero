@@ -2,6 +2,7 @@
 import { serviceClient as db } from '@/lib/admin-auth'
 import { createFromTemplate } from '@/lib/documents'
 import { PACK_TEMPLATES } from '@/lib/tenancy-pack-templates'
+import { forCompany } from '@/lib/landlord-templates'
 
 export type PackItem = { key: string; title: string; note: string; kind: 'file' | 'doc'; file?: string; template?: string /** PACK_TEMPLATES key */; templateName?: string; action?: 'sign' | 'view' }
 // Order the tenant sees. Inventory list is left out for now.
@@ -20,8 +21,12 @@ export const TENANT_KINDS = ['pm_tenant', 'ea_tenant']
 export async function ensureTemplates(biz: string) {
   const { data: have } = await db.from('doc_templates').select('id,name,active').eq('business_id', biz)
   const byName = new Map((have ?? []).map((t: any) => [t.name, t]))
-  for (const t of Object.values(PACK_TEMPLATES)) {
-    if (byName.has(t.name)) continue
+  const { data: cs } = await db.from('invoice_settings').select('company_name').eq('business_id', biz).maybeSingle()
+  const cn = String(cs?.company_name ?? '').trim()
+  for (const t0 of Object.values(PACK_TEMPLATES)) {
+    if (byName.has(t0.name)) continue
+    // Written in NOVOURQ wording; another company gets its own name and blanks for NOVOURQ's address, phone and website.
+    const t = forCompany(t0 as any, cn) as typeof t0
     await db.from('doc_templates').insert({ business_id: biz, name: t.name, category: t.category, audience: 'tenant', body: t.body, lock_mode: t.lock_mode, needs_signature: t.needs_signature, active: true, created_by: 'system' })
   }
   const { data: all } = await db.from('doc_templates').select('*').eq('business_id', biz)

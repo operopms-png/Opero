@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyBrand } from '@/lib/use-company-brand'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { BRAND } from '@/lib/crm-board'
@@ -14,6 +15,7 @@ const field: React.CSSProperties = { width: '100%', height: 36, border: `1px sol
 const lbl: React.CSSProperties = { fontSize: 12.5, color: BRAND.muted, display: 'block', marginBottom: 4 }
 
 export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () => void }) {
+  const brand = useCompanyBrand()
   const [counts, setCounts] = useState<{ total: number; types: Record<string, number>; people: { name: string; email: string; type: string; source: string | null; at: string | null }[]; docs: { id: string; title: string; pictures: number }[] } | null>(null)
   const [aud, setAud] = useState('all')
   const [emailId, setEmailId] = useState('')
@@ -35,7 +37,7 @@ export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () 
   const n = counts ? (aud === 'all' ? counts.total : counts.types[aud] ?? 0) : 0
   const draft = drafts.find((x: any) => x.id === emailId)
   const pickDraft = (id: string) => { setEmailId(id); const d = drafts.find((x: any) => x.id === id); if (d) { setSubject(d.subject || ''); setBody(d.body || '') } }
-  const generate = () => { const g = generateMessage(aud); setEmailId(''); setSubject(g.subject); setBody(g.text); if (aud === 'platform') setDocIds((counts?.docs ?? []).filter(d => /ai platform/i.test(d.title)).map(d => d.id)) }
+  const generate = () => { const g = generateMessage(aud, brand.name); setEmailId(''); setSubject(g.subject); setBody(g.text); if (aud === 'platform') setDocIds((counts?.docs ?? []).filter(d => /ai platform/i.test(d.title)).map(d => d.id)) }
   const toggleDoc = (id: string) => setDocIds(d => d.includes(id) ? d.filter(x => x !== id) : [...d, id])
   const send = async () => {
     if (!subject.trim() || !body.trim()) { setMsg('Add a subject and write the message first.'); return }
@@ -76,7 +78,7 @@ export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () 
           {counts && Object.entries(counts.types).map(([k, v]) => <option key={k} value={k}>{k} ({v})</option>)}
         </select>
         <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-          <button style={btn} onClick={generate}>Generate NOVOURQ message</button>
+          {/novourq/i.test(brand.name) && <button style={btn} onClick={generate}>Generate NOVOURQ message</button>}
           {drafts.length > 0 && <select value={emailId} onChange={e => pickDraft(e.target.value)} style={{ ...field, width: 'auto', flex: 1, minWidth: 180, marginBottom: 0 }}>
             <option value="">Or use a saved draft…</option>
             {drafts.map((e: any) => <option key={e.id} value={e.id}>{e.subject}</option>)}
@@ -85,7 +87,7 @@ export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () 
         <label style={lbl}>Subject</label>
         <input value={subject} onChange={e => setSubject(e.target.value)} placeholder="Subject" style={field} />
         <label style={lbl}>Message <span style={{ color: '#9699A6' }}>({'{{first_name}}'} becomes each person’s first name)</span></label>
-        <textarea value={body} onChange={e => setBody(e.target.value)} rows={9} placeholder="Press Generate NOVOURQ message, or write your own." style={{ width: '100%', boxSizing: 'border-box', border: `1px solid ${BRAND.border}`, borderRadius: 4, padding: 10, fontFamily: 'inherit', fontSize: 14, marginBottom: 12, resize: 'vertical' }} />
+        <textarea value={body} onChange={e => setBody(e.target.value)} rows={9} placeholder={/novourq/i.test(brand.name) ? 'Press Generate NOVOURQ message, or write your own.' : 'Write your message. {{first_name}} becomes each person’s first name.'} style={{ width: '100%', boxSizing: 'border-box', border: `1px solid ${BRAND.border}`, borderRadius: 4, padding: 10, fontFamily: 'inherit', fontSize: 14, marginBottom: 12, resize: 'vertical' }} />
 
         <label style={lbl}>Documents to include (from Services Pack)</label>
         <div style={{ border: `1px solid ${BRAND.border}`, borderRadius: 6, marginBottom: 12, maxHeight: 260, overflowY: 'auto' }}>

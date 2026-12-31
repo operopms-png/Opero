@@ -276,7 +276,8 @@ export async function executeAiAction(action: { user_id: string; action_type: st
     if (!investor) return { error: 'The investor name is missing.' }
     const { cleanPack, DEFAULT_PACK, DEFAULT_PROPERTY_PACK } = await import('./pack-calc')
     const prop = p.kind === 'property'
-    const data = cleanPack({ ...(prop ? DEFAULT_PROPERTY_PACK : DEFAULT_PACK), prepared_for: investor, investors: Number(p.investors) || 2 })
+    const cn = (await (await import('./company-brand')).getCompanyBrand(action.user_id)).name
+    const data = cleanPack({ ...(prop ? DEFAULT_PROPERTY_PACK : DEFAULT_PACK), ...(/novourq/i.test(cn) ? {} : { about: '' }), prepared_for: investor, investors: Number(p.investors) || 2 })
     const { error } = await db.from('invest_packs').insert({ business_id: action.user_id, name: `${prop ? 'Property pack' : 'Investment pack'}: ${investor}`.slice(0, 150), prepared_for: investor, stage: 'sent', sent_at: now, data, created_by: 'The Holy Trinity' })
     if (error) return { error: error.message }
     return { success: true }

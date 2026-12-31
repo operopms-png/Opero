@@ -39,6 +39,8 @@ export async function POST(req: NextRequest) {
   if (b.action === 'create') {
     // kind 'property' starts a property-only pack (no car) with the worked landlord-offer example switched on.
     let data = b.kind === 'property' ? DEFAULT_PROPERTY_PACK : DEFAULT_PACK, name = String(b.name || '').trim().slice(0, 150) || (b.kind === 'property' ? 'Property breakdown' : 'Untitled pack')
+    // The starting 'about' text is NOVOURQ's; another company starts with a blank one to write its own.
+    { const cn = (await (await import('@/lib/company-brand')).getCompanyBrand(biz)).name; if (!/novourq/i.test(cn)) data = { ...data, about: '' } }
     if (b.from) {
       const { data: src } = await mine(b.from)
       if (!src) return bad('Pack not found', 404)
