@@ -155,6 +155,10 @@ const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: strin
     'The address remembers the section you are on, so reloading keeps you there.',
     'Sections still marked as being built list what they will cover. Only some sections are working today.',
   ] },
+  { id: 'owner-ai-offer', title: 'Owner emails offer the AI platform', steps: [
+    'Every first email and follow-up we send to an owner from acquisitions@ now includes one extra line offering the NOVOURQ AI platform (thenovourq.com/novourq-ai) if they do not want us to manage their property.',
+    'The portal adds it automatically before the STOP line, so nothing changes in how you or the AI write the email. Emails written in other apps do not get it.',
+  ] },
   { id: 'back-button', title: 'Back button', steps: [
     'Every page except the Dashboard has a Back button. On a phone it is next to the menu button at the top left; on a computer it is at the top right.',
     'It returns you to the page you were on before. If there is none, it takes you to the Dashboard.',

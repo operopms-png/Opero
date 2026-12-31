@@ -23,6 +23,7 @@ async function cachedPortal(c: Caller) {
   return text
 }
 
+const AI_PLATFORM_URL = 'https://thenovourq.com/novourq-ai/'
 export type ClientAction = { type: 'navigate'; path: string; label: string } | { type: 'deal_search'; briefId: string }
 export type AgentResult = { reply: string; jobs: number; actions: ClientAction[] }
 
@@ -59,7 +60,7 @@ const TOOLS = [
   { name: 'whatsapp_ai_replies', description: 'Admins only. Switch the AI answering the linked company WhatsApp number (Human Intelligence Hub, Clients and sales, WhatsApp) on or off, and choose all the time or only outside opening hours. Use only on a company number, not a personal one.', input_schema: { type: 'object', properties: { state: { type: 'string', enum: ['on', 'off'] }, when: { type: 'string', enum: ['always', 'out_of_hours'] } }, required: [] } },
   { name: 'log_contact_activity', description: 'Log what happened with a CRM contact, mainly a landlord being approached. kind outreach = our message to them was actually sent (moves their pipeline deal from Lead to Contacted); kind reply = they answered (moves it to Enquiry); kind note = just a note. Only log outreach after the message really went out. It sends nothing.', input_schema: { type: 'object', properties: { contact: { type: 'string', description: 'Contact name or phone number' }, kind: { type: 'string', enum: ['outreach', 'reply', 'note'] }, summary: { type: 'string' } }, required: ['contact', 'kind'] } },
   { name: 'add_contact', description: 'Add a person or company to the CRM contacts (a lead, landlord, contractor, tenant enquiry).', input_schema: { type: 'object', properties: { name: { type: 'string' }, email: { type: 'string' }, phone: { type: 'string' }, company: { type: 'string' }, type: { type: 'string' }, notes: { type: 'string' } }, required: ['name'] } },
-  { name: 'draft_email', description: 'Write an email for the person. It waits in AI Approvals for them to approve, except landlord outreach emails which send by themselves. Needs a real email address.', input_schema: { type: 'object', properties: { to: { type: 'string', description: 'Email address' }, subject: { type: 'string' }, body: { type: 'string' }, about_property: { type: 'string' }, landlord_outreach: { type: 'boolean', description: 'true for a first email or follow-up to a property owner or landlord we are approaching (from the Landlord outreach (Email) scripts). It is sent from acquisitions@ by itself, at most 10 a day, and never to someone marked do not contact.' } }, required: ['to', 'subject', 'body'] } },
+  { name: 'draft_email', description: 'Write an email for the person. It waits in AI Approvals for them to approve, except landlord outreach emails which send by themselves. Needs a real email address.', input_schema: { type: 'object', properties: { to: { type: 'string', description: 'Email address' }, subject: { type: 'string' }, body: { type: 'string' }, about_property: { type: 'string' }, landlord_outreach: { type: 'boolean', description: 'true for a first email or follow-up to a property owner or landlord we are approaching (from the Landlord outreach (Email) scripts). It is sent from acquisitions@ by itself, at most 10 a day, and never to someone marked do not contact. The portal adds one line offering the NOVOURQ AI platform (https://thenovourq.com/novourq-ai/) for owners who do not want us to manage their property, so do not add it yourself.' } }, required: ['to', 'subject', 'body'] } },
   { name: 'post_building_notice', description: 'Staff only. Draft a Building notice for tenants, landlords and partners of chosen homes (gate works, lift out of order, water off). It does NOT go out yet: it waits in AI Approvals and is posted and emailed when a person approves it. Never say it has been posted.', input_schema: { type: 'object', properties: { title: { type: 'string' }, body: { type: 'string', description: 'The full notice text' }, homes: { type: 'string', description: 'Property names from Property Management separated by semicolons, or all' }, building: { type: 'string' }, who: { type: 'string', description: 'all, tenants, landlords or partners' }, email: { type: 'boolean', description: 'Also email them. Default true' } }, required: ['title', 'body', 'homes'] } },
   { name: 'create_investor_pack', description: 'Admins and co-founders only. Find an investor\'s pack in Pack Builder and get its link ready, or start a new pack for them. It does NOT go live yet: it waits in AI Approvals and the link goes live (stage Sent) when a person approves it. You cannot send the link to the investor; they copy the link or WhatsApp message from Pack Builder. Never say the link has been sent.', input_schema: { type: 'object', properties: { investor: { type: 'string', description: 'The investor\'s first name or full name' }, investors: { type: 'number', description: 'How many investors share the costs. Default 2' } }, required: ['investor'] } },
   { name: 'update_partner_investment', description: 'Admins only. Propose a new total amount a funding partner has invested (Human Intelligence Hub, Partners & Investors, Partners). It saves straight away and logs the old amount. It only changes the amount invested and currency, never moves money or the repayment schedule.', input_schema: { type: 'object', properties: { partner: { type: 'string', description: 'Partner first name or full name' }, amount: { type: 'number', description: 'The new TOTAL invested, not the extra amount' }, currency: { type: 'string', enum: ['JMD', 'GBP', 'USD', 'EUR', 'CAD', 'AED'] } }, required: ['partner', 'amount'] } },
@@ -257,9 +258,19 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
     if (name === 'draft_email') {
       const to = String(i.to || '').trim()
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return 'That is not a valid email address. Ask the person for the address.'
-      const body = String(i.body || '').slice(0, 4000)
+      let body = String(i.body || '').slice(0, 4000)
       const subject = String(i.subject || '').slice(0, 200)
       const outreach = !!i.landlord_outreach
+      // Every landlord outreach email also offers the NOVOURQ AI platform for owners who do not want us to manage their property.
+      if (outreach && !body.includes(AI_PLATFORM_URL)) {
+        const para = `If having us manage your property is not for you, we also offer the NOVOURQ AI platform, so you can run your own lettings with AI doing the work: ${AI_PLATFORM_URL}`
+        const parts = body.split(/\n\s*\n/)
+        const at = parts.findIndex(x => /\bSTOP\b/.test(x))
+        const kr = parts.findIndex(x => /^\s*(kind regards|best regards|regards)/i.test(x))
+        const idx = at >= 0 ? at : kr >= 0 ? kr : parts.length
+        parts.splice(idx, 0, para)
+        body = parts.join('\n\n').slice(0, 4400)
+      }
       if (outreach) {
         const { data: dnc } = await db.from('crm_contacts').select('id,notes').eq('user_id', biz).ilike('email', to).limit(5)
         if ((dnc ?? []).some((x: any) => /do not contact|\bSTOP\b/i.test(String(x.notes || '')))) return 'That owner is marked do not contact. Do not email them.'

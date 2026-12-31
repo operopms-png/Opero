@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-31', title: 'Owner emails offer the NOVOURQ AI platform', text: 'Every first email and follow-up to an owner now also offers the NOVOURQ AI platform (thenovourq.com/novourq-ai) for owners who do not want us to manage their property.' },
   { date: '2026-12-31', title: 'Numbers now match across pages', text: 'Property Management Rent Collected follows the period you pick, Development spend is the same on the Dashboard and Cash Flow, and duplicate bookings and wrong rented statuses were cleaned up.' },
   { date: '2026-12-31', title: 'Vacation Rentals revenue fixed', text: 'The Home tile now shows revenue for this month only, so it matches its label and the monthly table.' },
   { date: '2026-12-31', title: 'Back button', text: 'Every page now has a Back button (next to the menu button on a phone, top right on a computer) that returns you to the page you came from.' },
