@@ -202,6 +202,8 @@ export async function POST(req: NextRequest) {
     try {
       // body_text (+ quoted_text) -> house format with footer; raw html still accepted
       let fmt = await getFormat(c.businessId, body.template_id)
+      // Mail sent from acquisitions@ shows acquisitions@ in its footer, whichever template is chosen. Other mailboxes are unchanged.
+      if (/^acquisitions@/i.test(mb.email)) { const was = (fmt.contact_email || '').trim(); fmt = { ...fmt, contact_email: mb.email, footer_html: was && fmt.footer_html ? fmt.footer_html.split(was).join(mb.email) : fmt.footer_html } }
       // Footer changed just for this email (click-to-edit in compose)
       if (typeof body.footer_override === 'string' && body.footer_override.trim()) fmt = { ...fmt, footer_enabled: true, footer_html: cleanHtml(body.footer_override) }
       const out = typeof body.body_text === 'string' ? formatEmail(fmt, mb.email, body.body_text, body.quoted_text || undefined) : { html: body.html, text: body.text }
