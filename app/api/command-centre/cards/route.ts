@@ -23,7 +23,8 @@ export async function GET(req: NextRequest) {
 
   const isDone = (s: string | null) => /done|complete|closed|finished/i.test(s || '')
   const open = (tasks.data ?? []).filter((t: any) => !isDone(t.status))
-  const dueSoon = open.filter((t: any) => t.due_date && t.due_date <= in7).sort((a: any, b: any) => String(a.due_date).localeCompare(String(b.due_date)))
+  // Upcoming = due today up to 7 days ahead, soonest first. Overdue tasks are counted separately below.
+  const dueSoon = open.filter((t: any) => t.due_date && t.due_date >= today && t.due_date <= in7).sort((a: any, b: any) => (String(a.due_date) + String(a.due_time ?? '')).localeCompare(String(b.due_date) + String(b.due_time ?? '')))
   const units = [...(pmU.data ?? []), ...(esU.data ?? [])] as { status: string | null }[]
   const occupied = units.filter(u => /occupied/i.test(u.status || '')).length
   const activeLeads = (leads.data ?? []).filter((l: any) => !/won|lost|closed/i.test(l.status || '')).length
@@ -34,7 +35,7 @@ export async function GET(req: NextRequest) {
       open: open.length,
       dueSoon: dueSoon.length,
       overdue: open.filter((t: any) => t.due_date && t.due_date < today).length,
-      next: dueSoon.slice(0, 3).map((t: any) => ({ title: t.title, due: t.due_date, time: t.due_time || null, property: t.property_name || null })),
+      next: dueSoon.slice(0, 5).map((t: any) => ({ title: t.title, due: t.due_date, time: t.due_time || null, property: t.property_name || null })),
     },
     leads: { active: activeLeads },
     occupancy: { units: units.length, occupied, pct: units.length ? Math.round((occupied / units.length) * 100) : null },
