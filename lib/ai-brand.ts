@@ -16,7 +16,8 @@ const SWAPS: [RegExp, string][] = [
   [/The Father\b/g, 'Planner'],
   [/The Son\b/g, 'Operations'],
   [/Shield of the Trinity/g, CLOUD_NAME],
-  [/\bTrinity\b/g, CLOUD_NAME],
+  // Leave real names alone: Porus Trinity Heights and Trinity Imperium are not the AI.
+  [/\bTrinity\b(?!\s+(Heights|Imperium))/g, CLOUD_NAME],
 ]
 
 export function toCloudName(text: string): string {
