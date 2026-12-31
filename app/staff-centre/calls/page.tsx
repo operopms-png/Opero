@@ -373,7 +373,7 @@ export default function Page() {
       {mapOpen && isAdmin && (
         <Modal title="Connect a number" onClose={() => setMapOpen(false)} width={520}>
           <div style={{ fontSize: 13, color: C.muted, marginBottom: 16, lineHeight: 1.5 }}>
-            Link a Retell agent ID or a phone number Nova answers on to this company, so its calls land here and not with another company. Sangsters/NOVOURQ's own Nova line should be connected the same way, to its own company only.
+            Link a Retell agent ID or a phone number Nova answers on to this company, so its calls land here and not with another company. NOVOURQ's own Nova line should be connected the same way, to its own company only.
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
             <div><div style={label}>Retell agent ID</div><input style={input} value={agentIdInput} onChange={e => setAgentIdInput(e.target.value)} placeholder="e.g. oBeDLoLOeuAbiuaMFXRtDOLriTJ5tSxD" /></div>
