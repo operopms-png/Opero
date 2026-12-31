@@ -150,6 +150,11 @@ const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: strin
     'Quick Insights (AI) writes a few plain sentences from those same figures, once a day. Press Refresh to write them again. It does not add outside market figures. Open market check goes to the Deal Analyser.',
     'A deal only has a yield when it was saved with a purchase price and a rent, so rent-to-rent deals do not appear in the yield panels. Press Preview example to see the layout with example figures that are not your data, then press it again to go back to yours.',
   ] },
+  { id: 'hotel-community-tabs', title: 'Hotels and Gated Communities tabs', steps: [
+    'Real Estate Intelligence, then Hotels or Gated Communities. Pick a group, then a section. Every section in the group now shows, wrapping onto a second line on a small screen.',
+    'The address remembers the section you are on, so reloading keeps you there.',
+    'Sections still marked as being built list what they will cover. Only some sections are working today.',
+  ] },
   { id: 'integrations-link', title: 'Integrations in the side menu', steps: [
     'The side menu has an Integrations link between Help Centre and Settings, for anyone who can open Settings.',
     'It opens the page to connect Xero, PriceLabs, Stripe, PayPal and Smoobu for your own company. The same connections are also under Real Estate Intelligence, Property Management or Vacation Rentals, then Integrations.',

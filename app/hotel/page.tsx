@@ -16,9 +16,10 @@ const SECTIONS = HOTEL_GROUPS.flatMap(g => g.sections)
 
 export default function HotelPage() {
   const access = useRealEstateAccess()
-  const [tab, setTab] = useState('Executive Dashboard')
+  const [tab, setTabState] = useState('Executive Dashboard')
+  const setTab = (t: string) => { setTabState(t); try { window.history.replaceState(null, '', `?tab=${encodeURIComponent(t)}`) } catch {} }
   // Opened from the Real Estate Intelligence page with ?tab=<name>.
-  useEffect(() => { queueMicrotask(() => { try { const t = new URLSearchParams(window.location.search).get('tab'); if (t && SECTIONS.some(x => x.name === t)) setTab(t) } catch {} }) }, [])
+  useEffect(() => { queueMicrotask(() => { try { const t = new URLSearchParams(window.location.search).get('tab'); if (t && SECTIONS.some(x => x.name === t)) setTabState(t) } catch {} }) }, [])
   const [acct, setAcct] = useState('')
   const [rooms, setRooms] = useState<any[]>([])
   useEffect(() => {
@@ -56,7 +57,7 @@ export default function HotelPage() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {sec.features.map(f => <span key={f} style={{ background: '#F2F6FC', border: '1px solid #D6E3F5', color: '#1D4E89', borderRadius: 999, padding: '5px 12px', fontSize: 13 }}>{f}</span>)}
             </div>
-            <div style={{ fontSize: 13, color: '#667085', marginTop: 16 }}>Tell Claude to build this section and it becomes a working tab here.</div>
+            <div style={{ fontSize: 13, color: '#667085', marginTop: 16 }}>We are building this section. It will appear here as soon as it is ready.</div>
           </div>
         </div>
       )}

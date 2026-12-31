@@ -59,7 +59,7 @@ export default function ModuleTabStrip({ module, groups, current, onSelect, lock
         </div>
       </div>
       {shown && shown.items.length > 1 && (
-        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '8px 0 2px', WebkitOverflowScrolling: 'touch' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '8px 0 2px' }}>
           {shown.items.map(t => {
             const off = isLocked(t)
             const on = current === t && !off
