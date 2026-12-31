@@ -22,7 +22,7 @@ export default function CashSafety() {
   return (
     <div style={{ padding: '28px 30px 40px', maxWidth: 1000 }}>
       <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: INK }}>Cash Safety</h1>
-      <p style={{ margin: '6px 0 16px', fontSize: 14, color: MUTED, maxWidth: 680, lineHeight: 1.5 }}>Visible to your login only. A 13-week look at your cash, watched by The Holy Trinity every day. It never moves money; every decision stays with you.</p>
+      <p style={{ margin: '6px 0 16px', fontSize: 14, color: MUTED, maxWidth: 680, lineHeight: 1.5 }}>Visible to your login only. A 13-week look at your cash, watched by Ivy every day. It never moves money; every decision stays with you.</p>
       {err && <div style={{ color: RED, marginBottom: 10, fontSize: 13 }}>{err}</div>}
       <div style={{ ...card, borderColor: col }}>
         <div style={{ fontSize: 17, fontWeight: 700, color: col }}>{label}</div>
@@ -55,7 +55,7 @@ export default function CashSafety() {
             <b style={{ whiteSpace: 'nowrap' }}>{m(l.amount)}</b>
           </div>))}
       </div>
-      <p style={{ fontSize: 12.5, color: MUTED, marginTop: 10, lineHeight: 1.5 }}>{c.notes.join(' ')} The Holy Trinity emails you only if cash is in danger or a breach is coming, at most every 3 days in danger and every 7 in watch.</p>
+      <p style={{ fontSize: 12.5, color: MUTED, marginTop: 10, lineHeight: 1.5 }}>{c.notes.join(' ')} Ivy emails you only if cash is in danger or a breach is coming, at most every 3 days in danger and every 7 in watch.</p>
     </div>
   )
 }

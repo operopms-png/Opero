@@ -1,4 +1,4 @@
-// Lets The Holy Trinity (Ask AI and The Holy Ghost) record a payment made to a landlord, with its proof, and choose whether
+// Lets Ivy (Ask AI and The Holy Ghost) record a payment made to a landlord, with its proof, and choose whether
 // the property's linked partners can see it. It is the same record as Human Intelligence Hub → Property Management →
 // Landlord Payments → Add Payment to Landlord, so the landlord reports and the partner view update with no extra step.
 // It only records what the person says they paid. It does not move money. Admins and co-founders only.

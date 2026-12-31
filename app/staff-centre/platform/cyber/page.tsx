@@ -194,7 +194,7 @@ export default function CyberCenterPage() {
         {err && <div style={{ fontSize: 13, color: K.red, marginBottom: 10 }}>{err}</div>}
         {demo && <div style={{ fontSize: 12.5, color: K.muted, marginBottom: 10 }}>Example figures, shown in your browser only. Nothing here is real or saved.</div>}
         {!demo && d.needsMigration && <div style={{ ...card, padding: '12px 16px', marginBottom: 14, fontSize: 13.5, color: K.ink }}>The Cyber Center tables are not set up yet. Run <b>migrations/cyber-center.sql</b> in the Supabase SQL Editor, then reload. Press Preview example to see how it will look.</div>}
-        {!demo && !d.needsMigration && !d.hasData && <div style={{ ...card, padding: '12px 16px', marginBottom: 14, fontSize: 13.5, color: K.ink }}>No events yet. Connect a monitoring tool under <b>Connect a source</b> at the bottom of this page, or tell The Holy Trinity to log one. Press Preview example to see it filled in.</div>}
+        {!demo && !d.needsMigration && !d.hasData && <div style={{ ...card, padding: '12px 16px', marginBottom: 14, fontSize: 13.5, color: K.ink }}>No events yet. Connect a monitoring tool under <b>Connect a source</b> at the bottom of this page, or tell Ivy to log one. Press Preview example to see it filled in.</div>}
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 10, marginBottom: 16 }}>
           {(() => {

@@ -173,7 +173,7 @@ export async function cyberUnitsSync(biz: string) {
   return { created, ticked }
 }
 
-// Short text for The Holy Trinity and The Holy Ghost. Owner only.
+// Short text for Ivy and The Holy Ghost. Owner only.
 export async function cyberUnitsText(biz: string): Promise<string> {
   const d = await cyberUnitsData(biz)
   if (d.needsMigration) return 'Unit security is not switched on yet (run migrations/cyber-unit-security.sql).'

@@ -143,7 +143,7 @@ async function queueMarketingFromReply(c: NonNullable<Awaited<ReturnType<typeof 
       context: { summary: `Will email ${people.length} opted-in ${aud === 'all' ? 'contacts' : aud + ' contacts'}${picked.length ? ' with ' + picked.map(d => d.title).join(', ') : ''}, each with an unsubscribe link. Requested by ${c.name} in Ask AI.` },
     })
     if ('error' in q && q.error) return clean + `\n\n(I could not queue it: ${q.error})`
-    return clean + `\n\nIt is waiting in The Holy Trinity → AI Command Centre → AI Approvals. Open it, check the wording and the ${people.length} people, then press Approve to send.`
+    return clean + `\n\nIt is waiting in Ivy → AI Command Centre → AI Approvals. Open it, check the wording and the ${people.length} people, then press Approve to send.`
   } catch (e: any) { return clean + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
 }
 
@@ -172,7 +172,7 @@ async function queuePackFromReply(c: NonNullable<Awaited<ReturnType<typeof getCa
     const r = await proposeInvestorPack(c, { investor: arg('investor'), investors: arg('investors'), kind: arg('kind'), agentKey: 'ask_ai', via: 'in Ask AI' })
     if (!r.ok) return clean + `\n\n(I could not queue the pack: ${r.error})`
     if (r.already) return clean + `\n\n${r.summary}: Human Intelligence Hub → Clients and sales → Marketing → Pack Builder.`
-    return clean + `\n\nQueued: ${r.summary}. It is waiting in The Holy Trinity → AI Approvals. When you approve it the link goes live in Pack Builder (Human Intelligence Hub → Clients and sales → Marketing → Pack Builder), where you copy the link or the WhatsApp message and send it yourself.`
+    return clean + `\n\nQueued: ${r.summary}. It is waiting in Ivy → AI Approvals. When you approve it the link goes live in Pack Builder (Human Intelligence Hub → Clients and sales → Marketing → Pack Builder), where you copy the link or the WhatsApp message and send it yourself.`
   } catch (e: any) { return clean + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
 }
 
@@ -302,7 +302,7 @@ async function queueWhatsAppFromReply(c: NonNullable<Awaited<ReturnType<typeof g
     const { proposeWhatsApp } = await import('@/lib/ai-whatsapp')
     const r = await proposeWhatsApp(c, { to: arg('to'), text: arg('text'), agentKey: 'ask_ai', via: 'in Ask AI' })
     if (!r.ok) return clean + `\n\n(I could not queue the WhatsApp message: ${r.error})`
-    return clean + `\n\nQueued: ${r.summary}. It is waiting in The Holy Trinity → AI Approvals, where you can edit the wording. It is only sent when you press Approve & send.`
+    return clean + `\n\nQueued: ${r.summary}. It is waiting in Ivy → AI Approvals, where you can edit the wording. It is only sent when you press Approve & send.`
   } catch (e: any) { return clean + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
 }
 
@@ -316,7 +316,7 @@ async function queueNoticeFromReply(c: NonNullable<Awaited<ReturnType<typeof get
     const { proposeBuildingNotice } = await import('@/lib/ai-building-notice')
     const r = await proposeBuildingNotice(c, { title: arg('title'), body: arg('body'), homes: arg('homes'), building: arg('building'), who: arg('who'), email: arg('email') || 'yes', agentKey: 'ask_ai', via: 'in Ask AI' })
     if (!r.ok) return clean + `\n\n(I could not queue the notice: ${r.error})`
-    return clean + `\n\nQueued: ${r.summary}. It is waiting in The Holy Trinity → AI Approvals and goes out when you approve it.`
+    return clean + `\n\nQueued: ${r.summary}. It is waiting in Ivy → AI Approvals and goes out when you approve it.`
   } catch (e: any) { return clean + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
 }
 
@@ -347,11 +347,11 @@ async function trinityPauseFromReply(c: NonNullable<Awaited<ReturnType<typeof ge
   const m = text.match(/\[\[TRINITY_PAUSE\s+(on|off)\s*\]\]/i)
   if (!m) return text
   const out = text.replace(/\s*\[\[TRINITY_PAUSE[^\]]*\]\]\s*/g, '\n').trim()
-  if (!c.isAdmin) return out + '\n\n(Only an account admin can pause or resume The Holy Trinity.)'
+  if (!c.isAdmin) return out + '\n\n(Only an account admin can pause or resume Ivy.)'
   const { setPaused } = await import('@/lib/trinity')
   const on = m[1].toLowerCase() === 'on'
   const r = await setPaused(c.businessId, on, `${c.name || 'Admin'} (${c.email}) via Ask AI`)
-  return out + (r.ok ? (on ? '\n\nPaused. Nothing runs on its own until you resume it.' : '\n\nResumed. The Holy Trinity is running again.') : `\n\n(${r.error})`)
+  return out + (r.ok ? (on ? '\n\nPaused. Nothing runs on its own until you resume it.' : '\n\nResumed. Ivy is running again.') : `\n\n(${r.error})`)
 }
 
 // If the AI added the [[SOCIAL_POST …]] line, queue the post in AI Approvals. Nothing is published until a person approves it.
@@ -363,7 +363,7 @@ async function socialPostFromReply(c: NonNullable<Awaited<ReturnType<typeof getC
   try {
     const { queueSocialPost } = await import('@/lib/ai-social-loop')
     const r = await queueSocialPost(c.businessId, { platform: arg('platform'), text: arg('text') })
-    return out + (r.ok ? `\n\nQueued: ${r.summary}. It is waiting in The Holy Trinity → AI Approvals.` : `\n\n(I could not queue it: ${r.error})`)
+    return out + (r.ok ? `\n\nQueued: ${r.summary}. It is waiting in Ivy → AI Approvals.` : `\n\n(I could not queue it: ${r.error})`)
   } catch (e: any) { return out + `\n\n(I could not queue it: ${e?.message || 'something went wrong'})` }
 }
 
@@ -432,9 +432,9 @@ async function cyberFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller
         const eg = await import('@/lib/cyber-engage')
         let r: any
         if (tag === 'CYBER_CLIENT') r = await eg.engagementAdd(c.uid, { client: arg(m, 'client'), scope: arg(m, 'scope'), kind: arg(m, 'kind'), fee: arg(m, 'fee'), billing: arg(m, 'billing'), signed_at: arg(m, 'signed_at'), expires_at: arg(m, 'expires_at') })
-        else if (tag === 'CYBER_INVOICE') r = await eg.engagementInvoice(c.uid, 'The Holy Trinity', arg(m, 'engagement'))
+        else if (tag === 'CYBER_INVOICE') r = await eg.engagementInvoice(c.uid, 'Ivy', arg(m, 'engagement'))
         else if (tag === 'CYBER_INTEL') { const { runIntelFeed } = await import('@/lib/cyber-intel'); r = await runIntelFeed(c.uid) }
-        else r = arg(m, 'id') ? await eg.engagementItemSet(c.uid, arg(m, 'id'), arg(m, 'status')) : await eg.engagementItemAdd(c.uid, 'The Holy Trinity', { engagement_id: arg(m, 'engagement'), kind: arg(m, 'kind'), title: arg(m, 'title'), severity: arg(m, 'severity'), remediation: arg(m, 'remediation'), detail: arg(m, 'detail'), due: arg(m, 'due') })
+        else r = arg(m, 'id') ? await eg.engagementItemSet(c.uid, arg(m, 'id'), arg(m, 'status')) : await eg.engagementItemAdd(c.uid, 'Ivy', { engagement_id: arg(m, 'engagement'), kind: arg(m, 'kind'), title: arg(m, 'title'), severity: arg(m, 'severity'), remediation: arg(m, 'remediation'), detail: arg(m, 'detail'), due: arg(m, 'due') })
         out += r.error ? `\n\n(I could not do that: ${r.error})` : tag === 'CYBER_INVOICE' ? `\n\nDraft invoice ${r.number} is in Finance → Invoices. Nothing was sent.` : tag === 'CYBER_INTEL' ? `\n\nThreat feed checked: ${r.added} new item(s) added to Threat intelligence.` : '\n\nDone. It is in left menu → NOVOURQ Internal → Cyber Center → Client engagements.'
       } else if (tag === 'CYBER_PORTAL') {
         const eg = await import('@/lib/cyber-engage')
@@ -445,13 +445,13 @@ async function cyberFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller
         const r: any = arg(m, 'add') ? await us.cyberUnitAdd(c.uid, { unit_kind: arg(m, 'add'), unit_ref: arg(m, 'ref'), stay_type: arg(m, 'type') }) : await us.cyberUnitCheckSet(c.uid, arg(m, 'unit'), arg(m, 'check'), arg(m, 'status'))
         out += r.error ? `\n\n(I could not do that: ${r.error})` : arg(m, 'add') ? '\n\nDone. The checklist is in left menu → NOVOURQ Internal → Cyber Center → Properties.' : '\n\nDone. The check is updated in left menu → NOVOURQ Internal → Cyber Center → Properties, and its task is finished.'
       } else if (tag === 'CYBER_ITEM') {
-        const r: any = arg(m, 'id') ? await cy.cyberRegisterSet(c.uid, arg(m, 'id'), arg(m, 'status')) : await cy.cyberRegisterAdd(c.uid, 'The Holy Trinity', { register: arg(m, 'register'), title: arg(m, 'title'), rating: arg(m, 'rating'), owner: arg(m, 'owner'), due: arg(m, 'due'), notes: arg(m, 'notes') })
+        const r: any = arg(m, 'id') ? await cy.cyberRegisterSet(c.uid, arg(m, 'id'), arg(m, 'status')) : await cy.cyberRegisterAdd(c.uid, 'Ivy', { register: arg(m, 'register'), title: arg(m, 'title'), rating: arg(m, 'rating'), owner: arg(m, 'owner'), due: arg(m, 'due'), notes: arg(m, 'notes') })
         out += r.error ? `\n\n(I could not do that: ${r.error})` : arg(m, 'id') && !r.updated ? '\n\n(No register item matched that.)' : '\n\nDone. It is in left menu → NOVOURQ Internal → Cyber Center → Security programme.'
       } else if (tag === 'CYBER_EVENT') {
         const r = await cy.cyberLogEvent(c.uid, { kind: arg(m, 'kind'), severity: arg(m, 'severity'), title: arg(m, 'title'), detail: arg(m, 'detail'), client: arg(m, 'client'), src_country: arg(m, 'src_country'), dst_country: arg(m, 'dst_country'), src_ip: arg(m, 'src_ip'), count: Number(arg(m, 'count')) || 1 }, 'ai')
         out += r.error ? `\n\n(I could not log that: ${r.error})` : '\n\nLogged in left menu → NOVOURQ Internal → Cyber Center.'
       } else {
-        const r = await cy.cyberSetStatus(c.uid, 'The Holy Trinity', arg(m, 'status'), { id: arg(m, 'id') })
+        const r = await cy.cyberSetStatus(c.uid, 'Ivy', arg(m, 'status'), { id: arg(m, 'id') })
         out += r.error ? `\n\n(I could not record that: ${r.error})` : r.updated ? `\n\nRecorded as ${arg(m, 'status')} in the Cyber Center. Your firewall or monitoring tool does the actual blocking.` : '\n\n(No open event matched that.)'
       }
     } catch (e: any) { out += `\n\n(I could not do that: ${e?.message || 'something went wrong'})` }

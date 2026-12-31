@@ -1,5 +1,5 @@
 // Developments -> Checklist -> Suggested phasing.
-// One place that works out every phasing number, used by the Checklist screen and by The Holy Trinity / The Holy Ghost,
+// One place that works out every phasing number, used by the Checklist screen and by Ivy / The Holy Ghost,
 // so what you see and what the AI says always match. Nothing here is stored except the planned amount per stage
 // (dev_phasing); steps done, spent, quoted and "funded by savings" come from dev_milestones, dev_expenses and dev_savings.
 

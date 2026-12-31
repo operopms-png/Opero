@@ -4,7 +4,7 @@ import { getCaller } from '@/lib/mailbox'
 import { trinitySettings } from '@/lib/ai-authority'
 import { recommendations, scorecard, sweepBusiness } from '@/lib/trinity'
 
-// Staff Centre -> The Holy Trinity -> Command.
+// Staff Centre -> Ivy -> Command.
 //   GET                                   -> Pause All state, caps, today's automatic count, signals, cases, lessons, recommendations
 //   POST { action: 'pause', paused }      -> admin: Pause All on/off
 //   POST { action: 'caps', auto, analyst }-> admin: daily caps
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     const paused = !!b.paused
     const { error } = await db.from('trinity_settings').upsert({ business_id: biz, paused, paused_by: paused ? who : null, paused_at: paused ? new Date().toISOString() : null, updated_at: new Date().toISOString() }, { onConflict: 'business_id' })
     if (error) return NextResponse.json({ error: 'Could not save that. Please try again.' }, { status: 500 })
-    await log(paused ? 'Pause All switched on. Nothing runs on its own until resumed.' : 'Pause All switched off. The Holy Trinity is running again.')
+    await log(paused ? 'Pause All switched on. Nothing runs on its own until resumed.' : 'Pause All switched off. Ivy is running again.')
     return NextResponse.json({ ok: true })
   }
   if (b.action === 'caps') {

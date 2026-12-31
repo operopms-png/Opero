@@ -1,4 +1,4 @@
-// Developments: phases, savings and expenses, for The Holy Trinity (Ask AI) and The Holy Ghost (voice).
+// Developments: phases, savings and expenses, for Ivy (Ask AI) and The Holy Ghost (voice).
 // Same rows the Checklist tab uses (dev_milestones, dev_savings, dev_expenses), always for the caller's own company.
 // It only records numbers; nothing is paid or moved.
 import { serviceClient as db } from '@/lib/admin-auth'

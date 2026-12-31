@@ -101,7 +101,7 @@ export async function deleteStaged(businessId: string, id: string) {
   return true
 }
 
-// One block for The Holy Trinity's portalContext: what has been furnished, per record, newest first.
+// One block for Ivy's portalContext: what has been furnished, per record, newest first.
 export async function stagedSummary(businessId: string): Promise<string> {
   const rows = await listStaged(businessId, undefined, undefined, 40)
   if (!rows.length) return ''

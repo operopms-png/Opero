@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getCaller } from '@/lib/mailbox'
 import { commanderRoster, fatherInstruct, sonRunDivisions, ghostReadNow } from '@/lib/trinity-agents'
 
-// Staff Centre -> The Holy Trinity -> Command: the three commanders (Father, Son, Holy Ghost) over the workers, for the caller's own company.
+// Staff Centre -> Ivy -> Command: the three commanders (Father, Son, Holy Ghost) over the workers, for the caller's own company.
 //   GET                                          -> each commander's workers, last-30-day work, what waits for a person, and what stays locked
 //   POST { action: 'father', text }              -> the Father turns an instruction into tasks and approval drafts
 //   POST { action: 'son_run' }                   -> admin: the Son runs the divisions now

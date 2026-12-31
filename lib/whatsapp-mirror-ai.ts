@@ -1,4 +1,4 @@
-// The Holy Trinity answering on the linked (QR) WhatsApp number, with hand-over to staff. Server-only.
+// Ivy answering on the linked (QR) WhatsApp number, with hand-over to staff. Server-only.
 // Runs from /api/whatsapp-mirror/inbound after a customer's message is saved. It is OFF until an admin switches it on
 // (Staff Centre → Human Intelligence Hub → Clients and sales → Inbox → WhatsApp). It stays silent when:
 //   - it is off, or the office is open and it is set to out-of-hours only
@@ -72,7 +72,7 @@ export async function maybeMirrorAiReply(biz: string, m: { jid: string; phone: s
   const link = '/staff-centre/whatsapp'
   const since = new Date(Date.now() - PAUSE_MS).toISOString()
   const { data: mine } = await db.from('wa_messages').select('sent_by').eq('business_id', biz).eq('jid', m.jid).eq('from_me', true).gte('at', since)
-  if ((mine ?? []).some((r: any) => !String(r.sent_by || '').startsWith('The Holy Trinity'))) { await pause(biz, paused, m.jid); return { skipped: 'a person replied' } }
+  if ((mine ?? []).some((r: any) => !String(r.sent_by || '').startsWith('Ivy'))) { await pause(biz, paused, m.jid); return { skipped: 'a person replied' } }
   const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString()
   if ((mine ?? []).length >= 5 && (await db.from('wa_messages').select('id', { count: 'exact', head: true }).eq('business_id', biz).eq('jid', m.jid).eq('from_me', true).gte('at', hourAgo)).count! >= 5) {
     await pause(biz, paused, m.jid)
@@ -84,7 +84,7 @@ export async function maybeMirrorAiReply(biz: string, m: { jid: string; phone: s
   if (!logId) return { skipped: 'already handled' }
 
   const { data: rows } = await db.from('wa_messages').select('from_me,sent_by,body').eq('business_id', biz).eq('jid', m.jid).order('at', { ascending: false }).limit(14)
-  const convo = (rows ?? []).reverse().map((r: any) => `${!r.from_me ? 'CUSTOMER' : String(r.sent_by || '').startsWith('The Holy Trinity') ? 'YOU' : 'STAFF'}: ${r.body}`).join('\n')
+  const convo = (rows ?? []).reverse().map((r: any) => `${!r.from_me ? 'CUSTOMER' : String(r.sent_by || '').startsWith('Ivy') ? 'YOU' : 'STAFF'}: ${r.body}`).join('\n')
   const first = !(rows ?? []).some((r: any) => r.from_me)
   const who = await personByPhone(biz, m.phone)
   let context = 'This number is not a tenant or landlord on record: treat them as a new enquiry.'

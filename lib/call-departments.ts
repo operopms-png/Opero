@@ -1,5 +1,5 @@
 // The company's departments for the AI Call Line (Reception, Development, Property Management...). The list is edited on
-// Human Intelligence Hub → Inbox → AI Call Line → Departments; The Holy Trinity and The Holy Ghost read and edit it with the
+// Human Intelligence Hub → Inbox → AI Call Line → Departments; Ivy and The Holy Ghost read and edit it with the
 // same access as the owner. It is a list and a tag: it does not change the phone system or Retell, which keep their own
 // extensions and transfer settings. Per company (business_id) with row security.
 import { serviceClient as db } from '@/lib/admin-auth'

@@ -107,7 +107,7 @@ export default function WhatsAppPage() {
             <div style={card}>
               <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 600, fontSize: 14 }}>
                 <input type="checkbox" checked={!!st.ai_enabled} disabled={busy} onChange={e => act(async () => { await staffApi('/api/whatsapp-mirror', { action: 'ai', enabled: e.target.checked }); await status() })} />
-                The Holy Trinity answers new messages by itself
+                Ivy answers new messages by itself
               </label>
               <div style={{ fontSize: 13, color: '#667085', margin: '6px 0 8px' }}>It answers every private chat on this number using your AI Assistant knowledge and hours, hands anything about money, contracts, complaints or emergencies to your team, and stays quiet in a chat once a person has replied there (for 12 hours). Use it only on a company number, not a personal one.</div>
               <select style={input} disabled={busy || !st.ai_enabled} value={st.ai_when || 'always'} onChange={e => act(async () => { await staffApi('/api/whatsapp-mirror', { action: 'ai', when: e.target.value }); await status() })}>

@@ -26,7 +26,7 @@ export default function Trinity() {
   ]
   return (
     <div style={{ padding: '28px 30px 40px', maxWidth: 1000 }}>
-      <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: INK }}>The Holy Trinity</h1>
+      <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: INK }}>Ivy</h1>
       <p style={{ margin: '6px 0 18px', fontSize: 14, color: MUTED, maxWidth: 640, lineHeight: 1.5 }}>Three parts of the AI, one place. They read the same company records, they only propose, and a person approves anything that changes money, contracts or messages.</p>
       {err && <div style={{ color: '#B42318', marginBottom: 12 }}>{err}</div>}
       <div style={{ background: NAVY, color: '#fff', borderRadius: 14, padding: 20 }}>
@@ -41,7 +41,7 @@ export default function Trinity() {
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{p.links.map(([h, l]) => <Link key={h} href={h} style={{ fontSize: 12, color: '#fff', border: '1px solid rgba(255,255,255,.3)', borderRadius: 14, padding: '3px 10px', textDecoration: 'none' }}>{l}</Link>)}</div>
           </div>)}
         </div>
-        <Link href={BASE + '/ask-grok'} style={{ display: 'block', background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.2)', borderRadius: 10, padding: '12px 14px', color: '#D6E0F5', fontSize: 14, textDecoration: 'none' }}>Ask The Holy Trinity to analyse the property portfolio…</Link>
+        <Link href={BASE + '/ask-grok'} style={{ display: 'block', background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.2)', borderRadius: 10, padding: '12px 14px', color: '#D6E0F5', fontSize: 14, textDecoration: 'none' }}>Ask Ivy to analyse the property portfolio…</Link>
       </div>
       <TrinityAgents />
       <TrinityControls />

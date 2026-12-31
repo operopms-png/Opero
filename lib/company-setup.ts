@@ -1,4 +1,4 @@
-// Company Setup: step-by-step plans, per company. Used by the page's API, The Holy Trinity (Ask AI)
+// Company Setup: step-by-step plans, per company. Used by the page's API, Ivy (Ask AI)
 // and The Holy Ghost, so all three create and update the same records. Server-only.
 import { serviceClient as db } from '@/lib/admin-auth'
 import { hasScTab } from '@/lib/staff-access'

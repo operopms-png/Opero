@@ -127,7 +127,7 @@ export default function DashboardAiPanel({ mapSlot, portfolioSlot }: { mapSlot?:
         .ai-team{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
         @media(max-width:1000px){.ai-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-strip>:first-child{grid-column:1/-1}}
         @media(max-width:820px){.ai-two{grid-template-columns:1fr}}`}</style>
-      <h2 style={{ ...head, color: '#34508a', fontSize: 13 }}>The Holy Trinity at work</h2>
+      <h2 style={{ ...head, color: '#34508a', fontSize: 13 }}>Ivy at work</h2>
       <div className="ai-strip">
         <div style={{ background: 'linear-gradient(135deg,#2f5bd6,#4f7fe8)', color: '#fff', borderRadius: 16, padding: 16, boxShadow: '0 10px 28px rgba(47,91,214,.3)' }}>
           <div style={{ fontSize: 12, color: '#d6e3ff' }}>{cloud ? 'Ivy skills on' : 'Father, Son and Holy Ghost'}</div>
@@ -138,10 +138,10 @@ export default function DashboardAiPanel({ mapSlot, portfolioSlot }: { mapSlot?:
         {stat('Waiting for approval', ov ? ov.approvals : '…', ov?.approvals ? 'drafts need a decision' : 'nothing in the queue', '/staff-centre/ai-command-centre/approvals')}
         {stat('Approved and sent', ov ? ov.sent30 : '…', 'in the last 30 days', '/staff-centre/ai-command-centre/results')}
         {stat('Hours saved', ov ? ov.hoursSaved : '…', 'estimated, last 30 days', '/staff-centre/ai-command-centre/results')}
-        {stat('AI alerts', ov ? ov.alerts?.length ?? 0 : '…', 'unread from The Holy Trinity', '/staff-centre/ai-command-centre/alerts')}
+        {stat('AI alerts', ov ? ov.alerts?.length ?? 0 : '…', 'unread from Ivy', '/staff-centre/ai-command-centre/alerts')}
       </div>
 
-      <h2 style={{ ...head, marginTop: 18 }}>The Holy Trinity</h2>
+      <h2 style={{ ...head, marginTop: 18 }}>Ivy</h2>
       <div style={{ ...box, padding: 18, display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
         <span style={{ width: 104, flex: 'none' }}><TrinitySpin size={104} /></span>
         <span style={{ flex: '1 1 260px', minWidth: 0 }}>
@@ -158,7 +158,7 @@ export default function DashboardAiPanel({ mapSlot, portfolioSlot }: { mapSlot?:
           </>)}
         </span>
         <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {[['Ask The Holy Trinity', '/staff-centre/ask-grok'], ['Phone Assistant', '/settings?section=Phone%20Assistant'], ['AI Authority', '/settings?section=AI%20Authority']].map(([l, h]) => (
+          {[['Ask Ivy', '/staff-centre/ask-grok'], ['Phone Assistant', '/settings?section=Phone%20Assistant'], ['AI Authority', '/settings?section=AI%20Authority']].map(([l, h]) => (
             <Link key={l} href={h} style={{ padding: '8px 14px', borderRadius: 10, border: `1px solid ${K.chipLine}`, background: K.chip, color: K.blue, fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>{l}</Link>
           ))}
         </span>
@@ -173,7 +173,7 @@ export default function DashboardAiPanel({ mapSlot, portfolioSlot }: { mapSlot?:
         </div>
         <div className="ai-fill">{portfolioSlot ?? null}</div>
         <div style={{ ...box, padding: 18, minWidth: 0 }}>
-          <h3 style={head}>What The Holy Trinity did</h3>
+          <h3 style={head}>What Ivy did</h3>
           {act === null ? <div style={{ fontSize: 13, color: K.soft }}>Loading…</div> : act.length === 0 ? <div style={{ fontSize: 13, color: K.soft }}>No activity yet. Switch on a skill and its work will show here.</div> : act.map((x, i) => (
             <div key={i} style={{ display: 'flex', gap: 12, padding: '10px 0', borderTop: i ? `1px solid ${K.line}` : 'none', alignItems: 'flex-start' }}>
               <div style={{ width: 70, flex: 'none', fontSize: 11.5, color: K.soft, paddingTop: 2 }}>{ago(x.at)}</div>

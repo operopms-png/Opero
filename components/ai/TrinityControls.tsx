@@ -1,5 +1,5 @@
 'use client'
-// Staff Centre -> The Holy Trinity -> Command: Pause All, daily caps, patterns found, cases, lessons and advice.
+// Staff Centre -> Ivy -> Command: Pause All, daily caps, patterns found, cases, lessons and advice.
 // Reads /api/trinity and refreshes itself every 30 seconds.
 import React, { useCallback, useEffect, useState } from 'react'
 import { staffApi } from '../../lib/staff-api'

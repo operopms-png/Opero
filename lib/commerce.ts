@@ -1,5 +1,5 @@
 // NOVOURQ Commerce (eBay dropshipping, NOVOURQ own company only). Server-only.
-// One place for the pricing rules, so the page, The Holy Trinity and The Holy Ghost all agree on every number.
+// One place for the pricing rules, so the page, Ivy and The Holy Ghost all agree on every number.
 // Products come from a supplier (wholesale or Amazon, switchable per product). This file never contacts eBay or a supplier:
 // those connections need keys that live in Netlify environment variables and are added in a later step.
 import { serviceClient as db } from '@/lib/admin-auth'

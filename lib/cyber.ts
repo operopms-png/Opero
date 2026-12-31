@@ -117,7 +117,7 @@ export function engagementsText(d: CyberDash): string {
   }).join('\n')
 }
 
-// A short plain-English picture for The Holy Trinity and The Holy Ghost. Platform owner only.
+// A short plain-English picture for Ivy and The Holy Ghost. Platform owner only.
 export async function cyberSummaryText(biz: string): Promise<string> {
   const d = await cyberDashboard(biz, 1)
   if (d.needsMigration) return 'The Cyber Center is not set up yet: the migrations/cyber-center.sql file has not been run in Supabase.'
@@ -190,7 +190,7 @@ export async function cyberNoteAttack(req: { headers: { get(k: string): string |
   } catch { /* watching must never break a request */ }
 }
 
-// Security programme registers. Owner only; the caller has already checked. Same rules for the page, The Holy Trinity and The Holy Ghost.
+// Security programme registers. Owner only; the caller has already checked. Same rules for the page, Ivy and The Holy Ghost.
 const REG_IDS = new Set(ALL_REGISTERS.map(r => r.id))
 const RATINGS = ['low', 'medium', 'high']
 const REG_STATUS = ['open', 'in_progress', 'done']

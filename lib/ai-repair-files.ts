@@ -1,4 +1,4 @@
-// Lets The Holy Trinity (Ask AI) attach a file the user added in the chat (an inspection report, an invoice, a photo) to a repair,
+// Lets Ivy (Ask AI) attach a file the user added in the chat (an inspection report, an invoice, a photo) to a repair,
 // and choose whether partners and the landlord can see it. It is the same record staff make in Human Intelligence Hub →
 // Maintenance Board → the repair → Invoices, so the partner and landlord Maintenance tabs show it with no extra step.
 // Only links to the portal's own file storage are accepted. Tenants never see these files. A file can be removed or hidden
@@ -28,7 +28,7 @@ export async function attachRepairFile(c: Who, input: { property: unknown; repai
   for (const url of urls) {
     const { error } = await db.from('maintenance_invoices').insert({
       business_id: c.businessId, source: 'pm', maintenance_id: rep.id, file_url: url, file_name: decodeURIComponent(url.split('/').pop() || '').slice(0, 200) || null,
-      note, show_partner: partners, show_landlord: landlord, uploaded_by: `The Holy Trinity (for ${c.name || c.email})`,
+      note, show_partner: partners, show_landlord: landlord, uploaded_by: `Ivy (for ${c.name || c.email})`,
     })
     if (error) return { ok: false, error: error.message }
   }
@@ -49,5 +49,5 @@ export async function setRepairFileVisibility(biz: string, input: { property: un
   if (!Object.keys(patch).length) return 'Say whether partners, the landlord or both should see the files.'
   const { data, error } = await db.from('maintenance_invoices').update(patch).eq('business_id', biz).eq('source', 'pm').eq('maintenance_id', reps[0].id).select('id')
   if (error) return 'Could not change it: ' + error.message
-  return data?.length ? `Updated ${data.length} file${data.length === 1 ? '' : 's'} on "${reps[0].title}" at ${props[0].name}.` : `There are no files attached to "${reps[0].title}" yet. They are added in the portal (Maintenance Board, the repair, Invoices) or by The Holy Trinity chat.`
+  return data?.length ? `Updated ${data.length} file${data.length === 1 ? '' : 's'} on "${reps[0].title}" at ${props[0].name}.` : `There are no files attached to "${reps[0].title}" yet. They are added in the portal (Maintenance Board, the repair, Invoices) or by Ivy chat.`
 }

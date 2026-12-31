@@ -1,4 +1,4 @@
-// The Holy Trinity always-on engine. Server-only.
+// Ivy always-on engine. Server-only.
 //   Live events (a new lead, a maintenance report) and an hourly sweep both land here.
 //   Detectors read patterns in the company's own records and write SIGNALS with the evidence.
 //   A signal that needs work becomes a CASE (detect, propose, check) and the proposal goes through
@@ -244,7 +244,7 @@ export async function sweepBusiness(biz: string) {
   if (s.paused) { await beat(biz, 0); return { biz, paused: true, signals: 0, learned: 0 } }
   let found: Signal[] = []; const errors: string[] = []
   for (const [name, d] of Object.entries(DETECTORS)) { try { found = found.concat(await d(biz)) } catch (e: any) { errors.push(`${name}: ${e?.message ?? e}`) } }
-  if (errors.length >= 2) found.push({ kind: 'health_detectors', subject_key: 'sweep', severity: 'act', title: `${errors.length} pattern checks failed in the last sweep`, detail: 'The Holy Trinity could not read some records. A table or column may have changed.', evidence: { errors: errors.slice(0, 5) }, agentKey: 'trinity' })
+  if (errors.length >= 2) found.push({ kind: 'health_detectors', subject_key: 'sweep', severity: 'act', title: `${errors.length} pattern checks failed in the last sweep`, detail: 'Ivy could not read some records. A table or column may have changed.', evidence: { errors: errors.slice(0, 5) }, agentKey: 'trinity' })
   const fresh = await recordSignals(biz, found)
   await verifyCases(biz).catch(() => {})
   await beat(biz, errors.length)
@@ -284,7 +284,7 @@ export async function trinitySummary(biz: string): Promise<string> {
     c.from('trinity_lessons').select('agent_key,lesson').eq('business_id', biz).eq('active', true).limit(8),
   ])
   const recs = await recommendations(biz).catch(() => [])
-  const lines = [`The Holy Trinity is ${st.paused ? 'PAUSED (Pause All is on, nothing runs on its own)' : 'running around the clock (live events plus an hourly sweep)'}. Limits: ${st.autoDailyCap} automatic actions a day. Money, contracts, deposits and payouts always wait for a person.`]
+  const lines = [`Ivy is ${st.paused ? 'PAUSED (Pause All is on, nothing runs on its own)' : 'running around the clock (live events plus an hourly sweep)'}. Limits: ${st.autoDailyCap} automatic actions a day. Money, contracts, deposits and payouts always wait for a person.`]
   lines.push(sig.data?.length ? 'Patterns found:\n' + sig.data.map(x => `- [${x.severity}] ${x.title}. ${x.detail}`).join('\n') : 'No unusual patterns right now.')
   if (cases.data?.length) lines.push('Open cases:\n' + cases.data.map(x => `- ${x.title} (${x.status})`).join('\n'))
   const sc = await scorecard(biz).catch(() => null)
@@ -299,7 +299,7 @@ export async function setPaused(biz: string, paused: boolean, by: string) {
   const c = db()
   const { error } = await c.from('trinity_settings').upsert({ business_id: biz, paused, paused_by: paused ? by : null, paused_at: paused ? new Date().toISOString() : null, updated_at: new Date().toISOString() }, { onConflict: 'business_id' })
   if (error) return { ok: false as const, error: 'Could not save that.' }
-  await c.from('ai_activity_log').insert({ user_id: biz, agent_key: 'trinity', action: paused ? 'Pause All switched on. Nothing runs on its own until resumed.' : 'Pause All switched off. The Holy Trinity is running again.', authorised_by: by })
+  await c.from('ai_activity_log').insert({ user_id: biz, agent_key: 'trinity', action: paused ? 'Pause All switched on. Nothing runs on its own until resumed.' : 'Pause All switched off. Ivy is running again.', authorised_by: by })
   return { ok: true as const }
 }
 
@@ -350,7 +350,7 @@ export async function verifyCases(biz: string) {
     if (done && cleared) await c.from('trinity_cases').update({ status: 'closed', closed_at: new Date().toISOString(), outcome: 'Verified: task done and the pattern has cleared', steps: add('Verified', 'Task done and the pattern has cleared') }).eq('id', k.id)
     else if ((done && !cleared) || (!done && ageDays >= 3)) {
       const why = done ? 'The task is marked done but the pattern is still showing in your records.' : 'The task is still open after 3 days.'
-      await c.from('notifications').insert({ user_id: biz, title: `The Holy Trinity: ${k.title}`.slice(0, 300), message: `${why} Open The Holy Trinity, Command.`, type: 'ai', module: 'staffcentre', link: '/staff-centre/ai-command-centre/trinity', read: false })
+      await c.from('notifications').insert({ user_id: biz, title: `Ivy: ${k.title}`.slice(0, 300), message: `${why} Open Ivy, Command.`, type: 'ai', module: 'staffcentre', link: '/staff-centre/ai-command-centre/trinity', read: false })
       await c.from('trinity_cases').update({ escalated_at: new Date().toISOString(), steps: add('Escalated', why) }).eq('id', k.id)
     }
   }
@@ -368,8 +368,8 @@ export async function healthCheck() {
     if (prev?.status === 'open') continue
     const evidence = { last_sweep: r.last_sweep_at, hours_since: Math.round(hrs) }
     if (prev) await c.from('trinity_signals').update({ status: 'open', last_seen: new Date().toISOString(), evidence }).eq('id', prev.id)
-    else await c.from('trinity_signals').insert({ business_id: key, kind: 'health_sweep_stale', subject_key: 'sweep', title: `The hourly sweep has not run for ${Math.round(hrs)} hours`, detail: 'The Holy Trinity is not checking your records. This is a platform fault, not something you did.', severity: 'act', evidence })
-    await c.from('notifications').insert({ user_id: key, title: 'The Holy Trinity: hourly sweep has stopped', message: `No sweep for ${Math.round(hrs)} hours. Open The Holy Trinity, Command.`, type: 'ai', module: 'staffcentre', link: '/staff-centre/ai-command-centre/trinity', read: false })
+    else await c.from('trinity_signals').insert({ business_id: key, kind: 'health_sweep_stale', subject_key: 'sweep', title: `The hourly sweep has not run for ${Math.round(hrs)} hours`, detail: 'Ivy is not checking your records. This is a platform fault, not something you did.', severity: 'act', evidence })
+    await c.from('notifications').insert({ user_id: key, title: 'Ivy: hourly sweep has stopped', message: `No sweep for ${Math.round(hrs)} hours. Open Ivy, Command.`, type: 'ai', module: 'staffcentre', link: '/staff-centre/ai-command-centre/trinity', read: false })
     out.push(key)
   }
   // Sweep is healthy again: clear the stale signal.

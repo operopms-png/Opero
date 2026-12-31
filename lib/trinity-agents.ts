@@ -1,4 +1,4 @@
-// The Holy Trinity as three commanders over the existing workers (server only).
+// Ivy as three commanders over the existing workers (server only).
 //   The Father  = strategy: reads the whole business, ranks priorities, turns an instruction into work (the Chief of Staff, plus the planning workers).
 //   The Son     = operations: runs the divisions, the doing workers (replies, chasers, reminders, writers, schedulers).
 //   The Holy Ghost = autonomy: the watchers, the pattern engine and the voice.

@@ -69,7 +69,7 @@ export default function Page() {
     setLoading(false)
   }
 
-  // Calls and departments refresh themselves, so a new call or a change by The Holy Trinity shows without a reload.
+  // Calls and departments refresh themselves, so a new call or a change by Ivy shows without a reload.
   useEffect(() => {
     if (!businessId) return
     const t = setInterval(() => { loadCalls(businessId); loadDepts(businessId) }, 30000)
@@ -340,7 +340,7 @@ export default function Page() {
                 <div key={f.id} style={{ fontSize: 13, border: '1px solid ' + C.row, borderRadius: 6, padding: '8px 10px', marginBottom: 6 }}>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 3 }}>
                     <Pill color={f.kind === 'message' ? C.blue : f.kind === 'task' ? C.purple : C.grey} width={80}>{f.kind}</Pill>
-                    <span style={{ color: C.faint, fontSize: 12 }}>{f.status} · {f.created_by || 'The Holy Trinity'} · {when(f.created_at)}</span>
+                    <span style={{ color: C.faint, fontSize: 12 }}>{f.status} · {f.created_by || 'Ivy'} · {when(f.created_at)}</span>
                   </div>
                   <div>{f.body}</div>
                 </div>

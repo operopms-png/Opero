@@ -35,7 +35,7 @@ export async function pickContractor(biz: string, list: Contractor[], issue: str
 }
 
 // Adds a contractor to the Contractors list (Human Intelligence Hub → Property Management → Operations → Contractors).
-// Used by The Holy Trinity chat and The Holy Ghost, with the same access staff have. Does not send anything.
+// Used by Ivy chat and The Holy Ghost, with the same access staff have. Does not send anything.
 export async function addContractor(biz: string, input: { name: unknown; phone?: unknown; email?: unknown; type?: unknown; company?: unknown; area?: unknown; module?: unknown }): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {
   const { normalizePhone } = await import('./sms')
   const name = String(input.name || '').trim().slice(0, 120)
@@ -67,7 +67,7 @@ export async function addContractor(biz: string, input: { name: unknown; phone?:
   return { ok: true, summary: `${name} added to Contractors${row.area ? ' (covers ' + row.area + ')' : ''}` }
 }
 
-// One block for The Holy Trinity's context: who is on the Contractors list and where they work.
+// One block for Ivy's context: who is on the Contractors list and where they work.
 export async function contractorSummary(biz: string): Promise<string> {
   const { data } = await svc().from('vendor_contractors').select('name, company, type, phone, email, area, status, module').eq('user_id', biz).in('module', ['pm', 'str']).order('name').limit(60)
   if (!data?.length) return ''
@@ -92,7 +92,7 @@ export async function sendContractorRequest(biz: string, p: Record<string, any>,
       else {
         const r = await sendSms(to, text.slice(0, 1500), conn.phone, smsCreds(conn))
         if (r.success) {
-          await svc().from('sms_messages').insert({ connection_id: conn.id, business_id: biz, contact_phone: to, contact_name: p.contractor_name || null, sender: 'staff', sent_by: 'The Holy Trinity (approved)', body: text.slice(0, 1500), twilio_sid: r.sid || null, status: r.status || 'queued' })
+          await svc().from('sms_messages').insert({ connection_id: conn.id, business_id: biz, contact_phone: to, contact_name: p.contractor_name || null, sender: 'staff', sent_by: 'Ivy (approved)', body: text.slice(0, 1500), twilio_sid: r.sid || null, status: r.status || 'queued' })
           return { success: true }
         }
         textError = r.error || 'the text could not be sent'

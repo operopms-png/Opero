@@ -41,7 +41,7 @@ export const ADJUSTABLE: { key: string; label: string; help: string; kind: 'type
 ]
 export const LOCKED_LIST = [...Object.values(LOCKED_TYPES), ...Object.values(LOCKED_AGENTS)]
 
-// Pause All and the daily caps for The Holy Trinity (Staff Centre, The Holy Trinity, Command). One row per company.
+// Pause All and the daily caps for Ivy (Staff Centre, Ivy, Command). One row per company.
 export async function trinitySettings(businessId: string): Promise<{ paused: boolean; autoDailyCap: number; analystDailyCap: number }> {
   const { data } = await db().from('trinity_settings').select('paused,auto_daily_cap,analyst_daily_cap').eq('business_id', businessId).maybeSingle()
   return { paused: !!data?.paused, autoDailyCap: data?.auto_daily_cap ?? 40, analystDailyCap: data?.analyst_daily_cap ?? 20 }
@@ -55,7 +55,7 @@ export async function businessRules(businessId: string): Promise<Record<string, 
 // Decides whether this piece of work may run on its own. Locked items and the keyword net always win.
 export async function authorityFor(businessId: string, agentKey: string, actionType: string, text: string): Promise<{ mode: Mode; why: string }> {
   // Pause All always wins: nothing runs on its own, everything waits for a person.
-  if ((await trinitySettings(businessId).catch(() => null))?.paused) return { mode: 'approval', why: 'The Holy Trinity is paused (Pause All)' }
+  if ((await trinitySettings(businessId).catch(() => null))?.paused) return { mode: 'approval', why: 'Ivy is paused (Pause All)' }
   if (LOCKED_TYPES[actionType]) return { mode: 'approval', why: LOCKED_TYPES[actionType] }
   if (LOCKED_AGENTS[agentKey]) return { mode: 'approval', why: LOCKED_AGENTS[agentKey] }
   const rules = await businessRules(businessId)

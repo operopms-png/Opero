@@ -17,13 +17,13 @@ export async function requestPurchase(c: Who, i: { title?: string; amount?: numb
   const { data: dup } = await db.from('approvals').select('id').eq('business_id', c.businessId).eq('kind', 'purchase').eq('status', 'pending').ilike('title', title).limit(1)
   if (dup?.length) return { ok: false, error: 'A purchase request with that name is already waiting in Approvals.' }
 
-  const details = [i.why ? String(i.why).slice(0, 800) : '', link ? `Product link: ${link}` : '', 'Raised by The Holy Trinity. Nothing has been bought: place the order yourself once you approve it.'].filter(Boolean).join('\n')
+  const details = [i.why ? String(i.why).slice(0, 800) : '', link ? `Product link: ${link}` : '', 'Raised by Ivy. Nothing has been bought: place the order yourself once you approve it.'].filter(Boolean).join('\n')
   const row = { business_id: c.businessId, kind: 'purchase', title, details, amount: Number.isFinite(amount) && amount > 0 ? amount : null, currency: cur,
     module: ['vr', 'pm', 'ea', 'dev', 'company'].includes(String(i.module)) ? String(i.module) : 'company', property: null,
-    requested_by: `The Holy Trinity for ${requester}`, requested_email: c.email ?? null }
+    requested_by: `Ivy for ${requester}`, requested_email: c.email ?? null }
   const { error } = await db.from('approvals').insert(row)
   if (error) return { ok: false, error: error.message }
   const amt = row.amount != null ? ` · ${CUR[cur] ?? ''}${row.amount.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ''
-  await db.from('notifications').insert({ user_id: c.businessId, title: `Approval needed: ${title}${amt}`.slice(0, 300), message: 'The Holy Trinity asked to buy this. Nothing is bought until you approve it and place the order.', type: 'approval', module: 'staffcentre', link: '/staff-centre/approvals', read: false })
+  await db.from('notifications').insert({ user_id: c.businessId, title: `Approval needed: ${title}${amt}`.slice(0, 300), message: 'Ivy asked to buy this. Nothing is bought until you approve it and place the order.', type: 'approval', module: 'staffcentre', link: '/staff-centre/approvals', read: false })
   return { ok: true, summary: `Purchase request "${title}"${amt}` }
 }

@@ -1,4 +1,4 @@
-// NOVOURQ Commerce actions shared by the page, The Holy Trinity and The Holy Ghost. Server-only.
+// NOVOURQ Commerce actions shared by the page, Ivy and The Holy Ghost. Server-only.
 // Import: give a supplier SKU or Amazon ASIN and the product is created as a Draft with its cost, stock, title and images filled in.
 // Research: give candidate SKUs, ASINs or search words and see what each would earn on eBay UK today.
 import { serviceClient as db } from '@/lib/admin-auth'

@@ -22,7 +22,7 @@ export default function GroupView({ mode }: { mode: 'performance' | 'finance' })
         {mode === 'performance' ? <>
           <div style={{ ...card, marginBottom: 14 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: '#101828' }}>Look first at</div>
-            <div style={{ fontSize: 13.5, color: '#475467', marginTop: 4 }}>{g.first.length ? g.first.map((f: any) => `${f.name} (${f.attention} open pattern${f.attention === 1 ? '' : 's'})`).join(', ') : 'Nothing is flagged. The Holy Trinity checks every hour.'}</div>
+            <div style={{ fontSize: 13.5, color: '#475467', marginTop: 4 }}>{g.first.length ? g.first.map((f: any) => `${f.name} (${f.attention} open pattern${f.attention === 1 ? '' : 's'})`).join(', ') : 'Nothing is flagged. Ivy checks every hour.'}</div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 }}>
             {g.divisions.map((d: any) => (
@@ -42,7 +42,7 @@ export default function GroupView({ mode }: { mode: 'performance' | 'finance' })
               {rows.map(r => <div key={r.label} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '6px 0', borderTop: '1px solid #F2F4F7', fontSize: 13.5 }}><span style={{ color: '#667085' }}>{r.label}</span><b>{fmt(r.value, s, true)}</b></div>)}
             </div>))}
         </>}
-        <div style={{ fontSize: 12.5, color: '#667085', marginTop: 10, lineHeight: 1.5 }}>{g.notes.join(' ')} Where The Holy Trinity looks first is set by the patterns it finds in The Holy Trinity → Command.</div>
+        <div style={{ fontSize: 12.5, color: '#667085', marginTop: 10, lineHeight: 1.5 }}>{g.notes.join(' ')} Where Ivy looks first is set by the patterns it finds in Ivy → Command.</div>
       </Body>
     </CrmPage>
   )

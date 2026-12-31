@@ -1,16 +1,16 @@
-// Who sees which name for the AI. Since Dec 2026 everyone sees "Ivy" (NOVOURQ staff used to see "The Holy Trinity"
+// Who sees which name for the AI. Since Dec 2026 everyone sees "Ivy" (NOVOURQ staff used to see "Ivy"
 // (Father, Son, Holy Ghost); client companies, partners, investors and visitors saw
 // Dec 2026; it was "Novourq Cloud AI") with the baby-blue logo. No imports, so server routes and the browser can both use it.
 
 export const CLOUD_NAME = 'Ivy'
 
-// Longest first, so "The Holy Trinity" is replaced before "Holy Trinity".
+// Longest first, so "Ivy" is replaced before "Ivy".
 const SWAPS: [RegExp, string][] = [
   [/Father, Son and Holy Ghost/g, CLOUD_NAME],
   [/THE HOLY TRINITY/g, 'IVY'],
   [/THE HOLY GHOST/g, 'IVY'],
-  [/[Tt]he Holy Trinity/g, CLOUD_NAME],
-  [/Holy Trinity/g, CLOUD_NAME],
+  [/[Tt]he Ivy/g, CLOUD_NAME],
+  [/Ivy/g, CLOUD_NAME],
   [/[Tt]he Holy Ghost/g, CLOUD_NAME],
   [/Holy Ghost/g, CLOUD_NAME],
   [/The Father\b/g, 'Planner'],

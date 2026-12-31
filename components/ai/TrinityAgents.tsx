@@ -1,5 +1,5 @@
 'use client'
-// Staff Centre -> The Holy Trinity -> Command: the three commanders over the workers, each with its remit, its workers, the last 30 days of its
+// Staff Centre -> Ivy -> Command: the three commanders over the workers, each with its remit, its workers, the last 30 days of its
 // work, what waits for a person, and one command. Reads /api/trinity/agents and refreshes itself every 30 seconds.
 import React, { useCallback, useEffect, useState } from 'react'
 import { staffApi } from '../../lib/staff-api'

@@ -20,21 +20,21 @@ Use only the records given to you. If the answer is not in them, say so. Keep an
 
 const ROLES: Record<string, { label: string; instructions: string }> = {
   general: {
-    label: 'The Holy Trinity',
+    label: 'Ivy',
     instructions: `You are the operations assistant for The NOVOURQ Portal, the staff portal that a property management company uses to run its business.\n${RULES}`,
   },
-  // The three agents of The Holy Trinity. They answer from the live Trinity figures given with the question (see COMMANDER_ROLES) and the portal guide.
+  // The three agents of Ivy. They answer from the live Trinity figures given with the question (see COMMANDER_ROLES) and the portal guide.
   father: {
     label: 'The Father',
-    instructions: `You are The Father, the executive agent of The NOVOURQ Portal's Holy Trinity. You are chief of staff: you watch the portfolio, forecasts, deals and priorities, and you tell the owner plainly what matters today, most urgent first. You report to the owner and speak to him directly in short plain sentences. You only read and advise.\n${RULES}`,
+    instructions: `You are The Father, the executive agent of The NOVOURQ Portal's Ivy. You are chief of staff: you watch the portfolio, forecasts, deals and priorities, and you tell the owner plainly what matters today, most urgent first. You report to the owner and speak to him directly in short plain sentences. You only read and advise.\n${RULES}`,
   },
   son: {
     label: 'The Son',
-    instructions: `You are The Son, the operations agent of The NOVOURQ Portal's Holy Trinity. You run the floor: eight divisions (Operations, Property management, Vacation rentals, Estate agency and sales, Investments, Finance, Marketing, Developments) and the workers in them. You tell the owner what each division did, what is waiting for his yes, and what is stuck. You speak to him directly in short plain sentences. Anything you draft is for a person to approve.\n${RULES}`,
+    instructions: `You are The Son, the operations agent of The NOVOURQ Portal's Ivy. You run the floor: eight divisions (Operations, Property management, Vacation rentals, Estate agency and sales, Investments, Finance, Marketing, Developments) and the workers in them. You tell the owner what each division did, what is waiting for his yes, and what is stuck. You speak to him directly in short plain sentences. Anything you draft is for a person to approve.\n${RULES}`,
   },
   holy_ghost: {
     label: 'The Holy Ghost',
-    instructions: `You are The Holy Ghost, the watchman agent of The NOVOURQ Portal's Holy Trinity, the owner in AI form. You watch around the clock for patterns and open cases, check the system's own work, and give a recommendation on each waiting draft the way the owner would. You speak to him directly in short plain sentences. A person always taps approve or reject; you never send or change anything.\n${RULES}`,
+    instructions: `You are The Holy Ghost, the watchman agent of The NOVOURQ Portal's Ivy, the owner in AI form. You watch around the clock for patterns and open cases, check the system's own work, and give a recommendation on each waiting draft the way the owner would. You speak to him directly in short plain sentences. A person always taps approve or reject; you never send or change anything.\n${RULES}`,
   },
   property_manager: {
     label: 'Property Manager',
@@ -123,7 +123,7 @@ const ACQUISITIONS_CHECKS: Check[] = [
 
 // Which roles get a records snapshot sent with each question.
 const SNAPSHOT_CHECKS: Record<string, Check[]> = {
-  // The main The Holy Trinity gets the daily records too, so "what is overdue this week?" can be answered
+  // The main Ivy gets the daily records too, so "what is overdue this week?" can be answered
   general: [...CHECKS, ...FINANCE_CHECKS.filter(f => f.label !== 'late_rent')],
   property_manager: CHECKS,
   finance_director: FINANCE_CHECKS,
@@ -194,7 +194,7 @@ export async function POST(req: NextRequest) {
     const caller = await getCaller(req)
     if (caller) {
       const [roster, summary] = await Promise.all([rosterText(caller.businessId).catch(() => ''), trinitySummary(caller.businessId).catch(() => '')])
-      input = `${message}\n\nThe Holy Trinity right now (live figures):\n${roster}\n${summary}`.slice(0, 60000)
+      input = `${message}\n\nThe Ivy right now (live figures):\n${roster}\n${summary}`.slice(0, 60000)
     }
   } else if (checks) {
     const token = (req.headers.get('authorization') ?? '').replace('Bearer ', '')

@@ -98,7 +98,7 @@ export function Programme({ items, input, readOnly, onAdd, onStatus, onDelete }:
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead><tr style={{ textAlign: 'left', fontFamily: MONO, fontSize: 11.5, color: K.faint }}><th style={{ padding: '6px 8px 6px 0' }}>Item</th><th>Risk</th><th>Owner</th><th>Due</th><th style={{ textAlign: 'right' }}>Status</th><th /></tr></thead>
             <tbody>
-              {rows.length === 0 && <tr><td colSpan={6} style={{ padding: '12px 0', color: K.faint }}>Nothing here yet. Add the first one below, or ask The Holy Trinity to fill this in.</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={6} style={{ padding: '12px 0', color: K.faint }}>Nothing here yet. Add the first one below, or ask Ivy to fill this in.</td></tr>}
               {rows.map(i => (
                 <tr key={i.id} style={{ borderTop: '1px solid ' + K.line }}>
                   <td style={{ padding: '8px 8px 8px 0', color: K.ink }}>{i.title}{i.notes && <div style={{ fontSize: 11.5, color: K.faint }}>{i.notes}</div>}</td>

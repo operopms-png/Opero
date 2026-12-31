@@ -205,7 +205,7 @@ async function cohostHome(w: Who) {
   }
 }
 
-// Business (The Holy Trinity): what the AI did for this company, and what is waiting for a person.
+// Business (Ivy): what the AI did for this company, and what is waiting for a person.
 async function businessHome(w: Who) {
   const biz = w.businessId
   const since = new Date(Date.now() - 7 * 864e5).toISOString()

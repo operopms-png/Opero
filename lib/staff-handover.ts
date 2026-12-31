@@ -1,5 +1,5 @@
 // Handover for staff and the AI agents: how a landlord goes from enquiry to onboarded Airbnb property without the owner.
-// Shown in Settings → Guide and read by The Holy Trinity and The Holy Ghost (lib/portal-guide.ts). The selling words are in
+// Shown in Settings → Guide and read by Ivy and The Holy Ghost (lib/portal-guide.ts). The selling words are in
 // lib/landlord-sales-script.ts and the automatic lead finders are in the guide entry "Find landlords automatically".
 export const HANDOVER_TITLE = 'Handover: landlord to onboarded Airbnb property (staff and AI)'
 
@@ -13,7 +13,7 @@ export const HANDOVER_STEPS: string[] = [
   'Add the property in Vacation Rentals → Properties and finish its Onboarding checklist and Amenities.',
   'Go to Property Management → Landlords → Onboarding, tick the checklist, pick the manager and press Mark as onboarded.',
   'After every call, write what was said in the contact\'s notes and set a follow-up in the CRM.',
-  'AI agents: The Holy Trinity and The Holy Ghost can read the call list and Host outreach (ask "who should I call today?"). Anything that goes to a person outside the company is drafted into AI Approvals and waits for a person; nothing is sent on its own.',
+  'AI agents: Ivy and The Holy Ghost can read the call list and Host outreach (ask "who should I call today?"). Anything that goes to a person outside the company is drafted into AI Approvals and waits for a person; nothing is sent on its own.',
   'Always send to a manager: a change to a fee or term, any income promise, contract or legal wording, and anything about money leaving the business. Never promise income: the earnings estimate is an estimate.',
   'Never ask for, store or repeat passwords, app passwords or API keys. Secrets are entered into the portal by the account owner.',
 ]

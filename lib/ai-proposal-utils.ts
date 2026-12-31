@@ -29,7 +29,7 @@ export async function enabledBusinesses(agentKey: string) {
   if (only) q = q.eq('user_id', only)
   const { data } = await q
   const ids = [...new Set((data ?? []).map((a: any) => a.user_id as string))]
-  // Pause All (Staff Centre, The Holy Trinity, Command): a paused company is skipped by every scheduled skill.
+  // Pause All (Staff Centre, Ivy, Command): a paused company is skipped by every scheduled skill.
   if (!ids.length) return ids
   const { data: paused } = await q_paused(ids)
   const stop = new Set((paused ?? []).map((r: any) => r.business_id as string))

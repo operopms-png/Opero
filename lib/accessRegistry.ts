@@ -7,7 +7,7 @@
 
 export const STAFF_CENTRE_TABS = [
   { k: 'oversight',  l: 'Dashboard' },
-  { k: 'ai',          l: 'The Holy Trinity' },
+  { k: 'ai',          l: 'Ivy' },
   { k: 'datahub',     l: 'Data Hub' },
   { k: 'companydocs', l: 'Company Documents' },
   { k: 'partners',   l: 'Partners' },

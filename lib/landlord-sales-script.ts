@@ -1,6 +1,6 @@
 // One script for selling NOVOURQ short-stay management to a landlord. The fees and terms come from the
 // Shortlet Landlord Agreement (lib/landlord-templates.ts), so keep the two in step. Shown in Settings → Guide
-// (components/settings/GuidePanel.tsx) and read by The Holy Trinity and The Holy Ghost (lib/portal-guide.ts).
+// (components/settings/GuidePanel.tsx) and read by Ivy and The Holy Ghost (lib/portal-guide.ts).
 export const LANDLORD_SALES_TITLE = 'Sell management to a landlord (call script)'
 
 export const LANDLORD_SALES_STEPS: string[] = [

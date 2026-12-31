@@ -118,7 +118,7 @@ export async function moneyDelete(email: string, kind: string, id: string): Prom
   return error ? fail('Could not delete that.') : { ok: true }
 }
 
-// Plain-English summary for The Holy Trinity and The Holy Ghost (platform owner only)
+// Plain-English summary for Ivy and The Holy Ghost (platform owner only)
 export async function moneySummaryText(email: string) {
   const d = await loadMoney(email), r = await ratesPerGBP(), b = d.settings.base_currency, m = mk(new Date().toISOString())
   const sp = spendingSummary(d.spending, m, b, r, d.settings.monthly_budget, d.payments.map(p => ({ paid_on: p.paid_on, amount: p.amount, cur: d.debts.find(x => x.id === p.debt_id)?.currency || b })))
