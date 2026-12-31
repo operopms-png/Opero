@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-31', title: 'Company WhatsApp number in the WhatsApp tab', text: 'Inbox, WhatsApp now shows the company number at the top, so you can read its chats and reply there as well as in Conversations.' },
   { date: '2026-12-31', title: 'Agent Pool names', text: 'The Holy Ghost now shows as Watchman, the Father as Planner and the Son as Operations in the Agent Pool, so none is confused with Ivy.' },
   { date: '2026-12-31', title: 'Your agent team is in the Agent Pool', text: 'Johnson (COO), Ivy, Kemar, Nadia, Marcus, Andre and Liam are added, and Ava, Sharleen, Remick, Samantha, Sarah, Jim and Azuo have their new jobs; all run on Claude, start paused and report to Johnson.' },
   { date: '2026-12-31', title: 'The Holy Trinity is now Ivy', text: 'Everywhere the portal, the guides and the AI said The Holy Trinity, it now says Ivy.' },

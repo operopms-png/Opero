@@ -1,5 +1,5 @@
 'use client'
-// Staff Centre → Human Intelligence Hub → Clients and sales → Inbox → WhatsApp. A mirror of one linked WhatsApp number (use a spare number):
+// Staff Centre → Human Intelligence Hub → Clients and sales → Inbox → WhatsApp. Top: the company number (official WhatsApp Business connection) with its chats and replies. Below: a mirror of one linked WhatsApp number (use a spare number):
 // link it once with a QR code, then read every private chat and send from here. Ava can draft sends, but they wait in AI Approvals.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { staffApi } from '@/lib/staff-api'
@@ -9,6 +9,68 @@ const card: React.CSSProperties = { background: '#fff', border: '1px solid #D9E2
 const mono: React.CSSProperties = { fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12.5, background: '#F2F4F7', borderRadius: 4, padding: '6px 9px', wordBreak: 'break-all', display: 'block', marginTop: 4 }
 const when = (d: string) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const who = (c: any) => c.name || (c.phone ? '+' + c.phone : String(c.jid).split('@')[0])
+
+// The company number (official WhatsApp Business connection from Settings → WhatsApp): its chats and replies, shown here as well as in Inbox → Conversations.
+function CompanyNumber() {
+  const [conns, setConns] = useState<any[]>([]), [cid, setCid] = useState(''), [convos, setConvos] = useState<any[]>([])
+  const [phone, setPhone] = useState<string | null>(null), [msgs, setMsgs] = useState<any[]>([]), [meta, setMeta] = useState<any>(null)
+  const [text, setText] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('')
+  const end = useRef<HTMLDivElement>(null)
+  useEffect(() => { staffApi('/api/whatsapp/connections').then((r: any) => { const c = (r.connections ?? []).filter((x: any) => x.status === 'connected'); setConns(c); if (c.length) setCid(c[c.length - 1].id) }).catch(() => {}) }, [])
+  const loadList = useCallback(() => cid ? staffApi('/api/whatsapp/messages?connection_id=' + cid).then((r: any) => setConvos(r.conversations ?? [])).catch(() => {}) : Promise.resolve(), [cid])
+  const loadThread = useCallback((ph: string) => staffApi('/api/whatsapp/messages?connection_id=' + cid + '&contact_phone=' + encodeURIComponent(ph)).then((r: any) => { setMsgs(r.messages ?? []); setMeta(r) }).catch(() => {}), [cid])
+  useEffect(() => { loadList(); const t = setInterval(loadList, 6000); return () => clearInterval(t) }, [loadList])
+  useEffect(() => { if (!phone) { setMsgs([]); return } loadThread(phone); const t = setInterval(() => loadThread(phone), 5000); return () => clearInterval(t) }, [phone, loadThread])
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [msgs.length, phone])
+  if (!conns.length) return null
+  const cur = convos.find(c => c.contact_phone === phone)
+  const send = async () => { if (!phone || !text.trim()) return; setBusy(true); setErr(''); try { await staffApi('/api/whatsapp/send', { connection_id: cid, to: phone, body: text.trim(), contact_name: cur?.contact_name || undefined }); setText(''); await loadThread(phone); await loadList() } catch (e: any) { setErr(e.message) } finally { setBusy(false) } }
+  const conn = conns.find(c => c.id === cid)
+  return (
+    <div style={{ marginBottom: 22 }}>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 15, fontWeight: 700, color: '#1B2F6E' }}>Company number</span>
+        <span style={{ fontSize: 13, fontWeight: 600, padding: '4px 10px', borderRadius: 6, background: '#ECFDF3', color: '#067647' }}>{conn?.phone ? conn.phone : conn?.label || 'Connected'}</span>
+        {conns.length > 1 && <select style={{ ...input, width: 'auto' }} value={cid} onChange={e => { setCid(e.target.value); setPhone(null) }}>{conns.map(c => <option key={c.id} value={c.id}>{c.label || c.phone}</option>)}</select>}
+        <span style={{ fontSize: 12.5, color: '#667085' }}>Chats on the official WhatsApp Business number. Set it up in Settings → WhatsApp.</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px,300px) minmax(0,1fr)', gap: 14, alignItems: 'start' }} className="wa-grid">
+        <div style={{ background: '#fff', border: '1px solid #D9E2F0', borderRadius: 8, maxHeight: 520, overflowY: 'auto' }}>
+          {convos.length === 0 && <div style={{ padding: 16, fontSize: 13.5, color: '#667085' }}>No chats yet. Messages to the company number appear here.</div>}
+          {convos.map(c => (
+            <button key={c.contact_phone} onClick={() => setPhone(c.contact_phone)} style={{ display: 'block', width: '100%', textAlign: 'left', border: 'none', borderBottom: '1px solid #EEF1F6', background: c.contact_phone === phone ? '#EAF3FC' : '#fff', padding: '10px 14px', cursor: 'pointer', fontFamily: 'inherit' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b style={{ fontSize: 14, color: '#1D2939' }}>{c.contact_name || c.contact_phone}{c.unread ? ' •' : ''}</b><span style={{ fontSize: 11.5, color: '#98A2B3', whiteSpace: 'nowrap' }}>{when(c.last_at)}</span></div>
+              <div style={{ fontSize: 13, color: '#667085', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.last_message}</div>
+            </button>
+          ))}
+        </div>
+        <div style={{ background: '#fff', border: '1px solid #D9E2F0', borderRadius: 8, display: 'flex', flexDirection: 'column', minHeight: 300 }}>
+          {!phone && <div style={{ padding: 24, color: '#667085', fontSize: 14 }}>Pick a chat.</div>}
+          {phone && (
+            <>
+              <div style={{ padding: '10px 16px', borderBottom: '1px solid #EEF1F6', fontWeight: 600 }}>{cur?.contact_name || phone}<span style={{ fontWeight: 400, color: '#98A2B3', marginLeft: 8, fontSize: 13 }}>{phone}</span>{meta?.ai_paused && <span style={{ marginLeft: 8, fontSize: 12, color: '#B54708' }}>A person has this chat (Ivy is paused)</span>}</div>
+              <div style={{ flex: 1, overflowY: 'auto', maxHeight: 400, padding: 14, display: 'flex', flexDirection: 'column', gap: 8, background: '#F8FAFC' }}>
+                {msgs.map(m => { const mine = m.sender !== 'contact'; return (
+                  <div key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '78%', background: mine ? '#1B2F6E' : '#fff', color: mine ? '#fff' : '#1D2939', border: mine ? 'none' : '1px solid #E4E7EC', borderRadius: 10, padding: '8px 12px', fontSize: 14, lineHeight: 1.45, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                    {m.body}
+                    <div style={{ fontSize: 10.5, opacity: .7, marginTop: 3, textAlign: 'right' }}>{m.sender === 'ai' ? 'Ivy · ' : mine ? (m.sender || 'Staff') + ' · ' : ''}{when(m.created_at)}</div>
+                  </div>) })}
+                <div ref={end} />
+              </div>
+              {meta && !meta.window_open && <div style={{ padding: '8px 14px', fontSize: 12.5, color: '#B54708', background: '#FFFAEB' }}>More than 24 hours since they last wrote, so WhatsApp only allows an approved template. Send templates from Inbox → Conversations → WhatsApp.</div>}
+              {err && <div style={{ padding: '6px 14px', fontSize: 12.5, color: '#B42318' }}>{err}</div>}
+              <div style={{ display: 'flex', gap: 8, padding: 12, borderTop: '1px solid #EEF1F6' }}>
+                <textarea style={{ ...input, flex: 1, minHeight: 44 }} rows={2} placeholder="Type a reply" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (text.trim() && !busy) send() } }} />
+                <button style={btn('gold')} disabled={busy || !text.trim()} onClick={send}>{busy ? 'Sending…' : 'Send'}</button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+      <div style={{ fontSize: 12.5, color: '#667085', margin: '8px 0 0' }}>Everything below is the optional mirror of a spare phone number.</div>
+    </div>
+  )
+}
 
 export default function WhatsAppPage() {
   const [st, setSt] = useState<any>(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
@@ -44,6 +106,7 @@ export default function WhatsAppPage() {
     <CrmPage>
       <CrmHeader title="WhatsApp" subtitle="Link a spare WhatsApp number once, then read every private chat and send from here. Only admins and co-founders can see it." />
       <Body>
+        <CompanyNumber />
         {err && <div style={{ color: '#B42318', marginBottom: 12 }}>{err}</div>}
 
         {st && !st.configured && (
