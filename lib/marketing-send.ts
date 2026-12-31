@@ -20,7 +20,7 @@ export async function audience(businessId: string, type?: string) {
 
 export async function sendToList(o: { businessId: string; audience?: string; mode?: string; subject: string; body: string; docIds?: string[]; savedId?: string | null; replyToken?: string }): Promise<{ sent: number; failed: number; error?: string }> {
   const aud = o.audience || 'all'
-  const mode: 'link' | 'picture' | 'both' = o.mode === 'picture' || o.mode === 'both' ? o.mode : 'link'
+  const mode: 'link' | 'picture' | 'both' | 'attach' = o.mode === 'picture' || o.mode === 'both' || o.mode === 'attach' ? o.mode : 'link'
   if (!o.subject.trim()) return { sent: 0, failed: 0, error: 'Add a subject' }
   if (!o.body.trim()) return { sent: 0, failed: 0, error: 'Write the message first' }
   const people = await audience(o.businessId, aud)
@@ -30,13 +30,27 @@ export async function sendToList(o: { businessId: string; audience?: string; mod
   const { data: docs } = want.length ? await serviceClient.from('service_docs').select('id,title,url').eq('business_id', o.businessId).eq('active', true).in('id', want) : { data: [] as any[] }
   const docHtml = (docs ?? []).map(d => {
     const link = absUrl(d.url), pics = pagePictures(d.url)
-    const showPics = (mode === 'picture' || mode === 'both') && pics.length
-    const showLink = mode === 'link' || mode === 'both' || !pics.length
+    const showPics = (mode === 'picture' || mode === 'both' || mode === 'attach') && pics.length
+    const showLink = mode === 'link' || mode === 'both' || (!pics.length && mode !== 'attach')
     return `<div style="margin:24px 0 0"><p style="margin:0 0 10px;font-size:15px;font-weight:700;color:#1A2C5E">${esc(d.title)}</p>`
       + (showPics ? pics.map(u => `<a href="${link}"><img src="${u}" alt="${esc(d.title)}" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:1px solid #e4e9f4;margin:0 0 8px"></a>`).join('') : '')
       + (showLink ? `<p style="margin:8px 0 0"><a href="${link}" style="display:inline-block;background:#1A2C5E;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 20px;border-radius:8px">${pics.length ? 'Open the PDF' : 'View ' + esc(d.title)}</a></p>` : '')
       + `</div>`
   }).join('')
+
+  // 'attach': the PDF itself goes on every email as an attachment (read once, then reused for each person).
+  const files: { filename: string; content: string }[] = []
+  if (mode === 'attach') {
+    for (const d of docs ?? []) {
+      try {
+        const r = await fetch(absUrl(d.url))
+        if (!r.ok) continue
+        const name = decodeURIComponent(String(d.url).split('?')[0].split('/').pop() || 'document.pdf')
+        files.push({ filename: /\.pdf$/i.test(name) ? name : name + '.pdf', content: Buffer.from(await r.arrayBuffer()).toString('base64') })
+      } catch {}
+    }
+    if (want.length && !files.length) return { sent: 0, failed: 0, error: 'Could not read the PDF to attach, so nothing was sent.' }
+  }
 
   const { data: settings } = await serviceClient.from('integrations').select('marketing_from_email,marketing_from_name').eq('user_id', o.businessId).single()
   const own = o.businessId === LISTINGS_BUSINESS_ID   // NOVOURQ itself: always from noreply@thenovourq.com with no reply address
@@ -49,7 +63,7 @@ export async function sendToList(o: { businessId: string; audience?: string; mod
     const first = String(c.name || '').trim().split(/\s+/)[0] || 'there'
     const text = o.body.replace(/\{\{\s*first_name\s*\}\}/gi, first)
     const html = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#1d2433;max-width:600px">${esc(text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#1A2C5E">$1</a>').replace(/\n/g, '<br/>')}${docHtml}</div>` + unsubFooterHtml(c.unsub_token as string)
-    const r = await sendEmail(c.email as string, o.subject, html, replyTo, from, undefined, unsubHeaders(c.unsub_token as string)).catch(() => ({ error: 'x' } as any))
+    const r = await sendEmail(c.email as string, o.subject, html, replyTo, from, files.length ? files : undefined, unsubHeaders(c.unsub_token as string)).catch(() => ({ error: 'x' } as any))
     if (r?.skipped) return { sent: 0, failed: 0, error: 'Email sending is not configured yet — nothing was sent.' }
     if (r?.error) failed++; else sent++
   }

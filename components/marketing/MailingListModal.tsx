@@ -21,7 +21,7 @@ export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () 
   const [aud, setAud] = useState('all')
   const [emailId, setEmailId] = useState('')
   const [subject, setSubject] = useState(''), [body, setBody] = useState('')
-  const [mode, setMode] = useState<'both' | 'picture' | 'link'>('both'), [docIds, setDocIds] = useState<string[]>([])
+  const [mode, setMode] = useState<'both' | 'picture' | 'link' | 'attach'>('both'), [docIds, setDocIds] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [copied, setCopied] = useState(false)
@@ -38,7 +38,7 @@ export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () 
   const n = counts ? (aud === 'all' ? counts.total : counts.types[aud] ?? 0) : 0
   const draft = drafts.find((x: any) => x.id === emailId)
   const pickDraft = (id: string) => { setEmailId(id); const d = drafts.find((x: any) => x.id === id); if (d) { setSubject(d.subject || ''); setBody(d.body || '') } }
-  const generate = (kind: MessageKind) => { const g = generateMessage(aud, brand.name, kind); setEmailId(''); setSubject(g.subject); setBody(g.text); setDocIds((counts?.docs ?? []).filter(d => kind === 'platform' ? /^leaflet: ai platform/i.test(d.title) : kind === 'furnished' ? /^furnished apartments$/i.test(d.title) : /^leaflet: property management/i.test(d.title)).map(d => d.id)) }
+  const generate = (kind: MessageKind) => { const g = generateMessage(aud, brand.name, kind); setEmailId(''); setSubject(g.subject); setBody(g.text); setMode('attach'); setDocIds((counts?.docs ?? []).filter(d => kind === 'platform' ? /^leaflet: ai platform/i.test(d.title) : kind === 'furnished' ? /^furnished apartments$/i.test(d.title) : /^leaflet: property management/i.test(d.title)).map(d => d.id)) }
   const toggleDoc = (id: string) => setDocIds(d => d.includes(id) ? d.filter(x => x !== id) : [...d, id])
   const send = async () => {
     if (!subject.trim() || !body.trim()) { setMsg('Add a subject and write the message first.'); return }
@@ -115,7 +115,8 @@ export default function MailingListModal({ mk, onClose }: { mk: Mk; onClose: () 
         {docIds.length > 0 && <>
           <label style={lbl}>Send documents as</label>
           <select value={mode} onChange={e => setMode(e.target.value as any)} style={field}>
-            <option value="both">Pictures in the email, plus a PDF button (recommended)</option>
+            <option value="attach">Pictures in the email, plus the PDF attached</option>
+            <option value="both">Pictures in the email, plus a PDF button</option>
             <option value="picture">Pictures only</option>
             <option value="link">PDF button only</option>
           </select>
