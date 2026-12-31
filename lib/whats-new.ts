@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2026-12-31', title: 'NOVOURQ documents stay NOVOURQ', text: 'The ready-made NOVOURQ PDFs (tenancy pack guides, Add NOVOURQ documents and templates) now show only for NOVOURQ, so client companies never hand out NOVOURQ-branded files.' },
   { date: '2026-12-31', title: 'Your own branding for clients', text: 'Page headers, tenant and owner portals, join and booking pages, texts, pack defaults and the AI now use each company name and logo from Invoice settings instead of NOVOURQ details.' },
   { date: '2026-12-31', title: 'Saved deals stay saved', text: 'Deals saved in the Deal Analyser are now stored under the company account, so they no longer vanish for the person who saved them or for AI logins.' },
   { date: '2026-12-31', title: 'Email footers per company', text: 'A company with no saved email template now gets its own name and logo in the footer instead of NOVOURQ details; NOVOURQ emails are unchanged.' },

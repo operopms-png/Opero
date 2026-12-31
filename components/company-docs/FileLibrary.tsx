@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { CrmPage, CrmHeader, Body, Empty, Loading, btn, input, label } from '@/components/crm/Page'
 import { staffApi } from '@/lib/staff-api'
+import { useCompanyBrand } from '@/lib/use-company-brand'
 import { HR_FOLDERS, HR_STARTERS, COMPANY_STARTERS } from '@/lib/hr-docs'
 
 const COMPANY_FOLDERS = ['Company Incorporation', 'ADO1 Forms', 'Certificates', 'Insurance', 'Deal Rules', 'About NOVOURQ']
@@ -22,6 +23,9 @@ async function upload(file: File, hr: boolean) {
 }
 
 export default function FileLibrary({ hr = false }: { hr?: boolean }) {
+  const brand = useCompanyBrand()
+  // The ready-made starters are NOVOURQ's own documents; other companies add their own.
+  const showStarters = /novourq/i.test(brand.name)
   const SUGGESTED = hr ? HR_FOLDERS : COMPANY_FOLDERS
   const [files, setFiles] = useState<any[] | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
@@ -102,7 +106,7 @@ export default function FileLibrary({ hr = false }: { hr?: boolean }) {
   return (
     <CrmPage>
       <CrmHeader title={title} subtitle={subtitle} actions={<>
-        <button style={btn('ghost')} disabled={busy} onClick={addStarters}>{hr ? 'Add NOVOURQ templates' : 'Add NOVOURQ documents'}</button>
+        {showStarters && <button style={btn('ghost')} disabled={busy} onClick={addStarters}>{hr ? 'Add NOVOURQ templates' : 'Add NOVOURQ documents'}</button>}
         <button style={btn('gold')} onClick={() => setAdding(a => !a)}>+ Add document</button>
       </>} />
       <Body>

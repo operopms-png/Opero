@@ -38,7 +38,10 @@ const tplFor = (it: PackItem, m: Map<string, any>) => m.get(it.template ? PACK_T
 export async function packFor(biz: string, kind: string, id: string) {
   const tpls = await ensureTemplates(biz)
   const { data: sends } = await db.from('doc_sends').select('id,template_id,status,token,signed_at,sent_at,needs_signature').eq('business_id', biz).eq('person_kind', kind).eq('person_id', id).neq('status', 'void').order('created_at', { ascending: false })
-  return PACK.map(it => {
+  // The three ready-made PDFs are written and branded for NOVOURQ, so another company's tenants do not get them.
+  const { data: cs } = await db.from('invoice_settings').select('company_name').eq('business_id', biz).maybeSingle()
+  const isNov = /novourq/i.test(String(cs?.company_name ?? ''))
+  return PACK.filter(it => isNov || it.kind !== 'file').map(it => {
     if (it.kind === 'file') return { key: it.key, title: it.title, note: it.note, type: 'file', url: it.file, state: 'ready' }
     const t = tplFor(it, tpls); const s = t ? (sends ?? []).find((x: any) => x.template_id === t.id && ['sent', 'opened', 'signed'].includes(x.status)) : null
     const draft = t ? (sends ?? []).find((x: any) => x.template_id === t.id) : null
