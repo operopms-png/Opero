@@ -148,13 +148,14 @@ export async function executeAiAction(action: { user_id: string; action_type: st
   if (action.action_type === 'email_out_many') {
     const list: { email: string; name?: string }[] = Array.isArray(p.recipients) ? p.recipients.slice(0, 200) : []
     if (!list.length) return { error: 'No recipients on this item' }
-    let sent = 0; const failed: string[] = []
+    let sent = 0; const failed: string[] = []; let firstErr = ''
     for (const r of list) {
+      if (sent + failed.length > 0) await new Promise(ok => setTimeout(ok, 700)) // stay under the email service's 2-a-second limit
       const first = String(r.name || '').trim().split(/\s+/)[0] || 'there'
       const res: any = await emailOut(r.email, p.subject || 'Message from NOVOURQ', String(body).replace(/\{\{\s*first_name\s*\}\}/gi, first), action.user_id, 'contact')
-      if (res?.error) failed.push(r.email); else sent++
+      if (res?.error) { failed.push(r.email); if (!firstErr) firstErr = String(res.error).slice(0, 300) } else sent++
     }
-    return sent ? { success: true } : { error: `Nothing was sent. Failed: ${failed.join(', ')}` }
+    return sent ? { success: true } : { error: `Nothing was sent (${firstErr || 'unknown error'}). Failed: ${failed.join(', ')}` }
   }
   if (action.action_type === 'marketing_list') {
     const { sendToList } = await import('./marketing-send')
