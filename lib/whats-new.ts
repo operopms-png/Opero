@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2027-01-01', title: 'Competitor Intelligence', text: 'NOVOURQ Internal has a new Competitor Intelligence dashboard where the AI researches competitors and the market, with a source link on every finding.' },
   { date: '2027-01-01', title: 'Find debts in my email', text: 'The platform owner can press Find debts in my email in My Money, Debts to have the AI search 3 years of private email and propose each debt for approval.' },
   { date: '2027-01-01', title: 'One personal Dashboard', text: 'Admin Personal now has a single Dashboard tab for the platform owner, with today\'s meetings, tasks, a daily routine, a debt tracker and tabs for My Money, My Email and Notes.' },
   { date: '2027-01-01', title: 'Group emails wait for approval', text: 'An email to a fixed group of people, such as a greeting to all tenants and staff, now appears in AI Approvals with its recipients and is only sent when a person presses Approve.' },

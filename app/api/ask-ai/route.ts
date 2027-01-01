@@ -464,7 +464,7 @@ async function cyberFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller
 async function ownerDayFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
   let out = text
   const arg = (m: RegExpMatchArray, k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
-  const kinds: Record<string, string> = { DAY_ROUTINE_ADD: 'routine_add', DAY_ROUTINE_DONE: 'routine_done' }
+  const kinds: Record<string, string> = { DAY_ROUTINE_ADD: 'routine_add', DAY_ROUTINE_DONE: 'routine_done', COMPETITOR_ADD: 'competitor_add' }
   for (const tag of Object.keys(kinds)) {
     const m = out.match(new RegExp('\\[\\[' + tag + '((?:"[^"]*"|[^\\]"])*)\\]\\]'))
     if (!m) continue
@@ -472,6 +472,7 @@ async function ownerDayFromReply(c: NonNullable<Awaited<ReturnType<typeof getCal
     try {
       const { isPlatformOwnerEmail } = await import('@/lib/platform-owner')
       if (!isPlatformOwnerEmail(c.email) || c.uid !== c.businessId) { out += '\n\n(The Dashboard is for the platform owner only.)'; continue }
+      if (tag === 'COMPETITOR_ADD') { const { compAction } = await import('@/lib/competitors'); const cr = await compAction(c.businessId, 'add', { name: arg(m, 'name'), website: arg(m, 'website') }); out += cr.error ? `\n\n(I could not do that: ${cr.error})` : `\n\n${cr.text} It is in left menu → NOVOURQ Internal → Competitor Intelligence. Press Research there to gather sourced findings.`; continue }
       const { dayAction } = await import('@/lib/owner-day')
       const r = await dayAction(c.email, kinds[tag], { title: arg(m, 'title') })
       out += r.error ? `\n\n(I could not do that: ${r.error})` : `\n\n${r.text} It is in left menu → Admin Personal → Dashboard.`

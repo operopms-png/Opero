@@ -18,6 +18,7 @@ export const INTERNAL_TABS: InternalTab[] = [
   { key: 'cyber', href: '/staff-centre/platform/cyber', label: 'Cyber Center', icon: 'cyber', blurb: 'NOVOURQ CYBER threat monitor' },
   { key: 'ai', href: '/staff-centre/platform/ai-usage', label: 'AI Usage and Costs', icon: 'sparkles', blurb: 'What the AI costs per client' },
   { key: 'audit', href: '/staff-centre/platform/audit', label: 'Audit Log', icon: 'audit', blurb: 'Every recorded change across every client' },
+  { key: 'competitors', href: '/staff-centre/platform/competitors', label: 'Competitor Intelligence', icon: 'globe', blurb: 'AI-monitored competitors, alerts and market gaps' },
   { key: 'notes', href: '/staff-centre/platform/notes', label: 'Notes', icon: 'notes', blurb: 'Their own private notes' },
   // Fleets and Rides and Commerce also need fleet_access() in the database (Team Management → Fleet and Rides level); this tick decides whether they see the link at all.
   { key: 'fleet', href: '/fleet', label: 'Fleets and Rides', icon: 'car', blurb: 'The taxi and ride business' },
