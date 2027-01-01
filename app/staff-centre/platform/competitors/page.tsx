@@ -6,9 +6,10 @@ import { ownerFetch } from '../../../../lib/platform-fetch'
 
 type Comp = { id: string; name: string; website: string | null; category: string | null; status: string; last_researched_at: string | null; archived: boolean }
 type Find = { segment?: string | null; id: string; competitor_id: string | null; category: string; title: string; summary: string | null; source_url: string; source_date: string | null; sentiment: string; confidence: string; severity: string; verified: boolean; created_at: string }
-const K = { bg: '#0A1220', panel: '#0F1A2E', line: '#1B2A44', ink: '#E8EEF8', mute: '#8696B3', green: '#2EE6A0', orange: '#F59E3B', grey: '#8A94A6', red: '#F0616D', blue: '#5B9BFF' }
+// Light blue portal look (same as the rest of the portal). Accent colours are darker so they read on white.
+const K = { bg: 'transparent', panel: '#FFFFFF', line: '#D3E2F4', ink: '#1B2A44', mute: '#5F7391', green: '#0E9F6E', orange: '#E07B00', grey: '#7A8699', red: '#D6333F', blue: '#2F6FD0', navy: '#1F4E8C' }
 const SERIES = [K.green, K.blue, K.orange, K.grey]
-const panel: React.CSSProperties = { background: K.panel, border: '1px solid ' + K.line, borderRadius: 12, padding: '16px 18px', minWidth: 0 }
+const panel: React.CSSProperties = { background: K.panel, border: '1px solid ' + K.line, borderRadius: 12, padding: '14px 14px', minWidth: 0, boxShadow: '0 1px 2px rgba(31,78,140,.06)' }
 const ttl: React.CSSProperties = { fontSize: 12, fontWeight: 700, letterSpacing: '.06em', color: K.ink, textTransform: 'uppercase', margin: 0 }
 const DAY = 864e5
 const SEGMENTS = ['Property management companies', 'Developers and build-to-rent operators', 'Corporate accommodation providers', 'AI property-management software', 'Cybersecurity', 'E-commerce']
@@ -17,19 +18,19 @@ const ago = (iso: string) => { const s = (Date.now() - new Date(iso).getTime()) 
 const TABS = [['overview', 'Overview'], ['competitors', 'Competitors'], ['mentions', 'Mentions'], ['alerts', 'Alerts'], ['reports', 'Reports']] as const
 
 function Area({ a, b, labels, la, lb }: { a: number[]; b: number[]; labels: string[]; la: string; lb: string }) {
-  const W = 620, H = 220, P = 30, max = Math.max(1, ...a, ...b), n = a.length
+  const W = 620, H = 240, P = 44, max = Math.max(1, ...a, ...b), n = a.length
   const x = (i: number) => P + (i * (W - P * 1.5)) / Math.max(1, n - 1), y = (v: number) => H - P - (v / max) * (H - P * 1.6)
   const path = (s: number[]) => s.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
   const area = (s: number[]) => `${path(s)} L${x(n - 1)},${H - P} L${x(0)},${H - P} Z`
   return (
+    <div><div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12, margin: '8px 0 2px' }}><span><span style={{ color: K.green }}>●</span> {la}</span><span><span style={{ color: K.orange }}>●</span> {lb}</span></div>
     <svg viewBox={`0 0 ${W} ${H + 16}`} style={{ width: '100%', height: 'auto' }}>
       <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={K.green} stopOpacity=".35" /><stop offset="1" stopColor={K.green} stopOpacity="0" /></linearGradient><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={K.orange} stopOpacity=".3" /><stop offset="1" stopColor={K.orange} stopOpacity="0" /></linearGradient></defs>
-      {[0, 0.25, 0.5, 0.75, 1].map(t => <g key={t}><line x1={P} x2={W - P / 2} y1={y(max * t)} y2={y(max * t)} stroke={K.line} /><text x={4} y={y(max * t) + 4} fill={K.mute} fontSize="10">{Math.round(max * t)}</text></g>)}
+      {[0, 0.25, 0.5, 0.75, 1].map(t => <g key={t}><line x1={P} x2={W - P / 2} y1={y(max * t)} y2={y(max * t)} stroke={K.line} /><text x={4} y={y(max * t) + 4} fill={K.mute} fontSize="17">{Math.round(max * t)}</text></g>)}
       <path d={area(b)} fill="url(#gb)" /><path d={path(b)} fill="none" stroke={K.orange} strokeWidth="2" />
       <path d={area(a)} fill="url(#ga)" /><path d={path(a)} fill="none" stroke={K.green} strokeWidth="2.4" />
-      {labels.map((l, i) => i % 2 === 0 ? <text key={i} x={x(i)} y={H + 8} fill={K.mute} fontSize="10" textAnchor="middle">{l}</text> : null)}
-      <g fontSize="11" fill={K.ink}><circle cx={P + 4} cy={8} r="4" fill={K.green} /><text x={P + 14} y={12}>{la}</text><circle cx={P + 120} cy={8} r="4" fill={K.orange} /><text x={P + 130} y={12}>{lb}</text></g>
-    </svg>
+      {labels.map((l, i) => i % 3 === 0 ? <text key={i} x={x(i)} y={H + 8} fill={K.mute} fontSize="17" textAnchor="middle">{l}</text> : null)}
+    </svg></div>
   )
 }
 function Lines({ series, labels }: { series: { name: string; color: string; v: number[] }[]; labels: string[] }) {
@@ -39,7 +40,7 @@ function Lines({ series, labels }: { series: { name: string; color: string; v: n
     <svg viewBox={`0 0 ${W} ${H + 16}`} style={{ width: '100%', height: 'auto' }}>
       {[0, 0.5, 1].map(t => <line key={t} x1={P} x2={W - P / 2} y1={y(max * t)} y2={y(max * t)} stroke={K.line} />)}
       {series.map(s => <path key={s.name} d={s.v.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')} fill="none" stroke={s.color} strokeWidth="2.2" />)}
-      {labels.map((l, i) => i % 2 === 0 ? <text key={i} x={x(i)} y={H + 8} fill={K.mute} fontSize="10" textAnchor="middle">{l}</text> : null)}
+      {labels.map((l, i) => i % 3 === 0 ? <text key={i} x={x(i)} y={H + 8} fill={K.mute} fontSize="13" textAnchor="middle">{l}</text> : null)}
     </svg>
   )
 }
@@ -77,7 +78,7 @@ export default function CompetitorIntelligence() {
   const verifiedPct = F.length ? Math.round((F.filter(f => f.verified).length / F.length) * 100) : 0
   const lastRun = live.map(c => c.last_researched_at).filter(Boolean).sort().slice(-1)[0] as string | undefined
 
-  if (!d) return <div style={{ background: K.bg, minHeight: '100%', padding: 24, color: K.mute, fontSize: 14 }}>{err || 'Loading...'}</div>
+  if (!d) return <div style={{ padding: 24, color: K.mute, fontSize: 14 }}>{err || 'Loading...'}</div>
   const Stat = ({ v, l, c }: { v: React.ReactNode; l: string; c?: string }) => <div style={{ ...panel, padding: '14px 16px' }}><div style={{ fontSize: 30, fontWeight: 700, color: c || K.ink, lineHeight: 1.1 }}>{v}</div><div style={{ fontSize: 12, color: K.mute, marginTop: 4 }}>{l}</div></div>
   const Item = ({ f }: { f: Find }) => (
     <div style={{ padding: '10px 0', borderBottom: '1px solid ' + K.line, fontSize: 13 }}>
@@ -94,20 +95,19 @@ export default function CompetitorIntelligence() {
       </div>
     </div>
   )
-  const sel: React.CSSProperties = { background: K.panel, color: K.ink, border: '1px solid ' + K.line, borderRadius: 8, padding: '6px 10px', fontSize: 13 }
+  const sel: React.CSSProperties = { background: K.panel, color: K.ink, border: '1px solid ' + K.line, borderRadius: 8, padding: '10px 12px', fontSize: 14, minHeight: 42 }
   const inp: React.CSSProperties = { ...sel, width: '100%', boxSizing: 'border-box' }
-  const btn = (primary?: boolean): React.CSSProperties => ({ background: primary ? K.green : 'transparent', color: primary ? '#062016' : K.ink, border: '1px solid ' + (primary ? K.green : K.line), borderRadius: 8, padding: '7px 14px', fontSize: 13, fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 })
+  const btn = (primary?: boolean): React.CSSProperties => ({ background: primary ? K.navy : '#fff', color: primary ? '#fff' : K.ink, border: '1px solid ' + (primary ? K.navy : K.line), borderRadius: 8, padding: '10px 16px', fontSize: 14, fontWeight: 600, minHeight: 42, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 })
 
   return (
-    <div style={{ background: K.bg, minHeight: '100%', color: K.ink, fontFamily: 'Figtree, Inter, Arial, sans-serif' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 24, padding: '0 24px', borderBottom: '1px solid ' + K.line, overflowX: 'auto', flexWrap: 'nowrap' }}>
-        <div style={{ fontWeight: 700, letterSpacing: '.08em', fontSize: 13, padding: '16px 0', whiteSpace: 'nowrap' }}>NOVOURQ <span style={{ color: K.mute, fontWeight: 400 }}>| Competitor Intelligence</span></div>
-        {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} style={{ background: 'none', border: 'none', borderBottom: '2px solid ' + (tab === k ? K.green : 'transparent'), color: tab === k ? K.green : K.mute, padding: '16px 2px', cursor: 'pointer', fontSize: 14, whiteSpace: 'nowrap' }}>{l}{k === 'alerts' && crit.length ? ` (${crit.length})` : ''}</button>)}
+    <div style={{ color: K.ink, fontFamily: 'Figtree, Inter, Arial, sans-serif', width: '100%', minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 22, padding: '0 16px', borderBottom: '1px solid ' + K.line, overflowX: 'auto', flexWrap: 'nowrap', background: '#fff', WebkitOverflowScrolling: 'touch' }}>
+        {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} style={{ background: 'none', border: 'none', borderBottom: '2px solid ' + (tab === k ? K.navy : 'transparent'), color: tab === k ? K.navy : K.mute, fontWeight: tab === k ? 700 : 500, padding: '14px 2px', cursor: 'pointer', fontSize: 14, whiteSpace: 'nowrap' }}>{l}{k === 'alerts' && crit.length ? ` (${crit.length})` : ''}</button>)}
       </div>
-      <div style={{ padding: '20px 24px 32px' }}>
+      <div style={{ padding: '16px 14px 32px' }}>
         {err && <div style={{ color: K.red, fontSize: 13, marginBottom: 10 }}>{err}</div>}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-          <h2 style={{ margin: 0, fontSize: 22 }}>{tab === 'overview' ? 'Competitor Analysis and Market Detection over time' : TABS.find(t => t[0] === tab)![1]}</h2>
+          <h2 style={{ margin: 0, fontSize: 19, lineHeight: 1.25 }}>{tab === 'overview' ? 'Competitors and market over time' : TABS.find(t => t[0] === tab)![1]}</h2>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <select value={days} onChange={e => setDays(Number(e.target.value))} style={sel}>{[30, 90, 120].map(n => <option key={n} value={n}>{n} days</option>)}</select>
             <button disabled={busy} onClick={() => run([...live.map(c => ({ id: c.id, name: c.name })), { id: 'market', name: 'the market' }, ...SEGMENTS.map(x => ({ id: 'segment:' + x, name: x }))])} style={btn(true)}>{busy ? 'Researching...' : 'Research all'}</button>
@@ -116,10 +116,10 @@ export default function CompetitorIntelligence() {
         {msg && <div style={{ fontSize: 13, color: K.mute, marginBottom: 12 }}>{msg}</div>}
 
         {tab === 'overview' && <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 12, marginBottom: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 12, marginBottom: 14 }}>
             <Stat v={live.length} l="Competitors tracked" /><Stat v={crit.length} l="Critical alerts" c={crit.length ? K.red : undefined} /><Stat v={opps.length} l="Market opportunities" c={K.green} /><Stat v={<span style={{ color: K.green }}>{live.some(c => c.last_researched_at) ? 'Live' : 'Ready'}</span>} l={lastRun ? 'Last research ' + ago(lastRun) : 'Press Research all'} />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,340px),1fr))', gap: 14 }}>
             <div style={panel}>
               <p style={ttl}>Competitor share of voice</p><div style={{ fontSize: 12, color: K.mute, marginBottom: 12 }}>Last {days} days, by findings</div>
               {byComp.length === 0 ? <div style={{ color: K.mute, fontSize: 13 }}>No findings yet. Press Research all.</div> : <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, height: 150 }}>
@@ -127,7 +127,7 @@ export default function CompetitorIntelligence() {
                 {byComp.length > 4 && <div style={{ flex: 1, textAlign: 'center' }}><div style={{ fontSize: 12, marginBottom: 4 }}>{Math.round((byComp.slice(4).reduce((s, x) => s + x[1], 0) / totalC) * 100)}%</div><div style={{ height: 30, background: K.grey, borderRadius: 6 }} /><div style={{ fontSize: 11, color: K.mute, marginTop: 6 }}>Others</div></div>}
               </div>}
             </div>
-            <div style={{ ...panel, gridColumn: 'span 2' }}>
+            <div style={{ ...panel, gridColumn: '1 / -1' }}>
               <p style={ttl}>Market detection trends</p>
               <Area a={bin(F.filter(f => !f.competitor_id))} b={bin(F.filter(f => f.competitor_id))} labels={lbl} la="Market and opportunities" lb="Competitor findings" />
             </div>
@@ -136,7 +136,7 @@ export default function CompetitorIntelligence() {
               {(d.findings.slice(0, 6)).map(f => <div key={f.id} style={{ padding: '7px 0', borderBottom: '1px solid ' + K.line, fontSize: 12 }}><span style={{ color: K.mute }}>{ago(f.created_at)}</span> <b>{nameOf(f.competitor_id)}</b><div style={{ color: K.ink }}>{f.title}</div></div>)}
               {!d.findings.length && <div style={{ color: K.mute, fontSize: 13 }}>Nothing yet.</div>}
             </div>
-            <div style={{ ...panel, gridColumn: 'span 2' }}>
+            <div style={{ ...panel, gridColumn: '1 / -1' }}>
               <p style={ttl}>Sentiment over time</p>
               <div style={{ display: 'flex', gap: 14, fontSize: 11, margin: '6px 0' }}><span style={{ color: K.green }}>Positive</span><span style={{ color: K.orange }}>Negative</span><span style={{ color: K.grey }}>Neutral</span></div>
               <Lines labels={lbl} series={[{ name: 'Positive', color: K.green, v: bin(F.filter(f => f.sentiment === 'positive')) }, { name: 'Negative', color: K.orange, v: bin(F.filter(f => f.sentiment === 'negative')) }, { name: 'Neutral', color: K.grey, v: bin(F.filter(f => f.sentiment === 'neutral')) }]} />
@@ -158,12 +158,12 @@ export default function CompetitorIntelligence() {
         {tab === 'competitors' && <>
           <div style={{ ...panel, marginBottom: 14 }}>
             <p style={ttl}>Add a competitor</p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8, marginTop: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,180px),1fr))', gap: 8, marginTop: 10 }}>
               <input placeholder="Company name" value={nf.name} onChange={e => setNf({ ...nf, name: e.target.value })} style={inp} /><input placeholder="Website" value={nf.website} onChange={e => setNf({ ...nf, website: e.target.value })} style={inp} /><input placeholder="What they do" value={nf.category} onChange={e => setNf({ ...nf, category: e.target.value })} style={inp} />
               <button disabled={busy} style={btn(true)} onClick={async () => { const r = await post({ kind: 'add', ...nf }); setMsg(r.ok ? r.data.text : (r.data?.error || 'Failed')); if (r.ok) setNf({ name: '', website: '', category: '' }); load() }}>Add</button>
             </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,300px),1fr))', gap: 12 }}>
             {d.competitors.map(c => { const fs = d.findings.filter(f => f.competitor_id === c.id); return (
               <div key={c.id} style={{ ...panel, opacity: c.archived ? 0.55 : 1 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b style={{ fontSize: 16 }}>{c.name}</b><Badge c={c.archived ? K.mute : K.orange}>{c.archived ? 'Archived' : c.status}</Badge></div>
