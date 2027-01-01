@@ -11,7 +11,7 @@ function getServiceClient() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 }
 
-export type AiActionType = 'guest_reply' | 'owner_report' | 'cleaning_instruction' | 'maintenance_instruction' | 'rate_change' | 'portal_reply' | 'email_out' | 'listing_description' | 'mark_rent_paid' | 'lease_update' | 'import_records' | 'marketing_list' | 'partner_investment' | 'building_notice' | 'social_post' | 'social_reply' | 'video_brief' | 'investor_pack' | 'whatsapp_send' | 'call_followup'
+export type AiActionType = 'guest_reply' | 'owner_report' | 'cleaning_instruction' | 'maintenance_instruction' | 'rate_change' | 'portal_reply' | 'email_out' | 'listing_description' | 'mark_rent_paid' | 'lease_update' | 'import_records' | 'marketing_list' | 'email_out_many' | 'partner_investment' | 'building_notice' | 'social_post' | 'social_reply' | 'video_brief' | 'investor_pack' | 'whatsapp_send' | 'call_followup'
 
 // Portal chat tables an approved portal reply may be written to.
 const PORTAL_TABLES: Record<string, string> = {
@@ -143,6 +143,18 @@ export async function executeAiAction(action: { user_id: string; action_type: st
       await getServiceClient().from('estate_viewings').update({ status: 'Scheduled' }).eq('id', p.confirm_viewing_id).eq('user_id', action.user_id).ilike('status', 'requested')
     }
     return r
+  }
+  // One plain greeting or notice to a fixed list of people (for example tenants and staff). Nothing is sent until a person approves.
+  if (action.action_type === 'email_out_many') {
+    const list: { email: string; name?: string }[] = Array.isArray(p.recipients) ? p.recipients.slice(0, 200) : []
+    if (!list.length) return { error: 'No recipients on this item' }
+    let sent = 0; const failed: string[] = []
+    for (const r of list) {
+      const first = String(r.name || '').trim().split(/\s+/)[0] || 'there'
+      const res: any = await emailOut(r.email, p.subject || 'Message from NOVOURQ', String(body).replace(/\{\{\s*first_name\s*\}\}/gi, first), action.user_id, 'contact')
+      if (res?.error) failed.push(r.email); else sent++
+    }
+    return sent ? { success: true } : { error: `Nothing was sent. Failed: ${failed.join(', ')}` }
   }
   if (action.action_type === 'marketing_list') {
     const { sendToList } = await import('./marketing-send')

@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2027-01-01', title: 'Group emails wait for approval', text: 'An email to a fixed group of people, such as a greeting to all tenants and staff, now appears in AI Approvals with its recipients and is only sent when a person presses Approve.' },
   { date: '2027-01-01', title: 'Messages and bug reports moved to Help Centre', text: 'System messages and Report a bug (formerly Submissions) are now tabs in Help Centre instead of Settings.' },
   { date: '2027-01-01', title: 'Step-by-step guides and 12 new videos', text: 'Every tab in Staff Training now has its own steps, and Help Centre has 12 new videos, including using NOVOURQ on your phone.' },
   { date: '2027-01-01', title: 'Easier tables on phones', text: 'The name column on boards is narrower on a phone, so you can see more columns as you swipe.' },
