@@ -24,6 +24,7 @@ export const INTERNAL_TABS: InternalTab[] = [
   { key: 'commerce', href: '/commerce', label: 'Commerce', icon: 'cart', blurb: 'eBay dropshipping' },
 ]
 export const PERSONAL_TABS: { href: string; label: string; icon: string }[] = [
+  { href: '/staff-centre/platform/day', label: 'My Day', icon: 'calendar' },
   { href: '/staff-centre/platform/money', label: 'My Money', icon: 'calculator' },
   { href: '/staff-centre/platform/mail', label: 'My Email', icon: 'mail' },
 ]

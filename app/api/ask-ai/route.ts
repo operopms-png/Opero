@@ -99,6 +99,7 @@ async function send(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, b: an
     r.text = await purchaseRequestFromReply(c, r.text)
     r.text = await callDepartmentFromReply(c, r.text)
     r.text = await ownerMoneyFromReply(c, r.text)
+    r.text = await ownerDayFromReply(c, r.text)
     r.text = await devMoneyFromReply(c, r.text)
     r.text = await newsCountryFromReply(c, r.text)
     r.text = await companySetupFromReply(c, r.text)
@@ -454,6 +455,26 @@ async function cyberFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller
         const r = await cy.cyberSetStatus(c.uid, 'Ivy', arg(m, 'status'), { id: arg(m, 'id') })
         out += r.error ? `\n\n(I could not record that: ${r.error})` : r.updated ? `\n\nRecorded as ${arg(m, 'status')} in the Cyber Center. Your firewall or monitoring tool does the actual blocking.` : '\n\n(No open event matched that.)'
       }
+    } catch (e: any) { out += `\n\n(I could not do that: ${e?.message || 'something went wrong'})` }
+  }
+  return out
+}
+
+// Platform owner only: [[DAY_ROUTINE_ADD title="…"]] and [[DAY_ROUTINE_DONE title="…"]] change the daily routine in My Day.
+async function ownerDayFromReply(c: NonNullable<Awaited<ReturnType<typeof getCaller>>>, text: string): Promise<string> {
+  let out = text
+  const arg = (m: RegExpMatchArray, k: string) => (m[1].match(new RegExp('(?:^|\\s)' + k + '=(?:"([^"]*)"|([^\\s\\]]+))')) || []).slice(1).find(Boolean) || ''
+  const kinds: Record<string, string> = { DAY_ROUTINE_ADD: 'routine_add', DAY_ROUTINE_DONE: 'routine_done' }
+  for (const tag of Object.keys(kinds)) {
+    const m = out.match(new RegExp('\\[\\[' + tag + '((?:"[^"]*"|[^\\]"])*)\\]\\]'))
+    if (!m) continue
+    out = out.replace(new RegExp('\\s*\\[\\[' + tag + '(?:"[^"]*"|[^\\]"])*\\]\\]\\s*', 'g'), '\n').trim()
+    try {
+      const { isPlatformOwnerEmail } = await import('@/lib/platform-owner')
+      if (!isPlatformOwnerEmail(c.email) || c.uid !== c.businessId) { out += '\n\n(My Day is for the platform owner only.)'; continue }
+      const { dayAction } = await import('@/lib/owner-day')
+      const r = await dayAction(c.email, kinds[tag], { title: arg(m, 'title') })
+      out += r.error ? `\n\n(I could not do that: ${r.error})` : `\n\n${r.text} It is in left menu → Admin Personal → My Day.`
     } catch (e: any) { out += `\n\n(I could not do that: ${e?.message || 'something went wrong'})` }
   }
   return out

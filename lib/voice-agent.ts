@@ -99,6 +99,8 @@ const TOOLS = [
   { name: 'cash_safety', description: 'Platform owner only. Say whether cash is safe for the next 13 weeks, when it would dip below the safety buffer, and the ways out ranked fastest first. It never moves money.', input_schema: { type: 'object', properties: {} } },
   { name: 'my_money', description: 'Platform owner only. Read the owner\'s PERSONAL money in My Money: this month\'s spending, debts with balances and rates, payoff estimate and savings goals. Not company money.', input_schema: { type: 'object', properties: {} } },
   { name: 'my_money_log', description: 'Platform owner only. Record in My Money (the owner\'s personal money). kind spend: amount, optional merchant, category, date, currency. kind debt: name, balance, optional original_amount, apr, min_payment, due_day, lender. kind payment: debt (its name) and amount, which reduces the debt. kind goal: name, optional target, target_date. kind entry: goal (its name) and amount (negative takes money out). kind email: action scan (read new order receipts from the owner\'s own private Gmail now), on, off, or add_store with name and domain. It only records; it never moves money.', input_schema: { type: 'object', properties: { kind: { type: 'string', enum: ['spend', 'debt', 'payment', 'goal', 'entry', 'email'] }, amount: { type: 'number' }, currency: { type: 'string' }, category: { type: 'string' }, merchant: { type: 'string' }, date: { type: 'string' }, note: { type: 'string' }, name: { type: 'string' }, lender: { type: 'string' }, balance: { type: 'number' }, original_amount: { type: 'number' }, apr: { type: 'number' }, min_payment: { type: 'number' }, due_day: { type: 'number' }, debt: { type: 'string' }, goal: { type: 'string' }, target: { type: 'number' }, target_date: { type: 'string' }, action: { type: 'string' }, domain: { type: 'string' } }, required: ['kind'] } },
+  { name: 'my_day', description: 'Platform owner only. Read the owner\'s My Day: today\'s meetings, tasks due, the daily routine checklist and a money snapshot.', input_schema: { type: 'object', properties: {} } },
+  { name: 'my_day_log', description: 'Platform owner only. Change the daily routine in My Day. kind routine_add: title. kind routine_done: title (ticks it off for today). kind routine_undo: title.', input_schema: { type: 'object', properties: { kind: { type: 'string' }, title: { type: 'string' } }, required: ['kind', 'title'] } },
   { name: 'cyber_center', description: 'Platform owner only. Say what is happening in the Cyber Center (NOVOURQ CYBER): attacks detected, blocked, failed logins, open incidents with their ids, and how many signed scopes are active.', input_schema: { type: 'object', properties: {} } },
   { name: 'cyber_scan_now', description: 'Platform owner only. Run the Cyber Center self-scan now on our own website and portal (headers, certificate, email forgery protection, exposed files, code library weaknesses, scam emails). It only looks; it changes nothing. Takes up to a minute.', input_schema: { type: 'object', properties: {} } },
   { name: 'cyber_log_event', description: 'Platform owner only. Log a security event in the Cyber Center. It only records it.', input_schema: { type: 'object', properties: { kind: { type: 'string', enum: ['brute_force', 'malware', 'login_anomaly', 'port_scan', 'privilege_abuse', 'phishing', 'ddos', 'failed_login', 'vulnerability', 'other'] }, severity: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] }, title: { type: 'string' }, detail: { type: 'string' }, client: { type: 'string' }, src_country: { type: 'string', description: 'Two-letter country code' }, dst_country: { type: 'string' }, count: { type: 'number' } }, required: ['kind', 'title'] } },
@@ -468,6 +470,17 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       ctx.jobs++
       await log(c, `My Money: ${r.text}`, 'Asked for by the owner by voice')
       return `${r.text} It is in My Money.`
+    }
+    if (name === 'my_day' || name === 'my_day_log') {
+      const { isPlatformOwnerEmail } = await import('@/lib/platform-owner')
+      if (!isPlatformOwnerEmail(c.email) || c.uid !== c.businessId) return 'I cannot help with that.'
+      const od = await import('@/lib/owner-day')
+      if (name === 'my_day') return await od.daySummaryText(c.email, c.businessId)
+      const r = await od.dayAction(c.email, String(i.kind ?? ''), i)
+      if (r.error) return `I could not do that: ${r.error}`
+      ctx.jobs++
+      await log(c, `My Day: ${r.text}`, 'Asked for by the owner by voice')
+      return `${r.text} It is in My Day.`
     }
     if (name === 'cash_safety') {
       const { isPlatformOwnerEmail } = await import('@/lib/platform-owner')
