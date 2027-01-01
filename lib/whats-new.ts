@@ -4,6 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
+  { date: '2027-01-01', title: 'Easier tables on phones', text: 'The name column on boards is narrower on a phone, so you can see more columns as you swipe.' },
   { date: '2026-12-31', title: 'More pages fit the phone screen', text: 'Messages, tables, Contractors, Website Chats and the Owner portal now fit a phone screen.' },
   { date: '2026-12-31', title: 'Workspaces fit the phone screen', text: 'On a phone the CRM and other workspace pages now use the full width, with the side menu as a swipeable row at the top.' },
   { date: '2026-12-31', title: 'Holding reply when the AI is unavailable', text: 'If Ivy cannot answer a WhatsApp message, the sender now gets one short fixed reply and staff are alerted to answer by hand.' },
