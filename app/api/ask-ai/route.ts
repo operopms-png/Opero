@@ -471,10 +471,10 @@ async function ownerDayFromReply(c: NonNullable<Awaited<ReturnType<typeof getCal
     out = out.replace(new RegExp('\\s*\\[\\[' + tag + '(?:"[^"]*"|[^\\]"])*\\]\\]\\s*', 'g'), '\n').trim()
     try {
       const { isPlatformOwnerEmail } = await import('@/lib/platform-owner')
-      if (!isPlatformOwnerEmail(c.email) || c.uid !== c.businessId) { out += '\n\n(My Day is for the platform owner only.)'; continue }
+      if (!isPlatformOwnerEmail(c.email) || c.uid !== c.businessId) { out += '\n\n(The Dashboard is for the platform owner only.)'; continue }
       const { dayAction } = await import('@/lib/owner-day')
       const r = await dayAction(c.email, kinds[tag], { title: arg(m, 'title') })
-      out += r.error ? `\n\n(I could not do that: ${r.error})` : `\n\n${r.text} It is in left menu → Admin Personal → My Day.`
+      out += r.error ? `\n\n(I could not do that: ${r.error})` : `\n\n${r.text} It is in left menu → Admin Personal → Dashboard.`
     } catch (e: any) { out += `\n\n(I could not do that: ${e?.message || 'something went wrong'})` }
   }
   return out
@@ -496,7 +496,7 @@ async function ownerMoneyFromReply(c: NonNullable<Awaited<ReturnType<typeof getC
       const f: Record<string, string> = {}
       for (const k of ['amount', 'currency', 'category', 'merchant', 'date', 'note', 'name', 'lender', 'balance', 'original_amount', 'apr', 'min_payment', 'min', 'due_day', 'debt', 'goal', 'target', 'target_date', 'action', 'domain']) f[k] = arg(m, k)
       const r = await moneyAction(c.email, kinds[tag], f)
-      out += r.error ? `\n\n(I could not record that: ${r.error})` : `\n\n${r.text || 'Done.'} It is in left menu → Admin Personal → My Money.`
+      out += r.error ? `\n\n(I could not record that: ${r.error})` : `\n\n${r.text || 'Done.'} It is in left menu → Admin Personal → Dashboard → My Money.`
     } catch (e: any) { out += `\n\n(I could not do that: ${e?.message || 'something went wrong'})` }
   }
   return out

@@ -24,10 +24,12 @@ export const INTERNAL_TABS: InternalTab[] = [
   { key: 'commerce', href: '/commerce', label: 'Commerce', icon: 'cart', blurb: 'eBay dropshipping' },
 ]
 export const PERSONAL_TABS: { href: string; label: string; icon: string }[] = [
-  { href: '/staff-centre/platform/day', label: 'My Day', icon: 'calendar' },
+  { href: '/staff-centre/platform/day', label: 'Dashboard', icon: 'home' },
   { href: '/staff-centre/platform/money', label: 'My Money', icon: 'calculator' },
   { href: '/staff-centre/platform/mail', label: 'My Email', icon: 'mail' },
 ]
+// The left menu shows ONE personal tab. My Money, My Email and Notes are tabs inside it; their own paths stay in PERSONAL_TABS so they are still owner-only.
+export const PERSONAL_MENU = PERSONAL_TABS.slice(0, 1)
 export const INTERNAL_KEYS = INTERNAL_TABS.map(t => t.key)
 export const tabByKey = (k: string) => INTERNAL_TABS.find(t => t.key === k)
 export const tabKeyForPath = (pathname: string) =>

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireOwner } from '@/lib/platform-owner-auth'
 import { loadDay, dayAction } from '@/lib/owner-day'
 
-// Admin Personal → My Day: the owner's day-to-day dashboard. Owner login only, never grantable to staff.
+// Admin Personal → Dashboard: the owner's day-to-day dashboard. Owner login only, never grantable to staff.
 // GET the whole day · POST {kind: routine_add|routine_done|routine_undo|routine_remove, ...}
 const bad = (e: string, s = 400) => NextResponse.json({ error: e }, { status: s })
 export async function GET(req: NextRequest) {

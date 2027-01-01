@@ -1,11 +1,15 @@
 'use client'
-// Admin Personal → My Day: the owner's own day-to-day dashboard. Owner login only.
+// Admin Personal → Dashboard (My Day): the owner's one personal page. Tabs: Overview (this page), Money (My Money), Email (My Email), Notes.
+// Owner login only.
 // Today's meetings, tasks due, a daily routine checklist that resets each day, the money snapshot from My Money, and the latest notes.
 // It reads the same records as the rest of the portal (CRM tasks, Meetings, My Money, Notes); only the routine is its own.
 // Refreshes itself every 30 seconds.
 import React, { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { C, CrmPage, CrmHeader, Body, Loading, Empty, Stat, btn, input } from '../../../../components/crm/Page'
+import { C, CrmPage, CrmHeader, Body, Loading, Empty, Stat, btn, input, EmbedCtx, PersonalCtx } from '../../../../components/crm/Page'
+import MoneyPage from '../money/page'
+import NotesPage from '../notes/page'
+import EmailPage from '../../email/page'
 import { ownerFetch } from '../../../../lib/platform-fetch'
 
 type Day = {
@@ -21,9 +25,11 @@ const SYM: Record<string, string> = { GBP: '£', USD: '$', JMD: 'J$', EUR: '€'
 const mny = (v: number, cur: string) => (SYM[cur] ?? '') + Math.round(v).toLocaleString('en-GB')
 const card: React.CSSProperties = { background: '#fff', border: '1px solid ' + C.border, borderRadius: 8, padding: '16px 18px' }
 const h3: React.CSSProperties = { fontSize: 14, fontWeight: 600, color: C.ink, margin: '0 0 12px' }
+const TABS = [{ k: 'overview', l: 'Overview' }, { k: 'money', l: 'My Money' }, { k: 'email', l: 'My Email' }, { k: 'notes', l: 'Notes' }]
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening' }
 
 export default function MyDayPage() {
+  const [tab, setTab] = useState('overview')
   const [d, setD] = useState<Day | null>(null)
   const [err, setErr] = useState('')
   const [nw, setNw] = useState('')
@@ -41,13 +47,18 @@ export default function MyDayPage() {
   const payDebt = async (id: string) => { const a = Number(pay[id]); if (!(a > 0)) return; setPay(p => ({ ...p, [id]: '' })); await act({ kind: 'debt_pay', id, amount: a }) }
   const add = async () => { const t = nw.trim(); if (!t) return; setNw(''); await act({ kind: 'routine_add', title: t }) }
 
-  if (!d) return <CrmPage><CrmHeader title="My Day" subtitle="Your day at a glance." /><Body>{err ? <Empty>{err}</Empty> : <Loading />}</Body></CrmPage>
+  if (!d) return <CrmPage><CrmHeader title="Dashboard" subtitle="Your day at a glance." /><Body>{err ? <Empty>{err}</Empty> : <Loading />}</Body></CrmPage>
   const doneN = d.routine.filter(r => r.done).length
   const late = (t: Day['tasks'][number]) => !!t.due_date && t.due_date < d.today
   const dateLabel = new Date(d.today + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   return (
     <CrmPage>
-      <CrmHeader title={greeting() + ', Jordan'} subtitle={dateLabel + '. Private to your login; nothing here is shown to staff or clients.'} />
+      <CrmHeader title={greeting() + ', Jordan'} subtitle={dateLabel + '. Private to your login; nothing here is shown to staff or clients.'} tabs={TABS} tab={tab} onTab={setTab} />
+      {tab !== 'overview' ? (
+        <EmbedCtx.Provider value={true}><PersonalCtx.Provider value={true}>
+          <div style={{ paddingTop: 8 }}>{tab === 'money' ? <MoneyPage /> : tab === 'email' ? <EmailPage /> : <NotesPage />}</div>
+        </PersonalCtx.Provider></EmbedCtx.Provider>
+      ) : (
       <Body>
         {err && <div style={{ color: C.red, fontSize: 13, marginBottom: 10 }}>{err}</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 12, marginBottom: 14 }}>
@@ -138,6 +149,7 @@ export default function MyDayPage() {
           </div>
         </div>
       </Body>
+      )}
     </CrmPage>
   )
 }

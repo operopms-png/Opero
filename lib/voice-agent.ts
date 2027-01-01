@@ -479,8 +479,8 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       const r = await od.dayAction(c.email, String(i.kind ?? ''), i)
       if (r.error) return `I could not do that: ${r.error}`
       ctx.jobs++
-      await log(c, `My Day: ${r.text}`, 'Asked for by the owner by voice')
-      return `${r.text} It is in My Day.`
+      await log(c, `Dashboard: ${r.text}`, 'Asked for by the owner by voice')
+      return `${r.text} It is in the Dashboard.`
     }
     if (name === 'cash_safety') {
       const { isPlatformOwnerEmail } = await import('@/lib/platform-owner')

@@ -13,7 +13,7 @@ import { useFleetAccess } from '@/lib/fleet-access'
 import { staffApi } from '@/lib/staff-api'
 import { cur, setCur } from '@/lib/company-currency'
 import { STAFF_HUBS, NON_HUMAN_HUBS, HUMAN_HUB_HREF, humanHubTabs, tabMatches } from '@/lib/staffHubs'
-import { INTERNAL_NAME, PERSONAL_NAME, INTERNAL_TABS, PERSONAL_TABS } from '@/lib/owner-tabs'
+import { INTERNAL_NAME, PERSONAL_NAME, INTERNAL_TABS, PERSONAL_MENU, isPersonalPath } from '@/lib/owner-tabs'
 
 const NAV_GROUPS = [
   {
@@ -303,8 +303,8 @@ export default function Sidebar() {
         {isPlatformOwner && role !== 'Partner' && (
           <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid #C9DEF3' }}>
             {!isCollapsed && <div style={{ fontSize: 10, fontWeight: 700, color: '#2F6DB5', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '4px 10px' }}>{PERSONAL_NAME}</div>}
-            {PERSONAL_TABS.map(t => {
-              const on = pathname === t.href || pathname.startsWith(t.href + '/')
+            {PERSONAL_MENU.map(t => {
+              const on = isPersonalPath(pathname)
               return (
                 <Link key={t.href} href={t.href} data-active={on ? '1' : undefined} title={isCollapsed ? t.label : undefined} onClick={() => setOpen(false)}
                   style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: isCollapsed ? '9px 0' : '7px 10px', justifyContent: isCollapsed ? 'center' : 'flex-start', borderRadius: 7, marginBottom: 1, textDecoration: 'none', fontSize: 13.5, fontWeight: on ? 600 : 400, background: on ? '#B9D6F2' : 'transparent', color: on ? '#1D4E89' : '#1B2F4B' }}>

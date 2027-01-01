@@ -4,7 +4,7 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
-  { date: '2027-01-01', title: 'My Day', text: 'The platform owner has a new private day-to-day dashboard in Admin Personal with today\'s meetings, tasks due, a daily routine checklist, a debt tracker, money and notes.' },
+  { date: '2027-01-01', title: 'One personal Dashboard', text: 'Admin Personal now has a single Dashboard tab for the platform owner, with today\'s meetings, tasks, a daily routine, a debt tracker and tabs for My Money, My Email and Notes.' },
   { date: '2027-01-01', title: 'Group emails wait for approval', text: 'An email to a fixed group of people, such as a greeting to all tenants and staff, now appears in AI Approvals with its recipients and is only sent when a person presses Approve.' },
   { date: '2027-01-01', title: 'Messages and bug reports moved to Help Centre', text: 'System messages and Report a bug (formerly Submissions) are now tabs in Help Centre instead of Settings.' },
   { date: '2027-01-01', title: 'Step-by-step guides and 12 new videos', text: 'Every tab in Staff Training now has its own steps, and Help Centre has 12 new videos, including using NOVOURQ on your phone.' },

@@ -6,10 +6,10 @@
 // New emails open pre-filled with the chosen email template (greeting, sign-off)
 // and its branded footer is added on send -- admins manage templates under
 // Mailbox settings → Email templates; staff pick one when writing.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
-import { C, CrmPage, Modal, Pill, Avatar, btn, input, label } from '../../../components/crm/Page'
+import { C, CrmPage, PersonalCtx, Modal, Pill, Avatar, btn, input, label } from '../../../components/crm/Page'
 import { DEFAULT_FORMAT, footerHtml, type EmailTemplate } from '../../../lib/email-format-shared'
 import ScriptPicker from '../../../components/scripts/ScriptPicker'
 
@@ -67,8 +67,8 @@ const kb = (n: number) => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.
 type Draft = { from: string; to: string; cc: string; subject: string; body: string; template_id?: string; footer_override?: string | null; footerRev?: number; toName?: string | null; reply_to_message_id?: string; quoted?: string; files: { filename: string; content: string; contentType: string; size: number }[] }
 
 export default function EmailPage() {
-  // Admin Personal → My Email (/staff-centre/platform/mail) shows only the owner's private mailboxes; the Email page never mixes them into All mailboxes.
-  const personal = !!usePathname()?.startsWith('/staff-centre/platform/mail')
+  // Admin Personal → Dashboard → My Email (/staff-centre/platform/mail) shows only the owner's private mailboxes; the Email page never mixes them into All mailboxes.
+  const personal = useContext(PersonalCtx) || !!usePathname()?.startsWith('/staff-centre/platform/mail')
   const [isOwner, setIsOwner] = useState(false)
   const [loading, setLoading] = useState(true)
   const FOLDER_LABEL: Record<string, string> = { INBOX: 'Inbox', Drafts: 'Drafts', Sent: 'Sent', Archive: 'Archive', Spam: 'Spam', Trash: 'Trash' }
@@ -130,7 +130,7 @@ export default function EmailPage() {
   const connected = boxes.filter(b => b.status === 'connected')
   const byId = (id: string) => boxes.find(b => b.id === id)
   const current = box === 'all' || box === 'private' ? null : byId(box)
-  // Private mailboxes: the owner sees them only in Admin Personal → My Email; other staff keep theirs on this page under Private.
+  // Private mailboxes: the owner sees them only in Admin Personal → Dashboard → My Email; other staff keep theirs on this page under Private.
   const showPrivateHere = !personal && !isOwner
   const businessBoxes = boxes.filter(b => b.kind !== 'private')
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(''), 5000) }

@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
 
   if (sp.get('messages')) {
     const which = sp.get('messages')!
-    // All mailboxes is the business inbox only: a private mailbox never mixes in. 'private' is every private mailbox (Admin Personal → My Email).
+    // All mailboxes is the business inbox only: a private mailbox never mixes in. 'private' is every private mailbox (Admin Personal → Dashboard → My Email).
     const ids = which === 'all' ? mine.filter(m => m.kind !== 'private').map(m => m.id) : which === 'private' ? mine.filter(m => m.kind === 'private').map(m => m.id) : mine.filter(m => m.id === which).map(m => m.id)
     if (!ids.length) return NextResponse.json({ messages: [] })
     let q = serviceClient.from('mailbox_messages').select('id,mailbox_id,folder,from_name,from_email,to_list,subject,snippet,date,seen,attachments,ai_category,ai_status,sent_by').in('mailbox_id', ids).eq('folder', sp.get('folder') || 'INBOX').order('date', { ascending: false }).limit(60)

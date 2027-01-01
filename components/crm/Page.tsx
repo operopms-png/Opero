@@ -25,7 +25,13 @@ export const btn = (kind: 'gold' | 'ghost' | 'danger' = 'gold', small = false): 
 export const input: React.CSSProperties = { width: '100%', padding: '8px 10px', borderRadius: 4, border: '1px solid ' + C.border, fontSize: 14, fontFamily: 'inherit', boxSizing: 'border-box', background: '#fff', color: C.ink, outline: 'none' }
 export const label: React.CSSProperties = { display: 'block', fontSize: 13, fontWeight: 500, color: C.muted, marginBottom: 5 }
 
+// Embedded = a page shown inside another page's tab (the owner's Dashboard): no outer band or title, just the content.
+export const EmbedCtx = React.createContext(false)
+// PersonalCtx = the Email page runs in the owner's personal mode without needing its own path.
+export const PersonalCtx = React.createContext(false)
+
 export function CrmPage({ children, fill }: { children: React.ReactNode; fill?: boolean }) {
+  if (React.useContext(EmbedCtx)) return <div style={{ width: '100%', minWidth: 0, fontFamily: 'Figtree, Inter, Arial, sans-serif' }}>{children}</div>
   return (
     <div style={{ minHeight: 'calc(100vh - var(--hub-h, 0px))', height: fill ? 'calc(100vh - var(--hub-h, 0px))' : undefined, display: fill ? 'flex' : undefined, flexDirection: 'column', width: '100%', minWidth: 0, contain: 'inline-size', fontFamily: 'Figtree, Inter, -apple-system, sans-serif', color: C.ink, background: '#fff' }}>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap');`}</style>
@@ -42,6 +48,13 @@ export function CrmHeader({ title, subtitle, actions, tabs, tab, onTab, below, t
   title: string; subtitle?: React.ReactNode; actions?: React.ReactNode; tabs?: Tab[]; tab?: string; onTab?: (k: string) => void; below?: React.ReactNode; theme?: 'blue'
 }) {
   const blue = theme === 'blue'
+  if (React.useContext(EmbedCtx)) return (actions || tabs) ? (
+    <div style={{ padding: '10px 28px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {actions && <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>{actions}</div>}
+      {below}
+      {tabs && <div style={{ display: 'flex', gap: 22, overflowX: 'auto', borderBottom: '1px solid ' + C.border }}>{tabs.map(t => <button key={t.k} onClick={() => onTab?.(t.k)} style={{ padding: '8px 2px', marginBottom: -1, border: 'none', borderBottom: '2px solid ' + (t.k === tab ? C.goldDark : 'transparent'), background: 'none', cursor: 'pointer', fontSize: 14, fontWeight: t.k === tab ? 600 : 400, color: t.k === tab ? C.ink : C.muted, whiteSpace: 'nowrap' }}>{t.l}</button>)}</div>}
+    </div>
+  ) : <>{below}</>
   return (
     <div style={{ padding: tabs ? '22px 28px 0' : '22px 28px', background: blue ? BLUE.grad : 'linear-gradient(135deg,#EAF3FC,#C9DEF3)', borderBottom: '1px solid ' + (blue ? BLUE.line : C.creamLine), flexShrink: 0 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
