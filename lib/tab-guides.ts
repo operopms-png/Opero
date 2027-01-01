@@ -5,6 +5,7 @@
 import { STAFF_HUBS, NON_HUMAN_HUBS } from './staffHubs'
 import { TAB_DESCRIPTIONS } from './tab-descriptions'
 import { bannerFor } from './page-banners'
+import { MORE_STEPS } from './tab-guides-more'
 
 export type Guide = { key: string; area: string; group: string; title: string; text: string; steps: string[]; full: boolean }
 
@@ -153,8 +154,11 @@ export function buildGuides(): Guide[] {
     const id = g.area + '|' + g.title.toLowerCase()
     if (seen.has(id)) return
     seen.add(id)
-    const hand = STEPS[g.key]
-    out.push({ ...g, steps: hand ?? g.steps, full: !!hand })
+    // A tab with no module in its key may have its steps filed under the module's key.
+    const alt = g.key.match(/^re:([^:]+)$/)?.[1]
+    const hand = STEPS[g.key] ?? MORE_STEPS[g.key] ?? (alt ? STEPS[`re:estate:${alt}`] ?? STEPS[`re:str:${alt}`] : undefined)
+    const where = g.steps[0]
+    out.push({ ...g, steps: hand?.map(x => x === '%WHERE%' ? where : x) ?? g.steps, full: !!hand })
   }
   for (const hub of STAFF_HUBS) {
     const human = !NON_HUMAN_HUBS.includes(hub.label)

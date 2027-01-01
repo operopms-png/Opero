@@ -163,6 +163,8 @@ const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: strin
   { id: 'phone-workspaces', title: 'Workspaces on a phone', steps: [
     'In the CRM, Marketing, HR and similar workspaces the side menu is a row across the top. Swipe it sideways to reach every section.',
     'Wide tables and charts swipe sideways.',
+    'On boards the name column is narrower on a phone, so you can see more columns.',
+    'Help Centre has a short video: Using NOVOURQ on your phone.',
     'In Inbox and Website Chats the list is on top and the open conversation is underneath.',
   ] },
   { id: 'back-button', title: 'Back button', steps: [

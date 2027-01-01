@@ -17,6 +17,9 @@ function embedUrl(url: string): string | null {
   return vimeo ? `https://player.vimeo.com/video/${vimeo[1]}` : null
 }
 
+// A closer video than the area one, by menu group.
+const GROUP_VIDEO: Record<string, string> = { Inbox: 'inbox-whatsapp', CRM: 'crm-landlord-leads', Marketing: 'marketing', Finance: 'finance', Reports: 'reports', Schedule: 'calendar-tasks', Portals: 'portals', 'Short Stays': 'short-stays', Developments: 'developments', 'Property Management': 'long-lets', 'Estate Agency': 'sales' }
+
 export default function PortalGuides({ accountId, isAdmin, userEmail }: { accountId: string; isAdmin: boolean; userEmail: string }) {
   const guides = useMemo(() => buildGuides(), [])
   const [area, setArea] = useState('All')
@@ -35,7 +38,7 @@ export default function PortalGuides({ accountId, isAdmin, userEmail }: { accoun
   const g = guides.find(x => x.key === cur && list.includes(x)) ?? list[0]
   const mine = (k: string, kind: string) => media.filter(m => m.tab_key === k && m.kind === kind)
   const fresh = WHATS_NEW.filter(n => !seen || n.date > seen)
-  const areaVideo = g ? HELP_VIDEOS.find(v => v.id === AREA_VIDEO[g.area]) : undefined
+  const areaVideo = g ? HELP_VIDEOS.find(v => v.id === (GROUP_VIDEO[g.group] ?? GROUP_VIDEO[Object.keys(GROUP_VIDEO).find(n => g.area === 'Real Estate Intelligence' && g.steps[0]?.includes(n === 'Short Stays' ? 'Vacation Rentals' : n)) ?? ''] ?? AREA_VIDEO[g.area])) : undefined
 
   function markSeen() { const d = WHATS_NEW[0]?.date ?? ''; try { localStorage.setItem(SEEN, d) } catch {}; setSeen(d) }
 
