@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const o = await requireOwner(req); if (!o) return bad('Not authorized', 403)
   const b = await req.json().catch(() => ({}))
-  const r = await moneyAction(o.email, String(b.kind || ''), b)
+  const r = await moneyAction(o.email, String(b.kind || ''), { ...b, biz: o.businessId })
   return r.error ? bad(r.error) : NextResponse.json(r)
 }
 export async function PATCH(req: NextRequest) {

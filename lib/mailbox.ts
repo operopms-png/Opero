@@ -317,7 +317,7 @@ export async function importFromSender(mb: any, fromDomain: string, sinceDays = 
 
 // Several senders in one connection (My Money email receipts): the newest `max` messages from each sender in the last `sinceDays`.
 // The normal sync keeps only the latest ~60 inbox emails, so older order emails have to be fetched like this before they can be read.
-export async function importFromSenders(mb: any, jobs: { from: string; max: number }[], sinceDays = 90) {
+export async function importFromSenders(mb: any, jobs: { from?: string; subject?: string; max: number }[], sinceDays = 90) {
   if (!mb.password_enc) return { added: 0, found: 0 }
   const client = imapFor(mb, await credentialFor(mb))
   client.on('error', () => {})
@@ -333,7 +333,7 @@ export async function importFromSenders(mb: any, jobs: { from: string; max: numb
       }
       const pick: number[] = []
       for (const j of jobs) {
-        const uids = ((await client.search({ from: j.from, since: new Date(Date.now() - sinceDays * 864e5) }, { uid: true })) || []) as number[]
+        const uids = ((await client.search({ ...(j.from ? { from: j.from } : {}), ...(j.subject ? { subject: j.subject } : {}), since: new Date(Date.now() - sinceDays * 864e5) }, { uid: true })) || []) as number[]
         found += uids.length
         for (const u of uids.sort((a, b) => b - a).slice(0, j.max)) if (!have.has(u) && !pick.includes(u)) pick.push(u)
       }

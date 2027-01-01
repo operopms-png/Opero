@@ -495,6 +495,7 @@ async function ownerMoneyFromReply(c: NonNullable<Awaited<ReturnType<typeof getC
       const { moneyAction } = await import('@/lib/owner-money')
       const f: Record<string, string> = {}
       for (const k of ['amount', 'currency', 'category', 'merchant', 'date', 'note', 'name', 'lender', 'balance', 'original_amount', 'apr', 'min_payment', 'min', 'due_day', 'debt', 'goal', 'target', 'target_date', 'action', 'domain']) f[k] = arg(m, k)
+      f.biz = c.businessId
       const r = await moneyAction(c.email, kinds[tag], f)
       out += r.error ? `\n\n(I could not record that: ${r.error})` : `\n\n${r.text || 'Done.'} It is in left menu → Admin Personal → Dashboard → My Money.`
     } catch (e: any) { out += `\n\n(I could not do that: ${e?.message || 'something went wrong'})` }

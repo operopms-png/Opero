@@ -465,7 +465,7 @@ async function runTool(ctx: Ctx, name: string, i: any): Promise<string> {
       if (!isPlatformOwnerEmail(c.email) || c.uid !== c.businessId) return 'I cannot help with that.'
       const mo = await import('@/lib/owner-money')
       if (name === 'my_money') return await mo.moneySummaryText(c.email)
-      const r = await mo.moneyAction(c.email, String(i.kind ?? ''), i)
+      const r = await mo.moneyAction(c.email, String(i.kind ?? ''), { ...i, biz: c.businessId })
       if (r.error) return `I could not record that: ${r.error}`
       ctx.jobs++
       await log(c, `My Money: ${r.text}`, 'Asked for by the owner by voice')

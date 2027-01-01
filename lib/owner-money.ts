@@ -37,6 +37,13 @@ export async function moneyAction(email: string, kind: string, f: Record<string,
     const { data, error } = await db.from('owner_spending').insert({ owner_email: email, spent_on: day(f.date ?? f.spent_on), amount, currency: curOk(f.currency), category: cat(f.category), merchant: clip(f.merchant, 120), note: clip(f.note, 400) }).select('id').single()
     return error ? fail('Could not save that. Please try again.') : { ok: true, id: data.id, text: `${money(amount, f.currency)} logged${f.merchant ? ' at ' + f.merchant : ''}.` }
   }
+  if (kind === 'debt_email') {
+    const { findDebtsInEmail } = await import('@/lib/owner-debt-mail')
+    const r = await findDebtsInEmail(email, String(f.biz || ''), { backfill: true })
+    if (r.error) return fail(r.error)
+    return { ok: true, text: `Read ${r.read} email${r.read === 1 ? '' : 's'} from the last 3 years and found ${r.proposed} debt${r.proposed === 1 ? '' : 's'} to check${r.proposed ? '. They are waiting in Human Intelligence Hub → AI Approvals' : ''}${r.more ? '. More emails are still to read: press Find debts again' : ''}.` }
+  }
+  if (kind === 'email' && String(f.action || f.do) === 'find_debts') return moneyAction(email, 'debt_email', f)
   if (kind === 'email') {
     const { emailAction } = await import('@/lib/owner-money-mail')
     const r = await emailAction(email, String(f.action || f.do || 'scan'), f)

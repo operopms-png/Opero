@@ -11,7 +11,7 @@ function getServiceClient() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 }
 
-export type AiActionType = 'guest_reply' | 'owner_report' | 'cleaning_instruction' | 'maintenance_instruction' | 'rate_change' | 'portal_reply' | 'email_out' | 'listing_description' | 'mark_rent_paid' | 'lease_update' | 'import_records' | 'marketing_list' | 'email_out_many' | 'partner_investment' | 'building_notice' | 'social_post' | 'social_reply' | 'video_brief' | 'investor_pack' | 'whatsapp_send' | 'call_followup'
+export type AiActionType = 'guest_reply' | 'owner_report' | 'cleaning_instruction' | 'maintenance_instruction' | 'rate_change' | 'portal_reply' | 'email_out' | 'listing_description' | 'mark_rent_paid' | 'lease_update' | 'import_records' | 'marketing_list' | 'email_out_many' | 'owner_debt' | 'partner_investment' | 'building_notice' | 'social_post' | 'social_reply' | 'video_brief' | 'investor_pack' | 'whatsapp_send' | 'call_followup'
 
 // Portal chat tables an approved portal reply may be written to.
 const PORTAL_TABLES: Record<string, string> = {
@@ -156,6 +156,13 @@ export async function executeAiAction(action: { user_id: string; action_type: st
       if (res?.error) { failed.push(r.email); if (!firstErr) firstErr = String(res.error).slice(0, 300) } else sent++
     }
     return sent ? { success: true } : { error: `Nothing was sent (${firstErr || 'unknown error'}). Failed: ${failed.join(', ')}` }
+  }
+  if (action.action_type === 'owner_debt') {
+    // A debt found in the owner's private email. Only added to My Money once the owner approves it.
+    if (!p.owner_email) return { error: 'This proposal has no owner.' }
+    const { moneyAction } = await import('./owner-money')
+    const r = await moneyAction(String(p.owner_email), 'debt', { name: p.name, lender: p.lender, balance: p.balance, original_amount: p.original_amount ?? p.balance, apr: p.apr ?? 0, min_payment: p.min_payment ?? 0, due_day: p.due_day, currency: p.currency })
+    return r.error ? { error: r.error } : { success: true }
   }
   if (action.action_type === 'marketing_list') {
     const { sendToList } = await import('./marketing-send')

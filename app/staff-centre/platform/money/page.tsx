@@ -78,6 +78,8 @@ export default function MoneyPage() {
   if (!d || !calc) return <Loading />
   const { sp, ds, sv, plan, base0 } = calc
   const save = (method: string, body: any) => async (v: Record<string, any>) => { const r = await ownerFetch('/api/platform/money', { method, body: JSON.stringify({ ...body, ...v }) }); if (!r.ok) return r.data?.error || 'Could not save'; await load(); return null }
+  const [finding, setFinding] = useState(false); const [findMsg, setFindMsg] = useState('')
+  const findDebts = async () => { setFinding(true); setFindMsg(''); const r = await ownerFetch('/api/platform/money', { method: 'POST', body: JSON.stringify({ kind: 'debt_email' }) }); setFinding(false); setFindMsg(r.ok ? (r.data?.text || 'Done.') : (r.data?.error || 'Could not search your email.')); load() }
   const remove = async (kind: string, id: string) => { await ownerFetch(`/api/platform/money?kind=${kind}&id=${id}`, { method: 'DELETE' }); setDel(null); load() }
   const M = (v: number) => money(v, base)
   const months = Array.from(new Set([mk(new Date().toISOString()), ...d.spending.map(x => mk(x.spent_on))])).sort().reverse()
@@ -166,8 +168,12 @@ export default function MoneyPage() {
         {tab === 'debts' && <>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
             <div style={{ fontSize: 13, color: C.muted }}>{ds.count ? `${M(ds.balance)} owed across ${ds.count} debt${ds.count > 1 ? 's' : ''}. ${M(ds.paidOff)} paid off so far. Average rate ${ds.avgApr.toFixed(1)}%.` : 'No debts tracked yet.'}</div>
-            <button style={btn('gold')} onClick={() => setModal({ kind: 'debt', row: { currency: base } })}>+ Add a debt</button>
+            <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button style={btn('ghost')} disabled={finding} onClick={findDebts}>{finding ? 'Reading your emails...' : 'Find debts in my email'}</button>
+              <button style={btn('gold')} onClick={() => setModal({ kind: 'debt', row: { currency: base } })}>+ Add a debt</button>
+            </span>
           </div>
+          {findMsg && <div style={{ fontSize: 13, color: C.ink, marginBottom: 12 }}>{findMsg}</div>}
           {ds.count > 0 && <div style={{ ...card, marginBottom: 16, background: '#F2F7FE', borderColor: '#C5D9F2' }}>
             <h3 style={h3}>Payoff plan</h3>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 12 }}>
