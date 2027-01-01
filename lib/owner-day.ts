@@ -29,6 +29,7 @@ export async function loadDay(email: string, biz: string) {
     meetings: (meets.data ?? []).filter((x: any) => x.status !== 'cancelled'),
     routine: (routine.data ?? []).map((r: any) => ({ id: r.id, title: r.title, done: doneIds.has(r.id) })),
     notes: (notes.data ?? []).map((n: any) => ({ id: n.id, body: String(n.body ?? '').slice(0, 200), pinned: n.pinned })),
+    debts: mon.debts.filter(x => !x.closed_at && x.balance > 0).sort((a, b) => b.apr - a.apr).map(x => ({ id: x.id, name: x.name, balance: x.balance, original: x.original_amount, apr: x.apr, min: x.min_payment, due_day: x.due_day, currency: x.currency })),
     money: { cur: mon.settings.base_currency, spent: sp.out, budget: mon.settings.monthly_budget, budgetLeft: sp.budgetLeft ?? null, debt: ds.balance, minPayments: ds.minPayments },
   }
 }
@@ -52,6 +53,11 @@ export async function dayAction(email: string, kind: string, f: Record<string, a
     else await db.from('owner_routine_done').upsert({ routine_id: id, owner_email: email, done_on: todayStr() }, { onConflict: 'routine_id,done_on' })
     return { ok: true, text: kind === 'routine_undo' ? `${own.data.title} unticked.` : `${own.data.title} ticked off for today.` }
   }
+  if (kind === 'debt_pay') { // logs a payment through My Money so the balance and payoff plan stay the single source
+    const { moneyAction } = await import('@/lib/owner-money')
+    const r = await moneyAction(email, 'payment', { debt_id: String(f.id || ''), amount: f.amount })
+    return r.error ? { error: r.error } : { ok: true, text: r.text }
+  }
   if (kind === 'routine_remove') {
     const { error } = await db.from('owner_routine').delete().eq('id', clip(f.id, 60)).eq('owner_email', email)
     return error ? { error: 'Could not remove that.' } : { ok: true, text: 'Removed from your daily routine.' }
@@ -65,6 +71,7 @@ export async function daySummaryText(email: string, biz: string) {
   L.push(d.meetings.length ? 'Meetings today: ' + d.meetings.map((x: any) => `${new Date(x.scheduled_at).toISOString().slice(11, 16)} ${x.attendee_name || x.title || 'meeting'}${x.topic ? ' (' + x.topic + ')' : ''}`).join('; ') : 'No meetings today.')
   L.push(d.tasks.length ? `Tasks due or overdue (${d.tasks.length}): ` + d.tasks.slice(0, 10).map((t: any) => `${t.title} (${t.due_date || 'no date'})`).join('; ') : 'No tasks due or overdue.')
   L.push(d.routine.length ? 'Daily routine: ' + d.routine.map(r => `${r.title} [${r.done ? 'done' : 'not done'}]`).join('; ') : 'No daily routine set up yet.')
+  if (d.debts.length) L.push('Debts: ' + d.debts.map(x => `${x.name} ${money(x.balance, x.currency)} left at ${x.apr}%${x.min ? ', minimum ' + money(x.min, x.currency) : ''}${x.due_day ? ', due day ' + x.due_day : ''}`).join('; '))
   L.push(`Money this month: ${money(d.money.spent, d.money.cur)} out${d.money.budget ? ` of a ${money(d.money.budget, d.money.cur)} budget` : ''}; debt still owed ${money(d.money.debt, d.money.cur)}.`)
   return L.join('\n')
 }

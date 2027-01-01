@@ -13,6 +13,7 @@ type Day = {
   tasks: { id: string; title: string; due_date: string | null; priority: string | null; module: string | null }[]
   meetings: { id: string; title: string | null; attendee_name: string | null; topic: string | null; scheduled_at: string }[]
   routine: { id: string; title: string; done: boolean }[]
+  debts: { id: string; name: string; balance: number; original: number; apr: number; min: number; due_day: number | null; currency: string }[]
   notes: { id: string; body: string; pinned: boolean }[]
   money: { cur: string; spent: number; budget: number | null; budgetLeft: number | null; debt: number; minPayments: number }
 }
@@ -36,6 +37,8 @@ export default function MyDayPage() {
     setD(p => p ? { ...p, routine: p.routine.map(x => x.id === id ? { ...x, done: !done } : x) } : p)
     act({ kind: done ? 'routine_undo' : 'routine_done', id })
   }
+  const [pay, setPay] = useState<Record<string, string>>({})
+  const payDebt = async (id: string) => { const a = Number(pay[id]); if (!(a > 0)) return; setPay(p => ({ ...p, [id]: '' })); await act({ kind: 'debt_pay', id, amount: a }) }
   const add = async () => { const t = nw.trim(); if (!t) return; setNw(''); await act({ kind: 'routine_add', title: t }) }
 
   if (!d) return <CrmPage><CrmHeader title="My Day" subtitle="Your day at a glance." /><Body>{err ? <Empty>{err}</Empty> : <Loading />}</Body></CrmPage>
@@ -88,6 +91,30 @@ export default function MyDayPage() {
               <input value={nw} onChange={e => setNw(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} placeholder="Add to routine" style={{ ...input, flex: 1 }} />
               <button onClick={add} style={btn('gold', true)}>Add</button>
             </div>
+          </div>
+          <div style={{ ...card, gridColumn: '1 / -1' }}>
+            <h3 style={h3}>Debt tracker</h3>
+            {d.debts.length === 0 ? <div style={{ fontSize: 13, color: C.muted }}>No debts. Add one in My Money, Debts.</div> : d.debts.map(x => {
+              const pct = x.original > 0 ? Math.max(0, Math.min(100, (1 - x.balance / x.original) * 100)) : 0
+              const soon = x.due_day != null && ((x.due_day - new Date(d.today + 'T12:00:00').getDate() + 31) % 31) <= 3
+              return (
+                <div key={x.id} style={{ padding: '10px 0', borderBottom: '1px solid ' + C.row, fontSize: 13 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                    <b style={{ color: C.ink }}>{x.name}</b>
+                    <span style={{ color: C.ink }}>{mny(x.balance, x.currency)} left of {mny(x.original, x.currency)}</span>
+                  </div>
+                  <div style={{ height: 8, borderRadius: 4, background: '#EAF3FC', margin: '6px 0' }}><div style={{ height: 8, borderRadius: 4, width: pct + '%', background: C.brown }} /></div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span style={{ color: soon ? C.red : C.muted }}>{Math.round(pct)}% paid · {x.apr}% interest{x.min ? ' · minimum ' + mny(x.min, x.currency) : ''}{x.due_day ? ' · due day ' + x.due_day + (soon ? ' (soon)' : '') : ''}</span>
+                    <span style={{ display: 'flex', gap: 6 }}>
+                      <input type="number" inputMode="decimal" value={pay[x.id] ?? ''} onChange={e => setPay(p => ({ ...p, [x.id]: e.target.value }))} onKeyDown={e => e.key === 'Enter' && payDebt(x.id)} placeholder="Paid" style={{ ...input, width: 90 }} />
+                      <button onClick={() => payDebt(x.id)} style={btn('gold', true)}>Log payment</button>
+                    </span>
+                  </div>
+                </div>
+              )
+            })}
+            <div style={{ marginTop: 10 }}><Link href="/staff-centre/platform/money" style={{ fontSize: 12, color: C.brown }}>Open My Money for the payoff plan</Link></div>
           </div>
           <div style={card}>
             <h3 style={h3}>Money</h3>
