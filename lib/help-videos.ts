@@ -8,7 +8,7 @@ export const HELP_VIDEOS: HelpVideo[] = [
   { id: 'novourq-cloud-ai', title: 'Ivy', blurb: 'What the AI does for you, how to switch skills on, and what always waits for your approval.', length: '0:35' },
   { id: 'human-intelligence-hub', title: 'Human Intelligence Hub', blurb: 'Your customers, team and finances in four groups, the Where do I go? card, At a glance tiles and a search across every page.', length: '0:50' },
   { id: 'map-and-3d', title: 'Map, floors and 3D walk-through', blurb: 'Every property on a map, flats by floor, floor plans and the 3D tour, plus showcasing a development.', length: '0:42' },
-  { id: 'settings', title: 'Settings', blurb: 'Your account, team access, payments, AI authority, voice and privacy.', length: '0:37' },
+  { id: 'settings', title: 'Settings', blurb: 'Your account, team access, payments, AI authority, voice and privacy.', length: '0:30' },
   { id: 'packs-and-onboarding', title: 'Packs, links and onboarding', blurb: 'Services Pack, landlord and tenant onboarding, AI-read tenant checks and virtual viewings.', length: '0:50' },
   { id: 'agent-programme', title: 'Agent programme', blurb: 'Agent sign-up, creating logins, recording earnings, the agent portal and leaderboards.', length: '0:55' },
   { id: 'website-links-careers', title: 'Website links and careers', blurb: 'Which link to send, the careers page with CV upload, the enquiry form and website pricing.', length: '0:45' },

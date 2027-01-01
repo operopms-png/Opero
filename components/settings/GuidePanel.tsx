@@ -406,8 +406,8 @@ const SECTIONS: { id: string; title: string; steps: string[]; pic?: { src: strin
   { id: 'help', title: 'Getting help', steps: [
     'Open the Help Centre in the left menu, just above Settings. Widescreen video walkthroughs sit beside this guide, one for each part of Novourq, including packs and onboarding, the agent programme, website links and careers, your plan and currency, and co-hosts, crew and HR.',
     'Ask the AI panel first. It knows the platform and answers straight away.',
-    'Found something broken, or want to leave a review or suggest an idea? Use the Submissions tab in Settings. We read every one and reply there.',
-    'News and updates from us appear under System Messages.',
+    'Found something broken, or want to leave a review or suggest an idea? Open Help Centre and press Report a bug. We read every one and reply there.',
+    'News and updates from us appear in Help Centre, under System messages.',
     'On the free trial? The bottom of the left menu shows how many days are left. It turns amber in the last 3 days and disappears once you are on a paid plan.',
     'Beside Properties you will see how many you have used, for example "2 / 3 properties · 3 included, then £12/mo each".',
     'Your plan includes 3 properties. When you add a 4th, you are asked to add one more for £12 a month, and it is added to your plan straight away. Each further property is another £12 a month.',

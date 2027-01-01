@@ -9,7 +9,6 @@ import { BRAND_NAME, SITE_URL, SITE_HOST } from '@/lib/brand'
 import { useFleetAccess } from '@/lib/fleet-access'
 import { INTERNAL_NAME, INTERNAL_TABS, grantedKeys } from '@/lib/owner-tabs'
 import TeamBoard from '@/components/settings/TeamBoard'
-import SubmissionsPanel from '@/components/settings/SubmissionsPanel'
 import PrivacyPanel from '@/components/settings/PrivacyPanel'
 import CurrencyPanel from '@/components/settings/CurrencyPanel'
 import PhoneAssistantPanel from '@/components/settings/PhoneAssistantPanel'
@@ -24,8 +23,6 @@ const NAV = [
     {s:'My Account',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>},
     {s:'Team Management',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>},
     {s:'Payments',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>},
-    {s:'System Messages',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>},
-    {s:'Submissions',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>},
     {s:'AI Authority',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>},
     {s:'App Access',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>},
     {s:'Voice',i:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>},
@@ -46,6 +43,8 @@ function SettingsInner() {
   const [section, setSection] = useState(sectionParam === 'Billing & Subscriptions' ? 'Payments' : (sectionParam === 'Guide' ? 'My Account' : (sectionParam || 'My Account')))
   // The Guide moved to the Help Centre; old links to it still land there
   useEffect(() => { if (sectionParam === 'Guide') window.location.replace('/help') }, [sectionParam])
+  // System Messages and Submissions moved there too
+  useEffect(() => { if (sectionParam === 'System Messages') window.location.replace('/help?tab=messages'); if (sectionParam === 'Submissions') window.location.replace('/help?tab=report') }, [sectionParam])
   const [loading, setLoading] = useState(true)
   const [user, setUser] = useState<any>(null)
   const [mySub, setMySub] = useState<any>(null)
@@ -73,7 +72,6 @@ function SettingsInner() {
   const [creating, setCreating] = useState(false)
   const [apiKey, setApiKey] = useState('')
   const [copied, setCopied] = useState(false)
-  const [messages, setMessages] = useState<any[]>([])
   const [connectAccountId, setConnectAccountId] = useState<string|null>(null)
   const [connectOnboarded, setConnectOnboarded] = useState(false)
   const [connectingStripe, setConnectingStripe] = useState(false)
@@ -112,8 +110,6 @@ function SettingsInner() {
             .then(r => r.json()).then(s => { if (s?.onboarded) setConnectOnboarded(true) }).catch(() => {})
         }
       }
-      const {data:msgs} = await supabase.from('system_messages').select('*').eq('published',true).order('created_at',{ascending:false})
-      setMessages(msgs??[])
       const teamOwner = await getAccountId(user)
       const {data:teamData} = await supabase.from('team_members').select('*').eq('user_id',teamOwner).order('name')
       setTeam(teamData??[])
@@ -601,7 +597,6 @@ function SettingsInner() {
             </div>
           </div>)}
 
-          {section==='Submissions'&&<SubmissionsPanel />}
           {section==='AI Authority'&&<AiAuthorityPanel />}
           {section==='App Access'&&<AppAccessPanel />}
           {section==='Phone Assistant'&&<PhoneAssistantPanel />}
@@ -611,31 +606,6 @@ function SettingsInner() {
           {section==='Privacy & Data'&&<PrivacyPanel />}
           {section==='Currency'&&<CurrencyPanel />}
 
-          {section==='System Messages'&&(<div>
-            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:20}}>
-              <div>
-                <h2 style={{fontSize:20,fontWeight:700,color:'#323338',margin:'0 0 4px'}}>System Messages</h2>
-                <div style={{fontSize:13,color:'#667085'}}>Platform updates, new features and announcements for the portal.</div>
-              </div>
-            </div>
-            <div style={{display:'flex',flexDirection:'column',gap:12}}>
-              {messages.length===0?(<div style={{background:'#fff',borderRadius:12,border:'1px solid #E4E7EC',padding:40,textAlign:'center',color:'#98A2B3'}}><div style={{fontSize:32,marginBottom:8}}>🔔</div><div style={{fontSize:14,fontWeight:600,color:'#323338',marginBottom:4}}>No messages yet</div><div style={{fontSize:13}}>System announcements will appear here.</div></div>):messages.map(msg=>{
-                const colors:any = {success:{bg:'#ECFDF5',border:'#6EE7B7',icon:'✅',tag:'#10B981',tagBg:'#ECFDF5'},info:{bg:'#FBF4E6',border:'#93C5FD',icon:'ℹ️',tag:'#89CFF0',tagBg:'#FBF4E6'},update:{bg:'#FBF4E6',border:'#A5B4FC',icon:'🚀',tag:'#89CFF0',tagBg:'#FBF4E6'},warning:{bg:'#FFFBEB',border:'#89CFF0',icon:'⚠️',tag:'#F59E0B',tagBg:'#FFFBEB'}}
-                const c = colors[msg.type]??colors.info
-                return(<div key={msg.id} style={{background:c.bg,borderRadius:12,border:'1px solid '+c.border,padding:20,display:'flex',gap:14}}>
-                  <span style={{fontSize:24,flexShrink:0}}>{c.icon}</span>
-                  <div style={{flex:1}}>
-                    <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4}}>
-                      <div style={{fontSize:14,fontWeight:600,color:'#323338'}}>{msg.title}</div>
-                      <span style={{fontSize:10,fontWeight:700,background:c.tagBg,color:c.tag,border:'1px solid '+c.border,padding:'2px 8px',borderRadius:20,textTransform:'uppercase'}}>{msg.type}</span>
-                    </div>
-                    {msg.body&&<div style={{fontSize:13,color:'#344054',lineHeight:1.6}}>{msg.body}</div>}
-                    <div style={{fontSize:11,color:'#98A2B3',marginTop:6}}>{new Date(msg.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</div>
-                  </div>
-                </div>)
-              })}
-            </div>
-          </div>)}
 
         </div>
       </div>

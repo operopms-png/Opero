@@ -1,12 +1,16 @@
 'use client'
 // Help Centre: video walkthroughs of the platform and the step-by-step guide.
 // Open to everyone who can sign in (hidden from Partners, who only see the pages they were granted).
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import SystemMessagesPanel from '@/components/help/SystemMessagesPanel'
+import SubmissionsPanel from '@/components/settings/SubmissionsPanel'
 import GuidePanel from '@/components/settings/GuidePanel'
 import { HELP_VIDEOS, type HelpVideo } from '@/lib/help-videos'
 
 const C = { ink: '#10234d', text: '#34456b', muted: '#6b7a9f', blue: '#2f5bd6', soft: '#eaf0fd', line: '#dfe6f4' }
 const shadow = '0 1px 2px rgba(16,35,77,.05), 0 8px 24px rgba(16,35,77,.06)'
+
+type Tab = 'videos' | 'guide' | 'messages' | 'report'
 
 function VideoCard({ v, playing, onPlay }: { v: HelpVideo; playing: boolean; onPlay: () => void }) {
   return (
@@ -36,9 +40,13 @@ function VideoCard({ v, playing, onPlay }: { v: HelpVideo; playing: boolean; onP
 }
 
 export default function HelpCentre() {
-  const [tab, setTab] = useState<'videos' | 'guide'>('videos')
+  const [tab, setTab] = useState<Tab>('videos')
   const [playing, setPlaying] = useState<string>('')
-  const tabBtn = (id: 'videos' | 'guide', label: string) => (
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('tab')
+    if (t === 'guide' || t === 'messages' || t === 'report') setTab(t)
+  }, [])
+  const tabBtn = (id: Tab, label: string) => (
     <button key={id} onClick={() => setTab(id)} aria-pressed={tab === id}
       style={{ padding: '8px 16px', borderRadius: 999, border: `1px solid ${tab === id ? C.blue : C.line}`, background: tab === id ? C.soft : '#fff', color: tab === id ? C.blue : C.text, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
       {label}
@@ -46,14 +54,20 @@ export default function HelpCentre() {
   )
   return (
     <div style={{ padding: '4px 0 40px', maxWidth: 1100 }}>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
         {tabBtn('videos', 'Video walkthroughs')}
         {tabBtn('guide', 'Step-by-step guide')}
+        {tabBtn('messages', 'System messages')}
+        {tabBtn('report', 'Report a bug')}
       </div>
       {tab === 'videos' ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 18 }}>
           {HELP_VIDEOS.map(v => <VideoCard key={v.id} v={v} playing={playing === v.id} onPlay={() => setPlaying(v.id)} />)}
         </div>
+      ) : tab === 'messages' ? (
+        <SystemMessagesPanel />
+      ) : tab === 'report' ? (
+        <SubmissionsPanel />
       ) : (
         <GuidePanel />
       )}

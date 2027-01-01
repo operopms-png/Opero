@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { getCaller } from '@/lib/mailbox'
 import { sendEmail } from '@/lib/send-email'
 
-// Settings -> Submissions. A client reports an issue or bug, leaves a review or a suggestion.
+// Help Centre -> Report a bug. A client reports an issue or bug, leaves a review or a suggestion.
 // GET  -> this business's own submissions, newest first
 // POST {kind, title, body, rating?} -> saves it and, if SUBMISSIONS_EMAIL is set in Netlify, emails it to us
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)

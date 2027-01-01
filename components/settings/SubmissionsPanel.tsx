@@ -1,5 +1,5 @@
 'use client'
-// Settings -> Submissions: report an issue or bug, leave a review or a suggestion. Company updates from us are under System Messages.
+// Help Centre -> Report a bug: report an issue or bug, leave a review or a suggestion. Company updates from us are under System Messages.
 import { useEffect, useState } from 'react'
 import { staffApi } from '@/lib/staff-api'
 
@@ -36,8 +36,8 @@ export default function SubmissionsPanel() {
 
   return (
     <div style={{ maxWidth: 700 }}>
-      <h2 style={{ fontSize: 20, fontWeight: 700, color: '#323338', margin: '0 0 4px' }}>Submissions</h2>
-      <div style={{ fontSize: 13, color: '#667085', marginBottom: 20 }}>Send us an issue, a review or an idea. Company updates from us are under System Messages.</div>
+      <h2 style={{ fontSize: 20, fontWeight: 700, color: '#323338', margin: '0 0 4px' }}>Report a bug</h2>
+      <div style={{ fontSize: 13, color: '#667085', marginBottom: 20 }}>Send us an issue, a review or an idea. Company updates from us are under the System messages tab.</div>
       <div style={{ background: '#fff', border: '1px solid #E4E7EC', borderRadius: 12, padding: 22, marginBottom: 22 }}>
         <div role="group" aria-label="What are you sending" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 8, marginBottom: 16 }}>
           {KINDS.map(x => (

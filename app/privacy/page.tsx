@@ -6,7 +6,7 @@ export const metadata = { title: 'Privacy Policy | Novourq' }
 export default function PrivacyPage() {
   const contact = LEGAL.privacyEmail
     ? <a href={`mailto:${LEGAL.privacyEmail}`} style={link}>{LEGAL.privacyEmail}</a>
-    : <>Submissions in Settings</>
+    : <>Report a bug in Help Centre</>
   return (
     <LegalPage title="Privacy Policy" updated={LEGAL.updated}>
       <p>This policy covers personal data that {operatorLine()} (&ldquo;Novourq&rdquo;) handles for itself: its clients&rsquo; account holders and visitors to its website. When Novourq handles a client&rsquo;s tenants, landlords, guests or leads, it does so for that client under a data processing agreement, and the client&rsquo;s own privacy notice applies to those people.</p>

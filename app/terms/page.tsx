@@ -33,7 +33,7 @@ export default function TermsPage() {
       <p>Novourq relies on providers for hosting, payment, email and AI. We are not responsible for outages of services we do not control.</p>
 
       <H>9. Availability and support</H>
-      <p>We work to keep Novourq available but do not guarantee uninterrupted service. Support is through Submissions in Settings.</p>
+      <p>We work to keep Novourq available but do not guarantee uninterrupted service. Support is through Report a bug in Help Centre.</p>
 
       <H>10. Intellectual property</H>
       <p>Novourq owns the platform and its software. You keep ownership of your content, and give us a licence to host and process it to run the service.</p>
@@ -54,7 +54,7 @@ export default function TermsPage() {
       <p>These terms are governed by the law of England and Wales, and its courts have jurisdiction.</p>
 
       <H>16. Contact</H>
-      <p>Questions about these terms: {LEGAL.privacyEmail ? <a href={`mailto:${LEGAL.privacyEmail}`} style={link}>{LEGAL.privacyEmail}</a> : 'send us a message through Submissions in Settings'}.</p>
+      <p>Questions about these terms: {LEGAL.privacyEmail ? <a href={`mailto:${LEGAL.privacyEmail}`} style={link}>{LEGAL.privacyEmail}</a> : 'send us a message through Report a bug in Help Centre'}.</p>
     </LegalPage>
   )
 }
