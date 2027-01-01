@@ -181,7 +181,8 @@ input:focus, select:focus, textarea:focus {
 /* Phones: narrow the frozen name column on boards so the other columns can be seen */
 @media (max-width: 768px) {
   div[style*="position: sticky"] > [style*="width: 340px"],
-  div[style*="position: sticky"] > [style*="width: 300px"][style*="box-shadow"] { width: 150px !important; }
+  div[style*="position: sticky"] > [style*="width: 300px"][style*="box-shadow"],
+  div[style*="position: sticky"] > button[style*="width: 300px"] { width: 150px !important; }
   div[style*="position: sticky"][style*="width: 382px"] { width: 192px !important; }
   .crm-sticky .crm-hover-show { display: none !important; }
 }
