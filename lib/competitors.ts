@@ -12,6 +12,7 @@ const SEED = [
   { name: 'Hostify', website: 'https://hostify.com', category: 'Short-term rental technology' },
   { name: 'Smoobu', website: 'https://www.smoobu.com', category: 'Holiday rental software' },
 ]
+export const SEGMENTS = ['Property management companies', 'Developers and build-to-rent operators', 'Corporate accommodation providers', 'AI property-management software', 'Cybersecurity', 'E-commerce']
 const clip = (v: any, n = 200) => String(v ?? '').trim().slice(0, n)
 
 export async function compDashboard(biz: string) {
@@ -24,10 +25,14 @@ export async function compDashboard(biz: string) {
 
 type R = { ok?: true; error?: string; text?: string; added?: number }
 export async function compResearch(biz: string, target: string): Promise<R> {
-  const isMarket = target === 'market'
+  const seg = target.startsWith('segment:') ? SEGMENTS.find(x => x === target.slice(8)) : undefined
+  if (target.startsWith('segment:') && !seg) return { error: 'Unknown market segment.' }
+  const isMarket = target === 'market' || !!seg
   let comp: any = null
   if (!isMarket) { comp = (await db.from('competitors').select('*').eq('id', target).eq('user_id', biz).maybeSingle()).data; if (!comp) return { error: 'I could not find that competitor.' } }
-  const subject = isMarket
+  const subject = seg
+    ? `the market segment "${seg}" relevant to NOVOURQ (furnished flexible-stay homes, an AI property-management platform, and related divisions in Jamaica, the UK and the UAE): notable companies, launches, funding, insolvencies, pricing and gaps NOVOURQ could use`
+    : isMarket
     ? 'the furnished flexible-stay and serviced accommodation market in Jamaica, the UK and the UAE: gaps, unserved demand, new entrants and regulation changes that create an opportunity for NOVOURQ (a company that leases and manages furnished ready-to-live-in homes)'
     : `the company ${comp.name} (${comp.website || comp.category || ''}), a competitor of NOVOURQ (furnished flexible-stay homes leased from owners in Jamaica, the UK and the UAE)`
   const r = await callClaudeWithSearch(
@@ -37,7 +42,7 @@ export async function compResearch(biz: string, target: string): Promise<R> {
   let j: any = null
   try { j = JSON.parse((r.text || '').match(/\{[\s\S]*\}/)?.[0] || 'null') } catch { /* unreadable */ }
   const rows = (j?.findings ?? []).filter((f: any) => /^https?:\/\//i.test(String(f?.source_url || '')) && f.title).slice(0, 6).map((f: any) => ({
-    user_id: biz, competitor_id: comp?.id ?? null,
+    user_id: biz, competitor_id: comp?.id ?? null, segment: seg ?? comp?.segment ?? null,
     category: CATEGORIES.includes(f.category) ? f.category : (isMarket ? 'Opportunity' : 'General'),
     title: clip(f.title, 200), summary: clip(f.summary, 600), source_url: clip(f.source_url, 500),
     source_date: /^\d{4}-\d{2}-\d{2}$/.test(String(f.source_date || '')) ? f.source_date : null,
@@ -48,7 +53,7 @@ export async function compResearch(biz: string, target: string): Promise<R> {
   let added = 0
   if (rows.length) { const { data } = await db.from('competitor_findings').upsert(rows, { onConflict: 'user_id,source_url,title', ignoreDuplicates: true }).select('id'); added = (data ?? []).length }
   if (comp) await db.from('competitors').update({ last_researched_at: new Date().toISOString() }).eq('id', comp.id)
-  return { ok: true, added, text: `${isMarket ? 'Market' : comp.name}: ${added} new finding${added === 1 ? '' : 's'}${rows.length - added > 0 ? ` (${rows.length - added} already saved)` : ''}.` }
+  return { ok: true, added, text: `${seg ?? (isMarket ? 'Market' : comp.name)}: ${added} new finding${added === 1 ? '' : 's'}${rows.length - added > 0 ? ` (${rows.length - added} already saved)` : ''}.` }
 }
 
 export async function compAction(biz: string, kind: string, f: Record<string, any>): Promise<R> {
@@ -57,7 +62,7 @@ export async function compAction(biz: string, kind: string, f: Record<string, an
     const { count } = await db.from('competitors').select('id', { count: 'exact', head: true }).eq('user_id', biz)
     if ((count ?? 0) >= 100) return { error: 'You can track up to 100 competitors.' }
     let site = clip(f.website, 200); if (site && !/^https?:\/\//i.test(site)) site = 'https://' + site
-    const { error } = await db.from('competitors').insert({ user_id: biz, name, website: site || null, category: clip(f.category, 80) || null })
+    const { error } = await db.from('competitors').insert({ user_id: biz, name, website: site || null, category: clip(f.category, 80) || null, segment: SEGMENTS.includes(f.segment) ? f.segment : null })
     return error ? { error: 'Could not add that.' } : { ok: true, text: `${name} added and under monitoring.` }
   }
   if (kind === 'archive') { const { error } = await db.from('competitors').update({ archived: !!f.archived }).eq('id', clip(f.id, 60)).eq('user_id', biz); return error ? { error: 'Could not change that.' } : { ok: true } }
@@ -83,4 +88,13 @@ export async function compSummaryText(biz: string) {
   const L = [`Competitors tracked (${live.length}): ${live.map((c: any) => c.name).join(', ')}.`, `Critical alerts: ${crit.length}.`]
   for (const x of findings.slice(0, 8)) L.push(`- ${nm(x.competitor_id)}: ${x.title} [${x.severity}${x.verified ? ', verified' : ', unverified'}] ${x.source_url}`)
   return L.join('\n')
+}
+
+// Daily job (netlify/functions/competitor-research-background.mts): research every live competitor, the market and each segment once.
+export async function compResearchAll(biz: string) {
+  const { competitors } = await compDashboard(biz)
+  const targets = [...competitors.filter((c: any) => !c.archived).map((c: any) => c.id), 'market', ...SEGMENTS.map(x => 'segment:' + x)]
+  const out: string[] = []
+  for (const t of targets) { const r = await compResearch(biz, t); out.push(r.error ? `error: ${r.error}` : String(r.text)); if (r.error && /credit/i.test(r.error)) break }
+  return out
 }

@@ -5,12 +5,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { ownerFetch } from '../../../../lib/platform-fetch'
 
 type Comp = { id: string; name: string; website: string | null; category: string | null; status: string; last_researched_at: string | null; archived: boolean }
-type Find = { id: string; competitor_id: string | null; category: string; title: string; summary: string | null; source_url: string; source_date: string | null; sentiment: string; confidence: string; severity: string; verified: boolean; created_at: string }
+type Find = { segment?: string | null; id: string; competitor_id: string | null; category: string; title: string; summary: string | null; source_url: string; source_date: string | null; sentiment: string; confidence: string; severity: string; verified: boolean; created_at: string }
 const K = { bg: '#0A1220', panel: '#0F1A2E', line: '#1B2A44', ink: '#E8EEF8', mute: '#8696B3', green: '#2EE6A0', orange: '#F59E3B', grey: '#8A94A6', red: '#F0616D', blue: '#5B9BFF' }
 const SERIES = [K.green, K.blue, K.orange, K.grey]
 const panel: React.CSSProperties = { background: K.panel, border: '1px solid ' + K.line, borderRadius: 12, padding: '16px 18px', minWidth: 0 }
 const ttl: React.CSSProperties = { fontSize: 12, fontWeight: 700, letterSpacing: '.06em', color: K.ink, textTransform: 'uppercase', margin: 0 }
 const DAY = 864e5
+const SEGMENTS = ['Property management companies', 'Developers and build-to-rent operators', 'Corporate accommodation providers', 'AI property-management software', 'Cybersecurity', 'E-commerce']
 const when = (f: Find) => new Date(f.source_date ? f.source_date + 'T12:00:00' : f.created_at).getTime()
 const ago = (iso: string) => { const s = (Date.now() - new Date(iso).getTime()) / 1000; return s < 3600 ? Math.max(1, Math.floor(s / 60)) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago' }
 const TABS = [['overview', 'Overview'], ['competitors', 'Competitors'], ['mentions', 'Mentions'], ['alerts', 'Alerts'], ['reports', 'Reports']] as const
@@ -109,7 +110,7 @@ export default function CompetitorIntelligence() {
           <h2 style={{ margin: 0, fontSize: 22 }}>{tab === 'overview' ? 'Competitor Analysis and Market Detection over time' : TABS.find(t => t[0] === tab)![1]}</h2>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <select value={days} onChange={e => setDays(Number(e.target.value))} style={sel}>{[30, 90, 120].map(n => <option key={n} value={n}>{n} days</option>)}</select>
-            <button disabled={busy} onClick={() => run([...live.map(c => ({ id: c.id, name: c.name })), { id: 'market', name: 'the market' }])} style={btn(true)}>{busy ? 'Researching...' : 'Research all'}</button>
+            <button disabled={busy} onClick={() => run([...live.map(c => ({ id: c.id, name: c.name })), { id: 'market', name: 'the market' }, ...SEGMENTS.map(x => ({ id: 'segment:' + x, name: x }))])} style={btn(true)}>{busy ? 'Researching...' : 'Research all'}</button>
           </div>
         </div>
         {msg && <div style={{ fontSize: 13, color: K.mute, marginBottom: 12 }}>{msg}</div>}
@@ -172,15 +173,19 @@ export default function CompetitorIntelligence() {
                 <div style={{ display: 'flex', gap: 8 }}><button disabled={busy || c.archived} style={btn()} onClick={() => run([{ id: c.id, name: c.name }])}>Research</button><button style={btn()} onClick={async () => { await post({ kind: 'archive', id: c.id, archived: !c.archived }); load() }}>{c.archived ? 'Restore' : 'Archive'}</button></div>
               </div>) })}
           </div>
+          <div style={{ ...panel, marginTop: 14 }}>
+            <p style={ttl}>Market segments</p><div style={{ color: K.mute, fontSize: 12, margin: '4px 0 10px' }}>Research a whole part of the market, not just one company. Runs daily with the rest.</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{SEGMENTS.map(x => <button key={x} disabled={busy} style={btn()} onClick={() => run([{ id: 'segment:' + x, name: x }])}>{x} ({d.findings.filter(f => f.segment === x).length})</button>)}</div>
+          </div>
           <div style={{ ...panel, marginTop: 14 }}><p style={ttl}>What the AI watches for each competitor</p><div style={{ color: K.mute, fontSize: 13, marginTop: 8, lineHeight: 1.7 }}>Financial health and debt, company registrations and insolvency, property portfolio and expansion, landlord relationships, pricing and occupancy, leadership changes, funding and acquisitions, customer reviews and complaints, technology and AI. Every finding has a source link and date and starts unverified.</div></div>
         </>}
 
         {tab === 'mentions' && <div style={panel}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-            <select value={fcomp} onChange={e => setFcomp(e.target.value)} style={sel}><option value="all">All competitors</option><option value="market">Market</option>{d.competitors.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+            <select value={fcomp} onChange={e => setFcomp(e.target.value)} style={sel}><option value="all">All competitors</option><option value="market">Market</option>{SEGMENTS.map(x => <option key={x} value={'segment:' + x}>{x}</option>)}{d.competitors.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
             <select value={fcat} onChange={e => setFcat(e.target.value)} style={sel}><option value="all">All topics</option>{[...new Set(d.findings.map(f => f.category))].map(c => <option key={c} value={c}>{c}</option>)}</select>
           </div>
-          {F.filter(f => (fcomp === 'all' || (fcomp === 'market' ? !f.competitor_id : f.competitor_id === fcomp)) && (fcat === 'all' || f.category === fcat)).map(f => <Item key={f.id} f={f} />)}
+          {F.filter(f => (fcomp === 'all' || (fcomp === 'market' ? !f.competitor_id : fcomp.startsWith('segment:') ? f.segment === fcomp.slice(8) : f.competitor_id === fcomp)) && (fcat === 'all' || f.category === fcat)).map(f => <Item key={f.id} f={f} />)}
           {!F.length && <div style={{ color: K.mute, fontSize: 13 }}>No findings yet. Press Research all.</div>}
         </div>}
 
