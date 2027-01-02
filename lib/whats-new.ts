@@ -4,8 +4,9 @@
 export type News = { date: string; title: string; text: string }
 
 export const WHATS_NEW: News[] = [
-  { date: '2027-01-01', title: 'Competitor Intelligence', text: 'NOVOURQ Internal has a new Competitor Intelligence dashboard where the AI researches competitors, market segments and the market every morning, with a source link on every finding.' },
-  { date: '2027-01-01', title: 'Find debts in my email', text: 'The platform owner can press Find debts in my email in My Money, Debts to have the AI search 3 years of private email and propose each debt for approval.' },
+  { date: '2027-01-02', title: 'Competitor research is free and reads official notices', text: 'Competitor Intelligence now also searches The London Gazette for insolvency notices naming a competitor, and neither it nor Find debts in my email needs AI credit any more.' },
+  { date: '2027-01-01', title: 'Competitor Intelligence', text: 'NOVOURQ Internal has a new Competitor Intelligence dashboard that researches competitors, market segments and the market every morning from Google News and official London Gazette insolvency notices, free with no AI credit and with a source link on every finding.' },
+  { date: '2027-01-01', title: 'Find debts in my email', text: 'The platform owner can press Find debts in my email in My Money, Debts to search 3 years of private email and propose each debt for approval, free with no AI credit.' },
   { date: '2027-01-01', title: 'One personal Dashboard', text: 'Admin Personal now has a single Dashboard tab for the platform owner, with today\'s meetings, tasks, a daily routine, a debt tracker and tabs for My Money, My Email and Notes.' },
   { date: '2027-01-01', title: 'Group emails wait for approval', text: 'An email to a fixed group of people, such as a greeting to all tenants and staff, now appears in AI Approvals with its recipients and is only sent when a person presses Approve.' },
   { date: '2027-01-01', title: 'Messages and bug reports moved to Help Centre', text: 'System messages and Report a bug (formerly Submissions) are now tabs in Help Centre instead of Settings.' },

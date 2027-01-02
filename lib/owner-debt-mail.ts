@@ -1,10 +1,9 @@
 // My Money → Debts → Find debts in my email. Reads the OWNER'S OWN private mailbox (kind 'private', Access names the owner), looks back
-// 3 years for statements, balances, amounts due and arrears notices, has the AI read each one, and PROPOSES every debt it finds in
+// 3 years for statements, balances, amounts due and arrears notices, reads each one with fixed rules (no AI credit needed), and PROPOSES every debt it finds in
 // AI Approvals. Nothing reaches the Debt tracker until the owner approves it. Emails already read are remembered (owner_mail_seen,
 // key 'debt:<id>') so a re-scan never reads one twice, and a lender already in My Money or already proposed is never proposed again.
 import { serviceClient as db } from '@/lib/admin-auth'
 import { importFromSenders } from '@/lib/mailbox'
-import { callClaude } from '@/lib/claude'
 import { queueAiAction } from '@/lib/ai-approvals'
 import { curOk, money } from '@/lib/owner-money-calc'
 
@@ -12,6 +11,29 @@ const LOOKBACK_DAYS = 1095, BATCH = 25
 const lc = (s: string) => String(s || '').trim().toLowerCase()
 const TERMS = ['statement', 'balance', 'amount due', 'payment due', 'minimum payment', 'arrears', 'final notice', 'overdue', 'missed payment', 'loan', 'credit card', 'repayment', 'direct debit failed', 'debt', 'default notice']
 const WORDS = /statement|balance|amount due|payment due|minimum payment|arrears|final notice|overdue|missed payment|loan|credit card|repayment|debt|default/i
+
+const CURS: Record<string, string> = { '£': 'GBP', '$': 'USD', '€': 'EUR', 'J$': 'JMD', 'JMD': 'JMD', 'GBP': 'GBP', 'USD': 'USD', 'EUR': 'EUR', 'AED': 'AED' }
+const NUM = '(?:J\\$|£|\\$|€|GBP|USD|EUR|JMD|AED)\\s?([0-9]{1,3}(?:,[0-9]{3})*(?:\\.[0-9]{2})?|[0-9]+(?:\\.[0-9]{2})?)'
+const amt = (re: RegExp, t: string) => { const m = t.match(re); return m ? Number(String(m[1]).replace(/,/g, '')) : null }
+const SKIP = /receipt|order confirm|your order|shipping|dispatch|delivered|newsletter|offer|sale|% off|win |webinar|unsubscribe|invoice (?:from|for your)|refund/i
+const FREE = /gmail|googlemail|yahoo|hotmail|outlook|icloud|mail\.com|aol/i
+// Fixed-rule reader: one email in, a debt out (or null). Never guesses a number that is not in the email.
+function parseDebt(m: { from: string | null; subject: string | null; body: string; date: string | null }) {
+  const text = `${m.subject || ''}. ${m.body}`
+  if (SKIP.test(m.subject || '')) return null
+  const balance = amt(new RegExp('(?:current balance|statement balance|outstanding balance|balance owed|total balance|amount (?:you )?owe|arrears of|balance)[^0-9£$€]{0,40}' + NUM, 'i'), text) ?? amt(new RegExp('(?:amount due|total due|you owe)[^0-9£$€]{0,30}' + NUM, 'i'), text)
+  if (!balance || balance <= 0) return null
+  const min = amt(new RegExp('(?:minimum payment|minimum due|min\\.? payment)[^0-9£$€]{0,30}' + NUM, 'i'), text)
+  const apr = amt(/(?:APR|interest rate)[^0-9]{0,20}([0-9]{1,2}(?:\.[0-9]{1,2})?)\s?%/i, text)
+  const dd = text.match(/(?:payment due|due (?:on|date))[^0-9]{0,25}(\d{1,2})(?:st|nd|rd|th)?\b/i)
+  const cm = text.match(/(J\$|£|\$|€|GBP|USD|EUR|JMD|AED)\s?[0-9]/)
+  const fromName = String(m.from || '').match(/^\s*"?([^"<@]+?)"?\s*</)?.[1]?.trim()
+  const dom = String(m.from || '').match(/@([a-z0-9.-]+)/i)?.[1]?.toLowerCase()
+  const domName = dom && !FREE.test(dom) ? dom.split('.').filter(x => !['com', 'co', 'uk', 'org', 'net', 'mail', 'email', 'info', 'noreply'].includes(x)).pop() : ''
+  const lender = (fromName && !/no.?reply|notification|customer|service|team/i.test(fromName) ? fromName : (domName ? domName[0].toUpperCase() + domName.slice(1) : '')) || ''
+  if (!lender) return null
+  return { debt: true, lender: lender.slice(0, 80), what: `Email: ${String(m.subject || '').slice(0, 100)}`, balance, min_payment: min, due_day: dd && Number(dd[1]) >= 1 && Number(dd[1]) <= 31 ? Number(dd[1]) : null, apr, currency: CURS[cm?.[1] || ''] || 'GBP' }
+}
 
 async function ownerBoxes(email: string) {
   const { data } = await db.from('mailboxes').select('id,email,status').eq('kind', 'private').overlaps('access', [email, lc(email)])
@@ -57,11 +79,7 @@ export async function findDebtsInEmail(emailIn: string, biz: string, opts: { bac
   let read = 0
   for (const m of todo) {
     read++
-    const r = await callClaude('You read one email and decide whether it shows a debt the recipient owes a lender (credit card, loan, finance agreement, overdraft, buy-now-pay-later, arrears notice). Reply with ONLY JSON: {"debt":true|false,"lender":"name","what":"short description","balance":number|null,"min_payment":number|null,"due_day":1-31|null,"apr":number|null,"currency":"GBP|USD|JMD|EUR|AED|CAD"}. debt is false for marketing, receipts, shipping, invoices the recipient is owed, and anything where no amount owed is stated. Never guess a number that is not in the email.',
-      `From: ${m.from}\nSubject: ${m.subject}\nDate: ${m.date}\n\n${m.body}`, 300, 'claude-haiku-4-5-20251001')
-    if (r.error) { if (!found.size) return { error: /credit balance|ANTHROPIC_API_KEY/i.test(r.error) ? 'The AI cannot read emails right now (Anthropic credit is too low or the key is missing).' : 'The AI could not read the emails. Try again shortly.', read: 0, proposed: 0, more, mailboxes: boxes.length }; break }
-    let j: any = null
-    try { j = JSON.parse((r.text || '').match(/\{[\s\S]*\}/)?.[0] || 'null') } catch { /* unreadable */ }
+    const j: any = parseDebt(m)
     if (!j?.debt || !j.lender || !(Number(j.balance) > 0)) continue
     const key = lc(j.lender)
     if (!found.has(key)) found.set(key, { ...j, key, at: m.date })

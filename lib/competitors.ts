@@ -1,8 +1,7 @@
 // NOVOURQ Internal → Competitor Intelligence. Per company (user_id = business). Competitors and dated, sourced findings.
-// The AI researches with live web search and every finding must carry a real source link; a finding with no link is dropped.
+// Research is FREE (no AI credit): Google News RSS plus the official London Gazette insolvency notices. Every finding carries a real source link.
 // Nothing is invented: charts are counted from the saved findings only. Findings start unverified until a person ticks them.
 import { serviceClient as db } from '@/lib/admin-auth'
-import { callClaude, callClaudeWithSearch } from '@/lib/claude'
 
 export const CATEGORIES = ['Financial health and debt', 'Company registrations and insolvency', 'Property portfolio and expansion', 'Landlord relationships', 'Pricing and occupancy', 'Leadership changes', 'Funding and acquisitions', 'Customer reviews and complaints', 'Technology and AI', 'Opportunity']
 const SEED = [
@@ -24,36 +23,80 @@ export async function compDashboard(biz: string) {
 }
 
 type R = { ok?: true; error?: string; text?: string; added?: number }
+const DISTRESS = 'bankruptcy OR insolvency OR "Chapter 11" OR administration OR liquidation OR receivership'
+const MARKET_Q = ['furnished apartments serviced accommodation UK', 'short-term rental regulation Jamaica', 'corporate housing Dubai UAE furnished', 'build-to-rent furnished flexible stay']
+const SEG_Q: Record<string, string> = {
+  'Property management companies': 'property management company UK acquisition OR launch OR insolvency',
+  'Developers and build-to-rent operators': 'build-to-rent developer UK OR Jamaica OR UAE launch OR funding OR administration',
+  'Corporate accommodation providers': 'corporate housing serviced apartments provider funding OR insolvency OR expansion',
+  'AI property-management software': 'AI property management software launch OR funding OR acquisition',
+  'Cybersecurity': 'cybersecurity startup funding OR acquisition OR breach',
+  'E-commerce': 'e-commerce dropshipping platform launch OR funding OR insolvency',
+}
+const unesc = (t: string) => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+const tag = (x: string, t: string) => unesc(x.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`))?.[1] || '')
+async function getText(url: string) {
+  try { const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 NOVOURQ-portal' }, signal: AbortSignal.timeout(12000) }); return r.ok ? await r.text() : null } catch { return null }
+}
+async function news(q: string) {
+  const xml = await getText(`https://news.google.com/rss/search?q=${encodeURIComponent(q + ' when:365d')}&hl=en-GB&gl=GB&ceid=GB:en`)
+  if (xml == null) return null
+  return (xml.match(/<item>[\s\S]*?<\/item>/g) ?? []).slice(0, 12).map(i => {
+    const d = new Date(tag(i, 'pubDate'))
+    return { title: tag(i, 'title'), url: tag(i, 'link'), source: tag(i, 'source'), date: isNaN(+d) ? null : d.toISOString().slice(0, 10) }
+  }).filter(x => x.title && /^https?:\/\//.test(x.url))
+}
+function classify(t: string, isMarket: boolean) {
+  const x = t.toLowerCase()
+  if (/bankrupt|insolven|chapter 11|administration|liquidat|receivership|winding|collapse|default/.test(x)) return { category: 'Company registrations and insolvency', severity: 'critical', sentiment: 'negative' }
+  if (/raises|funding|acquir|acquisition|merger|investment|series [a-d]/.test(x)) return { category: 'Funding and acquisitions', severity: 'critical', sentiment: 'neutral' }
+  if (/ceo|appoints|steps down|resign|chief/.test(x)) return { category: 'Leadership changes', severity: 'high', sentiment: 'neutral' }
+  if (/price|pricing|rates|occupancy|revenue|loss|debt|lawsuit|settle/.test(x)) return { category: /lawsuit|settle|debt|loss/.test(x) ? 'Financial health and debt' : 'Pricing and occupancy', severity: 'high', sentiment: /loss|debt|lawsuit|settle/.test(x) ? 'negative' : 'neutral' }
+  if (/launch|expan|opens|new city|portfolio|units|apartments/.test(x)) return { category: 'Property portfolio and expansion', severity: 'high', sentiment: 'positive' }
+  if (/\bai\b|software|platform|app\b/.test(x)) return { category: 'Technology and AI', severity: 'info', sentiment: 'neutral' }
+  return { category: isMarket ? 'Opportunity' : 'General', severity: 'info', sentiment: 'neutral' }
+}
+// Official UK insolvency notices naming the company (UK companies only; the named company, not necessarily the group).
+async function gazette(name: string) {
+  const since = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10)
+  const xml = await getText(`https://www.thegazette.co.uk/all-notices/notice/data.feed?text=${encodeURIComponent('"' + name + '"')}&start-publish-date=${since}`)
+  if (xml == null) return null
+  const first = name.toLowerCase().split(/\s+/)[0]
+  return (xml.match(/<entry>[\s\S]*?<\/entry>/g) ?? []).map(e => ({ company: tag(e, 'title'), kind: e.match(/<category term="([^"]+)"/)?.[1] || '', id: e.match(/\/notice\/(\d+)/)?.[1] || '', date: (e.match(/<published>([^<]+)</)?.[1] || '').slice(0, 10), body: tag(e, 'content') }))
+    .filter(e => e.id && /winding|liquidat|administrat|receiver|insolven|creditors|wound/i.test(e.kind) && e.company.toLowerCase().includes(first))
+    .slice(0, 6)
+}
 export async function compResearch(biz: string, target: string): Promise<R> {
   const seg = target.startsWith('segment:') ? SEGMENTS.find(x => x === target.slice(8)) : undefined
   if (target.startsWith('segment:') && !seg) return { error: 'Unknown market segment.' }
   const isMarket = target === 'market' || !!seg
   let comp: any = null
   if (!isMarket) { comp = (await db.from('competitors').select('*').eq('id', target).eq('user_id', biz).maybeSingle()).data; if (!comp) return { error: 'I could not find that competitor.' } }
-  const subject = seg
-    ? `the market segment "${seg}" relevant to NOVOURQ (furnished flexible-stay homes, an AI property-management platform, and related divisions in Jamaica, the UK and the UAE): notable companies, launches, funding, insolvencies, pricing and gaps NOVOURQ could use`
-    : isMarket
-    ? 'the furnished flexible-stay and serviced accommodation market in Jamaica, the UK and the UAE: gaps, unserved demand, new entrants and regulation changes that create an opportunity for NOVOURQ (a company that leases and manages furnished ready-to-live-in homes)'
-    : `the company ${comp.name} (${comp.website || comp.category || ''}), a competitor of NOVOURQ (furnished flexible-stay homes leased from owners in Jamaica, the UK and the UAE)`
-  const r = await callClaudeWithSearch(
-    'You are a careful competitor research analyst. Use web search. Report only facts you found on a web page, each with that page URL and its publication date. Never invent a fact, figure or link. Reply with ONLY JSON: {"findings":[{"category":"one of: ' + CATEGORIES.join(' | ') + '","title":"short headline","summary":"1-2 plain sentences","source_url":"https://...","source_date":"YYYY-MM-DD or null","sentiment":"positive|negative|neutral (tone of the news about the subject)","confidence":"high|medium|low","severity":"critical|high|info"}]}. severity critical = insolvency, administration, major funding or acquisition, or a launch in Jamaica, the UK or the UAE; high = price changes, leadership change, large expansion; info otherwise. At most 6 findings, newest and most important first. If you find nothing reliable return {"findings":[]}.',
-    `Research ${subject}. Today is ${new Date().toISOString().slice(0, 10)}. Look at the last 12 months.`, 2500)
-  if (r.error) return { error: /credit balance/i.test(r.error) ? 'The AI cannot research right now: Anthropic credit is too low.' : 'The research could not run. Try again shortly.' }
-  let j: any = null
-  try { j = JSON.parse((r.text || '').match(/\{[\s\S]*\}/)?.[0] || 'null') } catch { /* unreadable */ }
-  const rows = (j?.findings ?? []).filter((f: any) => /^https?:\/\//i.test(String(f?.source_url || '')) && f.title).slice(0, 6).map((f: any) => ({
-    user_id: biz, competitor_id: comp?.id ?? null, segment: seg ?? comp?.segment ?? null,
-    category: CATEGORIES.includes(f.category) ? f.category : (isMarket ? 'Opportunity' : 'General'),
-    title: clip(f.title, 200), summary: clip(f.summary, 600), source_url: clip(f.source_url, 500),
-    source_date: /^\d{4}-\d{2}-\d{2}$/.test(String(f.source_date || '')) ? f.source_date : null,
-    sentiment: ['positive', 'negative', 'neutral'].includes(f.sentiment) ? f.sentiment : 'neutral',
-    confidence: ['high', 'medium', 'low'].includes(f.confidence) ? f.confidence : 'medium',
-    severity: ['critical', 'high', 'info'].includes(f.severity) ? f.severity : 'info',
-  }))
+  const queries = seg ? [SEG_Q[seg]] : isMarket ? MARKET_Q : [`"${comp.name}"`, `"${comp.name}" (${DISTRESS})`]
+  const first = comp ? String(comp.name).toLowerCase().split(/\s+/)[0] : ''
+  const rows: any[] = []
+  let reached = false
+  for (const q of queries) {
+    const items = await news(q)
+    if (items == null) continue
+    reached = true
+    for (const it of items.slice(0, 8)) {
+      if (comp && !it.title.toLowerCase().includes(first)) continue
+      const c = classify(it.title, isMarket)
+      rows.push({ user_id: biz, competitor_id: comp?.id ?? null, segment: seg ?? comp?.segment ?? null, category: c.category, title: clip(it.title, 200), summary: clip(`${it.source ? it.source + ': ' : ''}${it.title}`, 600), source_url: clip(it.url, 500), source_date: it.date, sentiment: c.sentiment, confidence: 'medium', severity: c.severity })
+    }
+  }
+  if (comp) {
+    const g = await gazette(comp.name)
+    if (g != null) reached = true
+    for (const n of g ?? []) rows.push({ user_id: biz, competitor_id: comp.id, segment: comp.segment ?? null, category: 'Company registrations and insolvency', title: clip(`Gazette: ${n.kind}, ${n.company}`, 200), summary: clip(`Official London Gazette notice naming a company called ${comp.name}. It covers the named company only, not necessarily the whole group. Notice type: ${n.kind}. ${n.body}`, 600), source_url: `https://www.thegazette.co.uk/notice/${n.id}`, source_date: /^\d{4}-\d{2}-\d{2}$/.test(n.date) ? n.date : null, sentiment: 'negative', confidence: 'high', severity: 'critical' })
+  }
+  if (!reached) return { error: 'The news and Gazette sources could not be reached. Try again shortly.' }
+  const seen = new Set<string>(); const uniq = rows.filter(r => { const k = r.source_url + '|' + r.title; if (seen.has(k)) return false; seen.add(k); return true }).slice(0, 25)
   let added = 0
-  if (rows.length) { const { data } = await db.from('competitor_findings').upsert(rows, { onConflict: 'user_id,source_url,title', ignoreDuplicates: true }).select('id'); added = (data ?? []).length }
+  if (uniq.length) { const { data } = await db.from('competitor_findings').upsert(uniq, { onConflict: 'user_id,source_url,title', ignoreDuplicates: true }).select('id'); added = (data ?? []).length }
   if (comp) await db.from('competitors').update({ last_researched_at: new Date().toISOString() }).eq('id', comp.id)
-  return { ok: true, added, text: `${seg ?? (isMarket ? 'Market' : comp.name)}: ${added} new finding${added === 1 ? '' : 's'}${rows.length - added > 0 ? ` (${rows.length - added} already saved)` : ''}.` }
+  return { ok: true, added, text: `${seg ?? (isMarket ? 'Market' : comp.name)}: ${added} new finding${added === 1 ? '' : 's'}${uniq.length - added > 0 ? ` (${uniq.length - added} already saved)` : ''}.` }
 }
 
 export async function compAction(biz: string, kind: string, f: Record<string, any>): Promise<R> {
@@ -73,9 +116,9 @@ export async function compAction(biz: string, kind: string, f: Record<string, an
     const recent = findings.filter((x: any) => Date.now() - new Date(x.created_at).getTime() < 30 * 864e5).slice(0, 60)
     if (!recent.length) return { error: 'There are no findings from the last 30 days yet. Press Research all first.' }
     const nm = (id: string | null) => competitors.find((c: any) => c.id === id)?.name ?? 'Market'
-    const lines = recent.map((x: any) => `- [${x.severity}] ${nm(x.competitor_id)} | ${x.category} | ${x.title}: ${x.summary} (${x.source_url}, ${x.source_date ?? 'no date'}, ${x.verified ? 'verified' : 'unverified'})`).join('\n')
-    const r = await callClaude('You write a short, plain management report for NOVOURQ from saved competitor findings only. Sections: Headlines, Threats, Opportunities, Suggested actions. Use only the findings given; cite the competitor and keep source links. Say where something is unverified. No emojis.', lines, 1500)
-    return r.error ? { error: 'The report could not be written. Try again shortly.' } : { ok: true, text: r.text }
+    const sec = (t: string, xs: any[]) => xs.length ? `${t}\n` + xs.slice(0, 12).map((x: any) => `- ${nm(x.competitor_id)}: ${x.title} (${x.source_date ?? 'no date'}, ${x.verified ? 'verified' : 'unverified'}) ${x.source_url}`).join('\n') : `${t}\nNone.`
+    const text = [`NOVOURQ competitor report, ${new Date().toISOString().slice(0, 10)}`, sec('Headlines', recent.filter((x: any) => x.severity !== 'info')), sec('Threats', recent.filter((x: any) => x.sentiment === 'negative' || x.severity === 'critical')), sec('Opportunities', recent.filter((x: any) => x.category === 'Opportunity' || (x.sentiment === 'negative' && x.category === 'Company registrations and insolvency'))), 'Suggested actions\n- Open each critical alert, check the source, then tick Mark verified.\n- Unverified findings come from news headlines and official notices and are not confirmed by a person.'].join('\n\n')
+    return { ok: true, text }
   }
   return { error: 'Unknown action.' }
 }
@@ -95,6 +138,6 @@ export async function compResearchAll(biz: string) {
   const { competitors } = await compDashboard(biz)
   const targets = [...competitors.filter((c: any) => !c.archived).map((c: any) => c.id), 'market', ...SEGMENTS.map(x => 'segment:' + x)]
   const out: string[] = []
-  for (const t of targets) { const r = await compResearch(biz, t); out.push(r.error ? `error: ${r.error}` : String(r.text)); if (r.error && /credit/i.test(r.error)) break }
+  for (const t of targets) { const r = await compResearch(biz, t); out.push(r.error ? `error: ${r.error}` : String(r.text));  }
   return out
 }
